@@ -6,6 +6,7 @@ import { createAdminRouter } from './admin.js';
 import { createAssets, usage } from './assets.js';
 import { createAuth } from './auth.js';
 import { createCampaignsRouter, createInvitesRouter, validInvite } from './campaigns.js';
+import { attachCombat } from './combat.js';
 import { attachDice } from './dice.js';
 import { attachMusic } from './music.js';
 import { fail } from './lib/util.js';
@@ -65,8 +66,10 @@ export function createApp({ db, config, log = console }) {
   app.use('/api', createCharactersRouter({ db, events }));
   app.use('/api', createScenesRouter({ db, events }));
 
+  const combat = attachCombat({ db, events });
+  app.use('/api', combat.router);
   const hub = createHub({ db, auth, events, log });
-  attachDice({ db, hub });
+  attachDice({ db, hub, initiative: combat.rolled });
   app.use('/api', attachMusic({ db, hub, events, config }));
 
   app.use('/api', () => fail(404, 'No existe'));

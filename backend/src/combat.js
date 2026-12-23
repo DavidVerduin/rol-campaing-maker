@@ -1,0 +1,52 @@
+import crypto from 'node:crypto';
+import { Router } from 'express';
+import { dmAccess } from './campaigns.js';
+import { seen } from './fog.js';
+import { sceneRow, tokensOf } from './scenes.js';
+import { fail, need, num } from './lib/util.js';
+
+/** Combate de un escenario: {round, current, order:[{id, init, mod}]}. `init` null = aún no ha tirado. */
+const bonus = (t) => { if (!t.c_sheet) return 0; const s = JSON.parse(t.c_sheet); return Math.floor(((s.abilities?.dex ?? 10) - 10) / 2) + (s.initBonus ?? 0); };
+const sorted = (o) => [...o].sort((a, b) => (b.init ?? -99) - (a.init ?? -99) || b.mod - a.mod);
+const d20 = () => crypto.randomInt(1, 21);
+
+/** Un jugador no ve a los ocultos ni a los que están bajo la niebla; si es su turno, no se dice de quién es. */
+export function combatView(scene, isDM) {
+  const c = scene.combat; if (!c) return null;
+  const by = new Map(scene.tokens.map((t) => [t.id, t])), order = sorted(c.order).filter((o) => by.has(o.id) && (isDM || seen(scene.fog, by.get(o.id)))).map((o) => ({ id: o.id, init: o.init }));
+  return { round: c.round, current: order.some((o) => o.id === c.current) ? c.current : null, order };
+}
+
+export function attachCombat({ db, events }) {
+  const r = Router();
+  const save = (s, c) => { db.run('UPDATE scenes SET combat=? WHERE id=?', c && JSON.stringify(c), s.id); events.emit('scene', s.campaign_id, s.id); };
+  const load = (req) => { const s = sceneRow(db, req.params.id); need(s, 'El escenario no existe', 404); dmAccess(db, s.campaign_id, req.user); return { s, c: s.combat ? JSON.parse(s.combat) : null, tokens: tokensOf(db, s.id) }; };
+  // Los jugadores tiran la suya; la del resto sale sola.
+  const entry = (t) => { const mod = bonus(t); return { id: t.id, mod, init: t.c_kind === 'pc' && t.c_owner ? null : d20() + mod }; };
+
+  r.post('/scenes/:id/combat', (req, res) => {
+    const { s, tokens } = load(req); need(tokens.length, 'Coloca alguna ficha antes de empezar');
+    const order = tokens.map(entry); save(s, { round: 1, current: sorted(order)[0].id, started: false, order }); res.status(201).json({ ok: true });
+  });
+  r.patch('/scenes/:id/combat', (req, res) => {
+    const { s, c, tokens } = load(req), b = req.body; need(c, 'No hay ningún combate', 409);
+    const ids = new Set(tokens.map((t) => t.id)); c.order = c.order.filter((o) => ids.has(o.id));
+    if (b.add) { const t = tokens.find((x) => x.id === b.add) ?? fail(404, 'La ficha no existe'); if (!c.order.some((o) => o.id === t.id)) c.order.push(entry(t)); }
+    if (b.set) { const o = c.order.find((x) => x.id === b.set.id) ?? fail(404, 'Esa ficha no está en el combate'); o.init = num(b.set.init, 'Iniciativa', { min: -20, max: 99, integer: true }); if (!c.started) c.current = sorted(c.order)[0].id; }
+    if (b.next) {
+      const l = sorted(c.order); need(l.length, 'No queda nadie en el combate'); let i = l.findIndex((o) => o.id === c.current);
+      i += b.next > 0 ? 1 : -1; c.started = true; if (i >= l.length) { i = 0; c.round++; } else if (i < 0) { if (c.round > 1) { c.round--; i = l.length - 1; } else i = 0; } c.current = l[i].id;
+    }
+    if (b.remove) { const l = sorted(c.order), i = l.findIndex((o) => o.id === b.remove); if (c.current === b.remove && l.length > 1) { c.current = l[(i + 1) % l.length].id; if (i === l.length - 1) c.round++; } c.order = c.order.filter((o) => o.id !== b.remove); }
+    save(s, c.order.length ? c : null); res.json({ ok: true });
+  });
+  r.delete('/scenes/:id/combat', (req, res) => { const { s } = load(req); save(s, null); res.json({ ok: true }); });
+
+  /** La tirada de iniciativa hecha desde la hoja se apunta sola en el combate de la mesa. */
+  const rolled = (campaign, characterId, total) => {
+    const s = campaign.active_scene_id && sceneRow(db, campaign.active_scene_id), c = s?.combat && JSON.parse(s.combat); if (!c) return;
+    const t = tokensOf(db, s.id).find((x) => x.character_id === characterId && x.c_kind === 'pc'), o = t && c.order.find((x) => x.id === t.id);
+    if (o && o.init === null) { o.init = total; if (!c.started) c.current = sorted(c.order)[0].id; save(s, c); }
+  };
+  return { router: r, rolled };
+}
