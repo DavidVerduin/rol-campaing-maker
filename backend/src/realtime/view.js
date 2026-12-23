@@ -1,10 +1,11 @@
 import { charactersFor } from '../characters.js';
 import { membersOf } from '../campaigns.js';
+import { seen } from '../fog.js';
 import { sceneRow, sceneView } from '../scenes.js';
 
 /**
  * Lo que ve cada uno. Todo lo que sale por el WebSocket hacia un jugador pasa por aquí:
- * sin notas del DM, sin fichas ocultas, sin contadores privados y sin enlaces a hojas de enemigos.
+ * sin notas del DM, sin fichas ocultas o bajo la niebla, sin contadores privados y sin enlaces a hojas de enemigos.
  */
 export function sceneFor(db, sceneId, user, isDM) {
   const row = sceneId && sceneRow(db, sceneId);
@@ -12,7 +13,7 @@ export function sceneFor(db, sceneId, user, isDM) {
   const s = sceneView(db, row);
   if (isDM) return s;
   const { notes: _n, ...pub } = s;
-  return { ...pub, tokens: s.tokens.filter((t) => !t.hidden || t.ownerId === user.id).map((t) => ({ ...t, characterId: t.linked ? t.characterId : null, bars: t.bars.filter((b) => b.visible) })) };
+  return { ...pub, fog: s.fog.on ? s.fog : { on: false, ops: [] }, tokens: s.tokens.filter((t) => t.ownerId === user.id || seen(s.fog, t)).map((t) => ({ ...t, characterId: t.linked ? t.characterId : null, bars: t.bars.filter((b) => b.visible) })) };
 }
 export const sceneList = (db, cid) => db.all('SELECT s.id, s.name, s.map_id AS mapId, (SELECT COUNT(*) FROM tokens WHERE scene_id=s.id) AS tokens FROM scenes s WHERE campaign_id=? ORDER BY sort, created_at', cid);
 

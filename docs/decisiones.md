@@ -25,5 +25,6 @@ Dudas resueltas con la opción más lógica. Si alguna no te encaja, cámbiala a
 | PDF | Se leen los campos de formulario (AcroForm) de la hoja oficial 5e y nombres equivalentes. Se revisa antes de guardar | Un PDF escaneado o «aplanado» no tiene campos: se avisa y se rellena a mano |
 | Dados | El servidor calcula el resultado; la animación 3D solo lo muestra | Nadie puede falsear tiradas y todos ven lo mismo |
 | Reglas | D&D 5e (contenido propio y SRD 5.1, CC-BY-4.0) | Libre de usar con atribución |
-| Datos ocultos | El servidor no envía al jugador tokens ocultos o bajo la niebla, notas del DM ni fichas de enemigos | Mirar el tráfico del navegador no revela nada |
+| Datos ocultos | El servidor no envía al jugador tokens ocultos o bajo la niebla, notas del DM ni fichas de enemigos | Mirar el tráfico del navegador no los revela |
+| Niebla y mapa | La niebla tapa el mapa en el navegador; las fichas que hay debajo no se envían | Un jugador con conocimientos técnicos podría abrir la imagen completa del mapa. Recortarla en el servidor exigiría una librería de imagen; entre amigos no compensa |
 | Nombre del repo | Se respeta `rol-campaing-maker` | Renombrarlo es decisión del propietario |

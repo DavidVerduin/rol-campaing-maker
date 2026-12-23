@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, v
 import { RouterLink } from '@angular/router';
 import { SheetView } from '../sheet/sheet-view';
 import { Board } from './board';
+import { FogTools } from './fog-tools';
 import { Token } from './model';
 import { ScenePanel } from './scene-panel';
 import { Mesa } from './store';
@@ -14,12 +15,13 @@ import { MusicPanel } from '../music/panel';
 import { Icon } from '../ui/icon';
 
 @Component({
-  selector: 'mesa-dm', imports: [Board, Icon, RouterLink, ScenePanel, TokensPanel, SheetView, DiceStage, DiceTray, MusicControl, MusicPanel], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'mesa-dm', imports: [Board, Icon, RouterLink, ScenePanel, TokensPanel, SheetView, DiceStage, DiceTray, MusicControl, MusicPanel, FogTools], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<header><a class="btn ghost icon" [routerLink]="['/campana', m.campaign().id]" aria-label="Salir de la mesa"><ui-icon name="back"/></a>
       <select class="sc" aria-label="Escenario" [value]="m.scene()?.id" (change)="m.view($any($event.target).value)">@for (s of m.scenes(); track s.id) { <option [value]="s.id" [selected]="s.id === m.scene()?.id">{{ s.id === m.activeId() ? '● ' : '' }}{{ s.name }}</option> }</select>
       @if (m.scene(); as s) { @if (s.id === m.activeId()) { <span class="badge brass live">En la mesa</span> } @else { <button class="btn primary" (click)="m.activate(s.id)"><ui-icon name="eye"/><span class="wide">Mostrar a los jugadores</span><span class="slim">Mostrar</span></button> } }<span class="grow"></span>@if (!m.connected()) { <span class="badge off" role="status">Reconectando…</span> }<div class="who" [title]="names()" [attr.aria-label]="'Conectados: ' + names()">@for (p of players(); track p.id) { <span class="av" [class.in]="m.online().includes(p.id)">{{ p.displayName[0] }}</span> }</div><music-control/></header>
-    <div class="body"><div class="stage"><mesa-board #board [scene]="m.scene()" [selected]="m.selectedId()" [canMove]="canMove" (picked)="pick($event)" [remote]="m.remote()" [points]="m.points()" (moved)="m.move($event)" (dragging)="m.dragging($event)" (pointed)="m.send({ t: 'point', x: $event.x, y: $event.y })"/>
-        <div class="zoom"><button class="btn icon" (click)="board.zoom(1.3)" aria-label="Acercar"><ui-icon name="plus"/></button><button class="btn icon" (click)="board.zoom(1 / 1.3)" aria-label="Alejar"><ui-icon name="minus"/></button><button class="btn icon" (click)="board.fit()" aria-label="Ver todo"><ui-icon name="fit"/></button></div>
+    <div class="body"><div class="stage"><mesa-board #board [scene]="m.scene()" [selected]="m.selectedId()" [canMove]="canMove" (picked)="pick($event)" [seeFog]="true" [tool]="fogUi()?.tool() ?? null" (drew)="m.fog({ add: $event })" [remote]="m.remote()" [points]="m.points()" (moved)="m.move($event)" (dragging)="m.dragging($event)" (pointed)="m.send({ t: 'point', x: $event.x, y: $event.y })"/>
+        <div class="zoom"><button class="btn icon" (click)="board.zoom(1.3)" aria-label="Acercar"><ui-icon name="plus"/></button><button class="btn icon" (click)="board.zoom(1 / 1.3)" aria-label="Alejar"><ui-icon name="minus"/></button><button class="btn icon" (click)="board.fit()" aria-label="Ver todo"><ui-icon name="fit"/></button>@if (m.scene()) { <button class="btn icon" [class.on]="fogging()" (click)="openFog()" aria-label="Niebla de guerra" title="Niebla de guerra"><ui-icon name="fog"/></button> }</div>
+        @if (fogging() && m.scene()) { <fog-tools (closed)="fogging.set(false)"/> }
         @if (!m.scenes().length) { <div class="empty none"><h2>No hay escenarios</h2><p>Crea el primero en la campaña.</p><a class="btn primary" [routerLink]="['/campana', m.campaign().id]">Ir a la campaña</a></div> }<dice-stage/></div>
       <aside [class.open]="tab()"><nav role="tablist">@for (t of tabs; track t.id) { <button role="tab" [attr.aria-selected]="tab() === t.id" (click)="toggle(t.id)"><ui-icon [name]="t.icon"/>{{ t.label }}</button> }</nav>
         <div class="pan">@switch (tab()) { @case ('fichas') { @if (sheet(); as c) { <div class="row back"><button class="btn icon" (click)="sheetId.set(null)" aria-label="Volver a las fichas"><ui-icon name="back"/></button><h2 class="ell grow">{{ c.name }}</h2><a class="btn ghost icon" [routerLink]="['/personaje', c.id]" [queryParams]="{ editar: 1 }" aria-label="Editar hoja completa" title="Editar hoja completa"><ui-icon name="edit"/></a></div>
@@ -39,7 +41,9 @@ export class DmView {
   readonly players = computed(() => this.m.campaign().members as { id: string; displayName: string }[]);
   readonly names = computed(() => this.players().filter((p) => this.m.online().includes(p.id)).map((p) => p.displayName).join(', ') || 'nadie');
   readonly tabs = [{ id: 'fichas', label: 'Fichas', icon: 'users' }, { id: 'dados', label: 'Dados', icon: 'dice' }, { id: 'musica', label: 'Música', icon: 'music' }, { id: 'escenario', label: 'Escenario', icon: 'map' }, { id: 'notas', label: 'Notas', icon: 'note' }];
-  readonly canMove = () => true;
+  readonly fogging = signal(false); readonly fogUi = viewChild(FogTools);
+  openFog() { const on = !this.fogging(); if (on && !this.m.scene()!.fog.on) this.m.fog({ on: true }); this.fogging.set(on); }
+  readonly canMove = () => !this.fogging();
   constructor() { effect(() => { const t = this.tokens(); if (t) t.center = () => this.board().center(); }); }
   /** En pantallas estrechas, pulsar la pestaña abierta la cierra y deja todo el sitio al tablero. */
   toggle(id: string) { this.tab.update((t) => (t === id && !matchMedia('(min-width:1000px)').matches ? '' : id)); }

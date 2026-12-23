@@ -2,7 +2,7 @@
 
 Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar cada feature.
 
-**Siguiente paso:** T10.
+**Siguiente paso:** T11.
 
 | Tarea | Qué | Rama | Estado |
 |---|---|---|---|
@@ -15,7 +15,7 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar c
 | T07 | Dados 3D con sonido | `feat/T07-dados` | PR en borrador |
 | T08 | Música y Spotify | `feat/T08-musica` | PR en borrador |
 | T09 | Seguridad: límites de acceso, disco y expulsión | `feat/T09-seguridad` | PR en borrador |
-| T10 | Niebla de guerra | `feat/T10-niebla` | pendiente |
+| T10 | Niebla de guerra | `feat/T10-niebla` | PR en borrador |
 | T11 | Iniciativa, turnos y medir | `feat/T11-turnos` | pendiente |
 | T12 | Enseñar imágenes, ver como jugador, copia de campaña | `feat/T12-dm` | pendiente |
 

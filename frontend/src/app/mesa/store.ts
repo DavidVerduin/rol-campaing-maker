@@ -4,7 +4,7 @@ import { api } from '../core/api';
 import { Session } from '../core/session';
 import { Toast } from '../core/toast';
 import { Character, Sheet } from '../sheet/model';
-import { Scene, SceneItem, Token } from './model';
+import { FogOp, Scene, SceneItem, Token } from './model';
 
 export interface Point { id: number; x: number; y: number; name: string; dm: boolean; }
 
@@ -62,6 +62,11 @@ export class Mesa {
   view(id: string) { this.want = id; this.send({ t: 'view', id }); }
   write<T = any>(method: string, url: string, body?: unknown): Promise<T | undefined> { return this.toast.try(() => api<T>(method, url, body)); }
   patchScene(b: object) { return this.write('PATCH', `/scenes/${this.scene()!.id}`, b); }
+  /** Se pinta al momento y el servidor confirma. */
+  fog(b: { on?: boolean; add?: FogOp; undo?: true; reset?: 'show' | 'hide' }) {
+    if (b.add) this.scene.update((s) => s && { ...s, fog: { ...s.fog, ops: [...s.fog.ops, b.add!] } });
+    return this.write('PATCH', `/scenes/${this.scene()!.id}/fog`, b);
+  }
   patchToken(id: string, b: Partial<Token>) { this.local(id, b); return this.write('PATCH', `/tokens/${id}`, b); }
   private local(id: string, b: Partial<Token>) { this.scene.update((s) => s && { ...s, tokens: s.tokens.map((t) => (t.id === id ? { ...t, ...b } : t)) }); }
   move(e: { id: string; x: number; y: number }) { if (this.send({ t: 'move', ...e })) this.local(e.id, { x: e.x, y: e.y }); else this.toast.show('Sin conexión: no se ha movido', true); }
