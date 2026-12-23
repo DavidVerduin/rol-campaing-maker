@@ -16,6 +16,7 @@ test('crear campaña e invitar a un jugador nuevo', async ({ browser, page }, in
   await page.getByLabel('Contraseña').fill('password-1');
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await page.getByRole('button', { name: 'Unirme a la campaña' }).click();
+  await page.getByRole('tab', { name: 'Jugadores' }).click();
   await expect(page.getByText('Dungeon Master')).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Ajustes' })).toHaveCount(0);
   await dm.page.reload();

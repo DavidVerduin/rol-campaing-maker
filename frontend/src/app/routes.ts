@@ -8,6 +8,7 @@ export const routes: Routes = [
     { path: 'unirse/:code', title: 'Invitación · Mesa de Rol', loadComponent: () => import('./pages/join.page').then((m) => m.JoinPage) },
     { path: 'campana/:id', title: 'Campaña · Mesa de Rol', loadComponent: () => import('./pages/campaign.page').then((m) => m.CampaignPage) },
     { path: 'mesa/:id', title: 'Mesa · Mesa de Rol', loadComponent: () => import('./pages/mesa.page').then((m) => m.MesaPage) },
+    { path: 'personaje/:id', title: 'Personaje · Mesa de Rol', loadComponent: () => import('./pages/character.page').then((m) => m.CharacterPage) },
     { path: 'cuenta', title: 'Mi cuenta · Mesa de Rol', loadComponent: () => import('./pages/account.page').then((m) => m.AccountPage) },
     { path: 'admin', title: 'Administración · Mesa de Rol', canActivate: [adminGuard], loadComponent: () => import('./pages/admin.page').then((m) => m.AdminPage) },
   ] },

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Icon } from '../ui/icon';
 import { ImageField } from '../ui/library';
 import { Bar, BAR_COLORS, CONDITIONS, Token } from './model';
@@ -7,22 +8,23 @@ import { Mesa } from './store';
 
 /** Edición de la ficha seleccionada. Lo más usado en combate (contadores y estados) va primero. */
 @Component({
-  selector: 'mesa-token-editor', imports: [FormsModule, Icon, ImageField], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'mesa-token-editor', imports: [FormsModule, RouterLink, Icon, ImageField], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@let t = token();
     <div class="row between"><h2 class="ell grow">{{ t.name }}</h2><button class="btn ghost icon" (click)="m.selectedId.set(null)" aria-label="Cerrar ficha"><ui-icon name="close"/></button></div>
     @for (b of t.bars; track $index) { <div class="bar"><i [style.background]="b.color" [style.width.%]="b.max ? b.value / b.max * 100 : 0"></i><span class="ell">{{ b.label }}</span><b class="num">{{ b.value }} / {{ b.max }}</b></div>
       <form class="q" (ngSubmit)="apply($index, amt.value); amt.value = ''"><button type="button" class="btn" (click)="apply($index, '-' + (amt.value || 1)); amt.value = ''" [attr.aria-label]="'Restar a ' + b.label"><ui-icon name="minus"/></button><input #amt inputmode="numeric" placeholder="cantidad" [attr.aria-label]="'Cantidad para ' + b.label"><button type="button" class="btn" (click)="apply($index, '+' + (amt.value || 1)); amt.value = ''" [attr.aria-label]="'Sumar a ' + b.label"><ui-icon name="plus"/></button></form> }
-    <div class="row"><button class="btn grow" [class.on]="t.hidden" (click)="set({ hidden: !t.hidden })"><ui-icon [name]="t.hidden ? 'eyeoff' : 'eye'"/>{{ t.hidden ? 'Oculta' : 'Visible' }}</button><button class="btn icon" (click)="copy()" aria-label="Duplicar ficha" title="Duplicar"><ui-icon name="copy"/></button><button class="btn icon danger" (click)="remove()" aria-label="Borrar ficha" title="Borrar"><ui-icon name="trash"/></button></div>
+    <div class="row"><button class="btn grow" [class.on]="t.hidden" (click)="set({ hidden: !t.hidden })"><ui-icon [name]="t.hidden ? 'eyeoff' : 'eye'"/>{{ t.hidden ? 'Oculta' : 'Visible' }}</button>@if (!t.linked) { <button class="btn icon" (click)="copy()" aria-label="Duplicar ficha" title="Duplicar"><ui-icon name="copy"/></button> }<button class="btn icon danger" (click)="remove()" aria-label="Borrar ficha" title="Borrar"><ui-icon name="trash"/></button></div>
     <details><summary>Estados @if (t.conditions.length) { <span class="badge">{{ t.conditions.length }}</span> }</summary><div class="chips">@for (c of conditions; track c) { <button class="chip" [class.on]="t.conditions.includes(c)" [attr.aria-pressed]="t.conditions.includes(c)" (click)="cond(c)">{{ c }}</button> }</div></details>
+    @if (t.characterId) { <a class="btn" [routerLink]="['/personaje', t.characterId]"><ui-icon name="sheet"/>Ver hoja</a> }
     <details [open]="!t.bars.length"><summary>Editar ficha</summary><div class="ed">
-      <label class="field"><span>Nombre</span><input [value]="t.name" maxlength="60" (change)="set({ name: $any($event.target).value })"></label>
-      <div class="grid2"><label class="field"><span>Tipo</span><select [value]="t.kind" (change)="set({ kind: $any($event.target).value })"><option value="pc">Jugador</option><option value="npc">PNJ</option><option value="enemy">Enemigo</option></select></label>
+      @if (t.linked) { <p class="small muted">El nombre, la imagen y los contadores salen de la hoja del personaje.</p> } @else { <label class="field"><span>Nombre</span><input [value]="t.name" maxlength="60" (change)="set({ name: $any($event.target).value })"></label> }
+      <div class="grid2">@if (!t.linked) { <label class="field"><span>Tipo</span><select [value]="t.kind" (change)="set({ kind: $any($event.target).value })"><option value="pc">Jugador</option><option value="npc">PNJ</option><option value="enemy">Enemigo</option></select></label> }
         <label class="field"><span>Tamaño (casillas)</span><select [value]="t.size" (change)="set({ size: +$any($event.target).value })"><option [value]="0.5">Diminuto (½)</option><option [value]="1">Mediano (1)</option><option [value]="2">Grande (2)</option><option [value]="3">Enorme (3)</option><option [value]="4">Gigantesco (4)</option></select></label></div>
-      <ui-image-field label="Imagen" [round]="true" [max]="512" [value]="t.imageId" (changed)="set({ imageId: $event })"/>
+      @if (!t.linked) { <ui-image-field label="Imagen" [round]="true" [max]="512" [value]="t.imageId" (changed)="set({ imageId: $event })"/>
       <h3>Contadores</h3>
       @for (b of t.bars; track $index) { <div class="be"><input class="nm" [value]="b.label" maxlength="20" (change)="bar($index, { label: $any($event.target).value })" aria-label="Nombre del contador"><input type="number" [value]="b.max" (change)="bar($index, { max: +$any($event.target).value })" [attr.aria-label]="'Máximo de ' + b.label"><input type="color" [value]="b.color" (change)="bar($index, { color: $any($event.target).value })" [attr.aria-label]="'Color de ' + b.label">
         <button class="btn icon" [class.on]="b.visible" (click)="bar($index, { visible: !b.visible })" [attr.aria-label]="b.visible ? 'Los jugadores lo ven' : 'Solo lo ves tú'" [title]="b.visible ? 'Los jugadores lo ven' : 'Solo lo ves tú'"><ui-icon [name]="b.visible ? 'eye' : 'eyeoff'"/></button><button class="btn icon danger" (click)="delBar($index)" [attr.aria-label]="'Quitar ' + b.label"><ui-icon name="trash"/></button></div> }
-      @if (t.bars.length < 5) { <button class="btn" (click)="addBar()"><ui-icon name="plus"/>Añadir contador</button> }
+      @if (t.bars.length < 5) { <button class="btn" (click)="addBar()"><ui-icon name="plus"/>Añadir contador</button> } }
     </div></details>`,
   styles: `:host{display:grid;gap:.8rem} .bar{position:relative;height:34px;border-radius:9px;background:var(--felt);overflow:hidden;display:flex;justify-content:space-between;align-items:center;padding:0 .7rem;gap:.5rem} .bar i{position:absolute;inset:0 auto 0 0;opacity:.75;max-width:100%;transition:width .25s} .bar span,.bar b{position:relative;text-shadow:0 1px 3px #000}
     .q{display:grid;grid-template-columns:52px 1fr 52px;gap:.4rem;margin-top:-.4rem} .q .btn{padding:0} .q input{text-align:center} summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--muted)} summary::before{content:'›';margin-right:.5rem;font-size:1.3rem} details[open]>summary::before{transform:rotate(90deg)}

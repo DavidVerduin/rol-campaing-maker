@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { PDFDocument } from 'pdf-lib';
+import { mapFields } from '../src/pdf/fields.js';
+import { start } from './helpers.js';
+
+async function setup(t) {
+  const s = await start(t); const dm = await s.user('dmaster'), ana = await s.user('ana'), luis = await s.user('luis');
+  const c = (await dm.post('/api/campaigns', { name: 'X' })).body;
+  for (const u of [ana, luis]) await u.post(`/api/invites/${c.inviteCode}`);
+  const pc = (await ana.post(`/api/campaigns/${c.id}/characters`, { name: 'Lía', kind: 'enemy', sheet: { hp: { value: 9, max: 12 }, resources: [{ label: 'Maná', value: 3, max: 5 }], notes: 'secreto' } })).body;
+  const gob = (await dm.post(`/api/campaigns/${c.id}/characters`, { name: 'Goblin', kind: 'enemy', sheet: { hp: { value: 7, max: 7 } } })).body;
+  const sc = (await dm.post(`/api/campaigns/${c.id}/scenes`, { name: 'S' })).body;
+  return { s, dm, ana, luis, c, pc, gob, sc };
+}
+
+test('permisos: cada jugador edita la suya, el DM todas y los enemigos no se ven', async (t) => {
+  const { dm, ana, luis, c, pc, gob } = await setup(t);
+  assert.equal(pc.kind, 'pc'); assert.equal(pc.ownerId, ana.user.id); // el jugador no puede crear enemigos
+  assert.equal((await ana.patch(`/api/characters/${pc.id}`, { sheet: { ac: 15 } })).body.sheet.ac, 15);
+  assert.equal((await dm.patch(`/api/characters/${pc.id}`, { sheet: { ac: 16 } })).body.sheet.hp.value, 9); // cambio parcial
+  assert.equal((await luis.patch(`/api/characters/${pc.id}`, { sheet: { ac: 1 } })).status, 403);
+  const seen = (await luis.get(`/api/characters/${pc.id}`)).body;
+  assert.equal(seen.sheet, null); assert.ok(!JSON.stringify(seen).includes('secreto'));
+  assert.equal((await luis.get(`/api/characters/${gob.id}`)).status, 404);
+  assert.deepEqual((await luis.get(`/api/campaigns/${c.id}/characters`)).body.map((x) => x.name), ['Lía']);
+  assert.equal((await ana.patch(`/api/characters/${pc.id}`, { ownerId: luis.user.id })).status, 403);
+  assert.equal((await dm.patch(`/api/characters/${pc.id}`, { ownerId: luis.user.id })).body.ownerId, luis.user.id);
+});
+
+test('valida la ficha', async (t) => {
+  const { ana, pc } = await setup(t);
+  for (const sheet of [{ ac: 'x' }, { level: 99 }, { attacks: Array(31).fill({ name: 'a' }) }, { skills: { stealth: 7 } }, { hp: null }, [], { slots: [] }])
+    assert.equal((await ana.patch(`/api/characters/${pc.id}`, { sheet })).status, 400, JSON.stringify(sheet).slice(0, 40));
+});
+
+test('la ficha del tablero y la hoja del jugador comparten vida; los enemigos no', async (t) => {
+  const { dm, ana, sc, pc, gob } = await setup(t);
+  const add = (id) => dm.post(`/api/scenes/${sc.id}/tokens`, { characterId: id });
+  const tk = (await add(pc.id)).body;
+  assert.deepEqual(tk.bars.map((b) => [b.label, b.value, b.max]), [['Vida', 9, 12], ['Maná', 3, 5]]);
+  assert.equal((await add(pc.id)).status, 400);
+  await dm.patch(`/api/tokens/${tk.id}`, { bars: tk.bars.map((b, i) => ({ ...b, value: i ? 1 : -4 })), name: 'Otro' });
+  const after = (await ana.get(`/api/characters/${pc.id}`)).body;
+  assert.equal(after.sheet.hp.value, 0); assert.equal(after.sheet.resources[0].value, 1); assert.equal(after.name, 'Lía');
+  const g1 = (await add(gob.id)).body, g2 = (await add(gob.id)).body;
+  await dm.patch(`/api/tokens/${g1.id}`, { bars: [{ ...g1.bars[0], value: 1 }] });
+  assert.equal((await dm.get(`/api/scenes/${sc.id}`)).body.tokens.find((x) => x.id === g2.id).bars[0].value, 7);
+});
+
+/** PDF con los nombres de campo de la hoja oficial 5e (incluidos sus espacios finales). */
+export async function officialPdf() {
+  const pdf = await PDFDocument.create(); const page = pdf.addPage(); const form = pdf.getForm();
+  const T = { CharacterName: 'Lía Vientogrís', ClassLevel: 'Pícara 3', 'Race ': 'Elfa', Background: 'Criminal', Alignment: 'CN', STR: '8', STRmod: '-1', DEX: '+3', 'DEXmod ': '17', CON: '14', INT: '12', WIS: '10', CHA: '13', ProfBonus: '+2', AC: '14', Initiative: '+3', Speed: '30', HPMax: '24', HPCurrent: '18', HDTotal: '3d8',
+    'Stealth ': '+7', Acrobatics: '+5', 'Wpn Name': 'Estoque', 'Wpn1 AtkBonus': '+5', 'Wpn1 Damage': '1d8+3 perforante', 'Wpn Name 2': 'Arco corto', 'Wpn2 AtkBonus ': '+5', 'Wpn2 Damage ': '1d6+3', GP: '1,250', Equipment: 'Ganzúas', 'Features and Traits': 'Ataque furtivo 2d6', 'PersonalityTraits ': 'Desconfiada', 'Spells 1014': 'Mano de mago', 'Spells 1015': 'Disfrazarse' };
+  Object.entries(T).forEach(([k, v]) => { const f = form.createTextField(k); f.setText(v); f.addToPage(page, { width: 50, height: 10 }); });
+  for (const [n, on] of [[18, 1], [20, 1], [23, 1], [39, 1], [30, 0]]) { const c = form.createCheckBox(`Check Box ${n}`); c.addToPage(page, { width: 9, height: 9 }); if (on) c.check(); }
+  return Buffer.from(await pdf.save());
+}
+test('importa la hoja oficial en PDF', async (t) => {
+  const { ana } = await setup(t);
+  const r = await ana.post('/api/characters/import-pdf', await officialPdf(), { 'content-type': 'application/pdf' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const { name, sheet: s } = r.body;
+  assert.equal(name, 'Lía Vientogrís'); assert.equal(s.className, 'Pícara'); assert.equal(s.level, 3); assert.equal(s.race, 'Elfa');
+  assert.deepEqual(s.abilities, { str: 8, dex: 17, con: 14, int: 12, wis: 10, cha: 13 }); // DEX con modificador y puntuación intercambiados
+  assert.deepEqual(s.saves, ['dex', 'int']);
+  assert.deepEqual(s.skills, { acrobatics: 1, stealth: 2 }); // pericia deducida del total
+  assert.deepEqual(s.hp, { max: 24, value: 18, temp: 0 }); assert.equal(s.initBonus, 0); assert.equal(s.profBonus, null);
+  assert.deepEqual(s.hitDice, { value: 3, max: 3, die: 8 }); assert.equal(s.money.gp, 1250); assert.equal(s.attacks[1].damage, '1d6+3');
+  assert.deepEqual(s.spells.map((x) => [x.level, x.name]), [[0, 'Mano de mago'], [1, 'Disfrazarse']]);
+  assert.match(s.story, /Personalidad: Desconfiada/);
+});
+test('avisa si el PDF no tiene campos, no se reconoce o no es un PDF', async (t) => {
+  const { ana } = await setup(t); const send = (b) => ana.post('/api/characters/import-pdf', b, { 'content-type': 'application/pdf' });
+  const flat = await PDFDocument.create(); flat.addPage();
+  let r = await send(Buffer.from(await flat.save())); assert.equal(r.status, 422); assert.match(r.body.error, /no tiene campos/);
+  const odd = await PDFDocument.create(); const f = odd.getForm().createTextField('factura'); f.setText('99'); f.addToPage(odd.addPage());
+  r = await send(Buffer.from(await odd.save())); assert.equal(r.status, 422); assert.match(r.body.error, /No se reconocen/);
+  assert.equal((await send(Buffer.from('hola'))).status, 415);
+  assert.equal((await send(Buffer.from('%PDF-1.4 basura'))).status, 422);
+});
+test('valores raros en el PDF no rompen la importación', () => {
+  const r = mapFields({ CharacterName: 'x'.repeat(500), ClassLevel: 'Mago 5 / Clérigo 40', STR: '999', AC: '—', HPMax: '-5', Speed: '9', XP: '12.500', HDTotal: '99999d6' });
+  assert.equal(r.name.length, 60); assert.equal(r.sheet.level, 30); assert.equal(r.sheet.abilities.str, 40); assert.equal(r.sheet.ac, 10); assert.equal(r.sheet.speed, '9 m'); assert.equal(r.sheet.xp, 12500); assert.equal(r.sheet.hitDice.max, 60);
+});
