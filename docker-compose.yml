@@ -1,0 +1,26 @@
+# Arranque sin configuración: `docker compose up` (puerto 4300).
+# El CI publica la imagen en GHCR en cada push a main y Watchtower (de media-server) la actualiza.
+# ROL_IMAGE permite fijar otra imagen (p. ej. `rol-campaing-maker:dev`, construida en local desde una rama).
+services:
+  rol:
+    image: ${ROL_IMAGE:-ghcr.io/davidverduin/rol-campaing-maker:latest}
+    build: .
+    container_name: rol-campaing-maker
+    ports: ["${ROL_PORT:-4300}:4300"]
+    environment:
+      - ADMIN_USERNAME=${ROL_ADMIN_USER:-admin}
+      - ADMIN_PASSWORD=${ROL_ADMIN_PASSWORD:-}
+      - DEFAULT_QUOTA_MB=${ROL_QUOTA_MB:-200}
+      - COOKIE_SECURE=${ROL_COOKIE_SECURE:-0}
+      - TRUST_PROXY=${ROL_TRUST_PROXY:-0}
+      - TZ=${TZ:-Europe/Madrid}
+    volumes: ["rol-data:/data"]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  rol-data:
+    name: rol-data
