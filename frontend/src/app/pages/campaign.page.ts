@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { del, get, patch, post } from '../core/api';
@@ -11,7 +11,7 @@ import { Topbar } from '../ui/topbar';
 @Component({
   selector: 'page-campaign', imports: [Topbar, Icon, FormsModule, Library, ImageField], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ui-topbar back="/" [heading]="c()?.name ?? ''"/>@if (c(); as c) {
-    <nav role="tablist" aria-label="Secciones de la campaña">@for (t of tabs(); track t.id) { <button role="tab" [attr.aria-selected]="tab() === t.id" (click)="tab.set(t.id)"><ui-icon [name]="t.icon"/>{{ t.label }}</button> }</nav>
+    <nav role="tablist" aria-label="Secciones de la campaña">@for (t of tabs(); track t.id) { <button role="tab" [attr.aria-selected]="tab() === t.id" (click)="go(t.id)"><ui-icon [name]="t.icon"/>{{ t.label }}</button> }</nav>
     <main class="page">@switch (tab()) {
       @case ('jugadores') {
         @if (c.isDM) { <section class="panel"><h2>Invitar jugadores</h2><p class="muted">Pasa este enlace a tu grupo. Quien lo abra podrá crear su cuenta y unirse.</p>
@@ -37,7 +37,9 @@ export class CampaignPage implements OnInit {
   readonly id = input.required<string>(); readonly s = inject(Session); private readonly toast = inject(Toast); private readonly router = inject(Router);
   readonly c = signal<any>(null); name = ''; description = ''; confirmName = '';
   readonly tabs = computed(() => [{ id: 'jugadores', label: 'Jugadores', icon: 'users', dm: false }, { id: 'medios', label: 'Medios', icon: 'image', dm: true }, { id: 'ajustes', label: 'Ajustes', icon: 'gear', dm: true }].filter((t) => !t.dm || this.c()?.isDM));
-  readonly tab = linkedSignal(() => this.tabs()[0].id);
+  private readonly chosen = signal(new URLSearchParams(location.search).get('tab') ?? '');
+  readonly tab = computed(() => (this.tabs().find((t) => t.id === this.chosen()) ?? this.tabs()[0]).id);
+  go(id: string) { this.chosen.set(id); this.router.navigate([], { queryParams: { tab: id }, replaceUrl: true }); }
   readonly link = computed(() => `${location.origin}/unirse/${this.c()?.inviteCode}`);
   ngOnInit() { this.load(); }
   async load() {
