@@ -1,38 +1,75 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
-import { api, get } from '../core/api';
+import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { api } from '../core/api';
+import { Session } from '../core/session';
 import { Toast } from '../core/toast';
-import { Character } from '../sheet/model';
+import { Character, Sheet } from '../sheet/model';
 import { Scene, SceneItem, Token } from './model';
 
-/** Estado de la mesa. Las escrituras van por HTTP. */
+export interface Point { id: number; x: number; y: number; name: string; dm: boolean; }
+
+/** Estado de la mesa. Las escrituras van por HTTP (salvo mover) y los cambios llegan a todos por WebSocket. */
 @Injectable()
 export class Mesa {
-  private readonly toast = inject(Toast);
-  readonly campaign = signal<any>(null); readonly scenes = signal<SceneItem[]>([]); readonly activeId = signal<string | null>(null); readonly scene = signal<Scene | null>(null); readonly characters = signal<Character[]>([]);
+  private readonly toast = inject(Toast); private readonly router = inject(Router); private readonly session = inject(Session);
+  readonly campaign = signal<any>(null); readonly scenes = signal<SceneItem[]>([]); readonly activeId = signal<string | null>(null); readonly scene = signal<Scene | null>(null);
+  readonly characters = signal<Character[]>([]); readonly online = signal<string[]>([]); readonly connected = signal(false); readonly ready = signal(false);
+  readonly remote = signal<Record<string, { x: number; y: number }>>({}); readonly points = signal<Point[]>([]);
   readonly selectedId = signal<string | null>(null);
   readonly selected = computed(() => this.scene()?.tokens.find((t) => t.id === this.selectedId()) ?? null);
   readonly isDM = computed(() => !!this.campaign()?.isDM);
+  readonly mine = computed(() => this.characters().filter((c) => c.kind === 'pc' && c.ownerId === this.session.user()?.id));
 
-  async open(id: string, sceneId?: string | null) {
-    this.campaign.set(await get(`/campaigns/${id}`));
-    await Promise.all([this.loadScenes(), this.loadCharacters()]);
-    const want = sceneId ?? this.activeId() ?? this.scenes()[0]?.id;
-    if (want) await this.view(want);
+  private ws?: WebSocket; private id = ''; private want?: string | null; private tries = 0; private dead = false; private timer: any; private watch: any; private n = 0;
+  /** Otras piezas (dados, música…) reciben aquí sus mensajes. */
+  readonly on: Record<string, (m: any) => void> = {
+    state: (m) => {
+      this.campaign.set(m.campaign); this.scenes.set(m.scenes); this.activeId.set(m.activeId); this.characters.set(m.characters); this.setScene(m.scene); this.ready.set(true);
+      const back = this.want; if (m.campaign.isDM && back && back !== m.scene?.id) this.send({ t: 'view', id: back }); // tras reconectar, el DM sigue donde estaba
+    },
+    scene: (m) => { this.setScene(m.scene); if (!m.scene && this.isDM() && this.scenes()[0]) this.view(this.scenes()[0].id); },
+    scenes: (m) => { this.scenes.set(m.scenes); this.activeId.set(m.activeId); },
+    characters: (m) => this.characters.set(m.characters),
+    presence: (m) => { this.online.set(m.online); this.campaign.update((c) => ({ ...c, members: m.members })); },
+    drag: (m) => this.remote.update((r) => ({ ...r, [m.id]: { x: m.x, y: m.y } })),
+    point: (m) => { const p = { ...m, id: ++this.n }; this.points.update((l) => [...l.slice(-5), p]); setTimeout(() => this.points.update((l) => l.filter((x) => x !== p)), 2600); },
+  };
+  constructor() {
+    const wake = () => { if (!document.hidden && !this.connected() && this.id) { clearTimeout(this.timer); this.connect(); } }; // al volver al móvil, reconecta ya
+    document.addEventListener('visibilitychange', wake); addEventListener('online', wake);
+    inject(DestroyRef).onDestroy(() => { this.dead = true; clearTimeout(this.timer); clearTimeout(this.watch); this.ws?.close(); document.removeEventListener('visibilitychange', wake); removeEventListener('online', wake); });
   }
-  async loadCharacters() { this.characters.set(await get(`/campaigns/${this.campaign().id}/characters`)); }
-  async loadScenes() { const r = await get(`/campaigns/${this.campaign().id}/scenes`); this.scenes.set(r.scenes); this.activeId.set(r.activeId); }
-  async view(id: string) { await this.toast.try(async () => { if (this.scene()?.id !== id) this.selectedId.set(null); this.scene.set(await get(`/scenes/${id}`)); }); }
-  /** Escritura + refresco del escenario. */
-  async write<T = any>(method: string, url: string, body?: unknown): Promise<T | undefined> {
-    const r = await this.toast.try(() => api<T>(method, url, body));
-    await this.refresh();
-    return r;
+  open(id: string, sceneId?: string | null) { this.id = id; this.want = sceneId; this.connect(); }
+  private setScene(s: Scene | null) { if (this.scene()?.id !== s?.id) this.selectedId.set(null); this.scene.set(s); this.remote.set({}); if (s && this.isDM() && this.ready()) this.want = s.id; }
+  private connect() {
+    if (this.dead || (this.ws && this.ws.readyState < 2)) return;
+    const ws = (this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?c=${encodeURIComponent(this.id)}`));
+    const alive = () => { clearTimeout(this.watch); this.watch = setTimeout(() => ws.close(), 45_000); };
+    ws.onmessage = (e) => { alive(); const m = JSON.parse(e.data); if (m.t === 'state') { this.connected.set(true); this.tries = 0; } this.on[m.t]?.(m); };
+    ws.onclose = (e) => {
+      clearTimeout(this.watch); this.connected.set(false);
+      if (this.dead || this.ws !== ws) return;
+      if (e.code === 4003) { this.dead = true; this.toast.show('Ya no formas parte de esta campaña', true); this.router.navigate(['/']); return; }
+      if (e.code === 4001) { location.href = `/entrar?volver=${encodeURIComponent(location.pathname)}`; return; }
+      // Si nunca ha llegado a entrar, puede que no exista o que la sesión haya caducado.
+      if (!this.ready() && ++this.tries > 2) { api('GET', `/campaigns/${this.id}`).then(() => {}, (x) => { if (x.status) { this.dead = true; this.toast.show(x.message, true); this.router.navigate(['/']); } }); }
+      this.timer = setTimeout(() => this.connect(), Math.min(8000, 400 * 2 ** this.tries++));
+    };
   }
-  async refresh() { const s = this.scene(); if (s) await this.view(s.id); await this.loadScenes(); }
+  send(m: object) { if (this.ws?.readyState === 1) { this.ws.send(JSON.stringify(m)); return true; } return false; }
+  view(id: string) { this.want = id; this.send({ t: 'view', id }); }
+  write<T = any>(method: string, url: string, body?: unknown): Promise<T | undefined> { return this.toast.try(() => api<T>(method, url, body)); }
   patchScene(b: object) { return this.write('PATCH', `/scenes/${this.scene()!.id}`, b); }
-  patchToken(id: string, b: Partial<Token>) {
-    this.scene.update((s) => s && { ...s, tokens: s.tokens.map((t) => (t.id === id ? { ...t, ...b } : t)) }); // se ve al instante
-    return this.write('PATCH', `/tokens/${id}`, b);
+  patchToken(id: string, b: Partial<Token>) { this.local(id, b); return this.write('PATCH', `/tokens/${id}`, b); }
+  private local(id: string, b: Partial<Token>) { this.scene.update((s) => s && { ...s, tokens: s.tokens.map((t) => (t.id === id ? { ...t, ...b } : t)) }); }
+  move(e: { id: string; x: number; y: number }) { if (this.send({ t: 'move', ...e })) this.local(e.id, { x: e.x, y: e.y }); else this.toast.show('Sin conexión: no se ha movido', true); }
+  private sent = 0;
+  /** Posición mientras se arrastra: como mucho 20 veces por segundo. */
+  dragging(e: { id: string; x: number; y: number }) { const t = performance.now(); if (t - this.sent > 50) { this.sent = t; this.send({ t: 'move', ...e, drag: true }); } }
+  activate(id: string) { return this.write('PUT', `/campaigns/${this.campaign().id}/active-scene`, { id }); }
+  private queue: Promise<unknown> = Promise.resolve();
+  saveSheet(c: Character, sheet: Partial<Sheet>) {
+    this.characters.update((l) => l.map((x) => (x.id === c.id ? { ...x, sheet: { ...x.sheet!, ...sheet } } : x)));
+    this.queue = this.queue.then(() => this.write('PATCH', `/characters/${c.id}`, { sheet }));
   }
-  async activate(id: string) { await this.write('PUT', `/campaigns/${this.campaign().id}/active-scene`, { id }); }
 }

@@ -1,6 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { Icon } from '../ui/icon';
 import { ImageField } from '../ui/library';
 import { Bar, BAR_COLORS, CONDITIONS, Token } from './model';
@@ -8,14 +7,14 @@ import { Mesa } from './store';
 
 /** Edición de la ficha seleccionada. Lo más usado en combate (contadores y estados) va primero. */
 @Component({
-  selector: 'mesa-token-editor', imports: [FormsModule, RouterLink, Icon, ImageField], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'mesa-token-editor', imports: [FormsModule, Icon, ImageField], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@let t = token();
     <div class="row between"><h2 class="ell grow">{{ t.name }}</h2><button class="btn ghost icon" (click)="m.selectedId.set(null)" aria-label="Cerrar ficha"><ui-icon name="close"/></button></div>
     @for (b of t.bars; track $index) { <div class="bar"><i [style.background]="b.color" [style.width.%]="b.max ? b.value / b.max * 100 : 0"></i><span class="ell">{{ b.label }}</span><b class="num">{{ b.value }} / {{ b.max }}</b></div>
       <form class="q" (ngSubmit)="apply($index, amt.value); amt.value = ''"><button type="button" class="btn" (click)="apply($index, '-' + (amt.value || 1)); amt.value = ''" [attr.aria-label]="'Restar a ' + b.label"><ui-icon name="minus"/></button><input #amt inputmode="numeric" placeholder="cantidad" [attr.aria-label]="'Cantidad para ' + b.label"><button type="button" class="btn" (click)="apply($index, '+' + (amt.value || 1)); amt.value = ''" [attr.aria-label]="'Sumar a ' + b.label"><ui-icon name="plus"/></button></form> }
     <div class="row"><button class="btn grow" [class.on]="t.hidden" (click)="set({ hidden: !t.hidden })"><ui-icon [name]="t.hidden ? 'eyeoff' : 'eye'"/>{{ t.hidden ? 'Oculta' : 'Visible' }}</button>@if (!t.linked) { <button class="btn icon" (click)="copy()" aria-label="Duplicar ficha" title="Duplicar"><ui-icon name="copy"/></button> }<button class="btn icon danger" (click)="remove()" aria-label="Borrar ficha" title="Borrar"><ui-icon name="trash"/></button></div>
     <details><summary>Estados @if (t.conditions.length) { <span class="badge">{{ t.conditions.length }}</span> }</summary><div class="chips">@for (c of conditions; track c) { <button class="chip" [class.on]="t.conditions.includes(c)" [attr.aria-pressed]="t.conditions.includes(c)" (click)="cond(c)">{{ c }}</button> }</div></details>
-    @if (t.characterId) { <a class="btn" [routerLink]="['/personaje', t.characterId]"><ui-icon name="sheet"/>Ver hoja</a> }
+    @if (t.characterId) { <button class="btn" (click)="sheet.emit(t.characterId)"><ui-icon name="sheet"/>Ver hoja</button> }
     <details [open]="!t.bars.length"><summary>Editar ficha</summary><div class="ed">
       @if (t.linked) { <p class="small muted">El nombre, la imagen y los contadores salen de la hoja del personaje.</p> } @else { <label class="field"><span>Nombre</span><input [value]="t.name" maxlength="60" (change)="set({ name: $any($event.target).value })"></label> }
       <div class="grid2">@if (!t.linked) { <label class="field"><span>Tipo</span><select [value]="t.kind" (change)="set({ kind: $any($event.target).value })"><option value="pc">Jugador</option><option value="npc">PNJ</option><option value="enemy">Enemigo</option></select></label> }
@@ -32,7 +31,7 @@ import { Mesa } from './store';
     .be{display:grid;grid-template-columns:1fr 74px 44px 44px 44px;gap:.3rem} .be input{padding-inline:.4rem}`,
 })
 export class TokenEditor {
-  readonly token = input.required<Token>(); readonly m = inject(Mesa); readonly conditions = CONDITIONS;
+  readonly token = input.required<Token>(); readonly sheet = output<string>(); readonly m = inject(Mesa); readonly conditions = CONDITIONS;
   set(b: Partial<Token>) { return this.m.patchToken(this.token().id, b); }
   apply(i: number, raw: string) {
     const v = raw.replace(/\s/g, ''); if (!/^[+-]?\d{1,5}$/.test(v)) return;

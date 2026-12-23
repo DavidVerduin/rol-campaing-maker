@@ -12,7 +12,7 @@ import { ScenesTab } from './scenes-tab';
 
 @Component({
   selector: 'page-campaign', imports: [Topbar, Icon, FormsModule, Library, ImageField, ScenesTab, CharactersTab, RouterLink], changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<ui-topbar back="/" [heading]="c()?.name ?? ''">@if (c()?.isDM) { <a class="btn primary" [routerLink]="['/mesa', id()]"><ui-icon name="play"/>Abrir mesa</a> }</ui-topbar>@if (c(); as c) {
+  template: `<ui-topbar back="/" [heading]="c()?.name ?? ''">@if (c()) { <a class="btn primary" [routerLink]="['/mesa', id()]"><ui-icon name="play"/>{{ c().isDM ? 'Abrir mesa' : 'Jugar' }}</a> }</ui-topbar>@if (c(); as c) {
     <nav role="tablist" aria-label="Secciones de la campaña">@for (t of tabs(); track t.id) { <button role="tab" [attr.aria-selected]="tab() === t.id" (click)="go(t.id)"><ui-icon [name]="t.icon"/>{{ t.label }}</button> }</nav>
     <main class="page">@switch (tab()) {
       @case ('escenarios') { <scenes-tab [cid]="id()"/> }
