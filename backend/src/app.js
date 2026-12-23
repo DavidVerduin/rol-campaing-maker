@@ -1,8 +1,10 @@
+import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import { createAdminRouter } from './admin.js';
 import { createAuth } from './auth.js';
+import { createCampaignsRouter, createInvitesRouter, validInvite } from './campaigns.js';
 import { fail } from './lib/util.js';
 
 const VERSION = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url))).version;
@@ -36,11 +38,14 @@ export function createApp({ db, config, log = console }) {
   app.use(express.json({ limit: '512kb' }));
   app.use((req, _res, next) => { if (!req.body || typeof req.body !== 'object') req.body = {}; next(); });
 
-  const auth = createAuth(db, config);
+  const events = new EventEmitter();
+  const auth = createAuth(db, { ...config, validInvite: (code) => validInvite(db, code) });
   app.get('/api/health', (_req, res) => res.json({ status: 'ok', version: VERSION }));
   app.use('/api/auth', auth.router);
   app.use('/api', auth.requireUser);
-  app.use('/api/admin', auth.requireAdmin, createAdminRouter({ db, config, auth }));
+  app.use('/api/admin', auth.requireAdmin, createAdminRouter({ db, config, auth, onUserChanged: (id) => events.emit('user:revoked', id) }));
+  app.use('/api/campaigns', createCampaignsRouter({ db, events }));
+  app.use('/api/invites', createInvitesRouter({ db, events }));
 
   app.use('/api', () => fail(404, 'No existe'));
 
