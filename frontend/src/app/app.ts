@@ -1,12 +1,18 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, viewChild } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { Toast } from './core/toast';
 
 @Component({
   selector: 'app-root', imports: [RouterOutlet], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<router-outlet/>
-    <div class="toasts" aria-live="polite">@for (t of toast.items(); track t.id) { <div class="t" [class.bad]="t.bad">{{ t.text }}</div> }</div>`,
-  styles: `.toasts{position:fixed;top:calc(.8rem + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:grid;gap:.5rem;z-index:100;width:max-content;max-width:calc(100vw - 2rem);pointer-events:none}
+    <div #box popover="manual" class="toasts" aria-live="polite">@for (t of toast.items(); track t.id) { <div class="t" [class.bad]="t.bad">{{ t.text }}</div> }</div>`,
+  styles: `.toasts{position:fixed;inset:calc(.8rem + env(safe-area-inset-top)) auto auto 50%;transform:translateX(-50%);margin:0;padding:0;border:0;background:none;color:inherit;gap:.5rem;width:max-content;max-width:calc(100vw - 2rem);pointer-events:none;overflow:visible} .toasts:popover-open{display:grid}
     .t{background:var(--felt-3);border:1px solid var(--leaf);border-radius:10px;padding:.6rem 1rem;box-shadow:0 8px 30px #0008} .t.bad{border-color:var(--wine)}`,
 })
-export class App { readonly toast = inject(Toast); }
+export class App {
+  readonly toast = inject(Toast); private readonly box = viewChild.required<ElementRef<HTMLElement>>('box');
+  constructor() {
+    // Popover: se vuelve a abrir con cada aviso para quedar por encima de los diálogos modales.
+    effect(() => { const n = this.toast.items().length, el = this.box().nativeElement; if (el.matches(':popover-open')) el.hidePopover(); if (n) el.showPopover(); });
+  }
+}

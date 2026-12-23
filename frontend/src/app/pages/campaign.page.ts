@@ -5,10 +5,11 @@ import { del, get, patch, post } from '../core/api';
 import { Session } from '../core/session';
 import { Toast } from '../core/toast';
 import { Icon } from '../ui/icon';
+import { ImageField, Library } from '../ui/library';
 import { Topbar } from '../ui/topbar';
 
 @Component({
-  selector: 'page-campaign', imports: [Topbar, Icon, FormsModule], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'page-campaign', imports: [Topbar, Icon, FormsModule, Library, ImageField], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ui-topbar back="/" [heading]="c()?.name ?? ''"/>@if (c(); as c) {
     <nav role="tablist" aria-label="Secciones de la campaña">@for (t of tabs(); track t.id) { <button role="tab" [attr.aria-selected]="tab() === t.id" (click)="tab.set(t.id)"><ui-icon [name]="t.icon"/>{{ t.label }}</button> }</nav>
     <main class="page">@switch (tab()) {
@@ -20,9 +21,11 @@ import { Topbar } from '../ui/topbar';
           @for (m of c.members; track m.id) { <div class="m"><span class="av">{{ m.displayName[0] }}</span><span class="grow ell">{{ m.displayName }}</span>
             @if (c.isDM) { <button class="btn danger" (click)="kick(m)">Expulsar</button> } @else if (m.id === s.user()?.id) { <button class="btn danger" (click)="leave()">Abandonar</button> }</div> }
           @if (!c.members.length) { <p class="muted">Aún no se ha unido nadie.</p> }</section> }
+      @case ('medios') { <section class="panel"><h2>Imágenes</h2><p class="muted">Mapas y retratos. Tu biblioteca sirve para todas tus campañas.</p><ui-library kind="image"/></section>
+        <section class="panel"><h2>Música</h2><ui-library kind="audio"/></section> }
       @case ('ajustes') { <form class="panel" (ngSubmit)="save()"><h2>Datos de la campaña</h2>
           <label class="field"><span>Nombre</span><input name="n" [(ngModel)]="name" maxlength="80" required></label>
-          <label class="field"><span>Descripción (la ven los jugadores)</span><textarea name="d" rows="6" [(ngModel)]="description" maxlength="2000"></textarea></label><div><button class="btn primary">Guardar</button></div></form>
+          <label class="field"><span>Descripción (la ven los jugadores)</span><textarea name="d" rows="6" [(ngModel)]="description" maxlength="2000"></textarea></label><ui-image-field label="Portada" [value]="c.coverId" [max]="1280" (changed)="cover($event)"/><div><button class="btn primary">Guardar</button></div></form>
         <section class="panel"><h2>Borrar campaña</h2><p class="muted">Se borran sus escenarios, personajes y tiradas. Tus imágenes y músicas se conservan. No se puede deshacer.</p>
           <label class="field"><span>Escribe «{{ c.name }}» para confirmar</span><input name="x" [(ngModel)]="confirmName"></label><div><button class="btn danger" [disabled]="confirmName !== c.name" (click)="remove()"><ui-icon name="trash"/>Borrar campaña</button></div></section> }
     }</main>}`,
@@ -33,7 +36,7 @@ import { Topbar } from '../ui/topbar';
 export class CampaignPage implements OnInit {
   readonly id = input.required<string>(); readonly s = inject(Session); private readonly toast = inject(Toast); private readonly router = inject(Router);
   readonly c = signal<any>(null); name = ''; description = ''; confirmName = '';
-  readonly tabs = computed(() => [{ id: 'jugadores', label: 'Jugadores', icon: 'users', dm: false }, { id: 'ajustes', label: 'Ajustes', icon: 'gear', dm: true }].filter((t) => !t.dm || this.c()?.isDM));
+  readonly tabs = computed(() => [{ id: 'jugadores', label: 'Jugadores', icon: 'users', dm: false }, { id: 'medios', label: 'Medios', icon: 'image', dm: true }, { id: 'ajustes', label: 'Ajustes', icon: 'gear', dm: true }].filter((t) => !t.dm || this.c()?.isDM));
   readonly tab = linkedSignal(() => this.tabs()[0].id);
   readonly link = computed(() => `${location.origin}/unirse/${this.c()?.inviteCode}`);
   ngOnInit() { this.load(); }
@@ -51,5 +54,6 @@ export class CampaignPage implements OnInit {
   async kick(m: any) { if (confirm(`¿Expulsar a ${m.displayName}?`) && await this.toast.try(() => del(`/campaigns/${this.id()}/members/${m.id}`))) this.load(); }
   async leave() { if (confirm('¿Abandonar la campaña?') && await this.toast.try(() => del(`/campaigns/${this.id()}/members/${this.s.user()!.id}`))) this.router.navigate(['/']); }
   async save() { if (await this.toast.try(() => patch(`/campaigns/${this.id()}`, { name: this.name, description: this.description }), 'Cambios guardados')) this.load(); }
+  async cover(coverId: string | null) { if (await this.toast.try(() => patch(`/campaigns/${this.id()}`, { coverId }))) this.c.update((c) => ({ ...c, coverId })); }
   async remove() { if (await this.toast.try(() => del(`/campaigns/${this.id()}`), 'Campaña borrada')) this.router.navigate(['/']); }
 }

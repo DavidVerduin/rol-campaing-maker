@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
+import { ownAsset } from './assets.js';
 import { createLimiter } from './lib/ratelimit.js';
 import { fail, need, newId, now, text } from './lib/util.js';
 
@@ -25,7 +26,7 @@ export const validInvite = (db, code) => typeof code === 'string' && Boolean(db.
 export function createCampaignsRouter({ db, events }) {
   const r = Router();
   const detail = (c, isDM) => ({
-    id: c.id, name: c.name, description: c.description, isDM, coverId: c.cover_id ?? null,
+    id: c.id, name: c.name, description: c.description, isDM, coverId: c.cover_id,
     dm: db.get('SELECT id, display_name AS displayName FROM users WHERE id=?', c.owner_id),
     members: membersOf(db, c.id),
     ...(isDM ? { inviteCode: c.invite_code } : {}),
@@ -35,7 +36,7 @@ export function createCampaignsRouter({ db, events }) {
     const rows = db.all(`SELECT c.*, u.display_name AS dm_name, (SELECT COUNT(*) FROM members m WHERE m.campaign_id=c.id) AS players
       FROM campaigns c JOIN users u ON u.id=c.owner_id
       WHERE c.owner_id=?1 OR c.id IN (SELECT campaign_id FROM members WHERE user_id=?1) ORDER BY c.created_at DESC`, req.user.id);
-    res.json(rows.map((c) => ({ id: c.id, name: c.name, description: c.description, coverId: c.cover_id ?? null, isDM: c.owner_id === req.user.id, dmName: c.dm_name, players: c.players })));
+    res.json(rows.map((c) => ({ id: c.id, name: c.name, description: c.description, coverId: c.cover_id, isDM: c.owner_id === req.user.id, dmName: c.dm_name, players: c.players })));
   });
 
   r.post('/', (req, res) => {
@@ -50,8 +51,9 @@ export function createCampaignsRouter({ db, events }) {
 
   r.patch('/:id', (req, res) => {
     const c = dmAccess(db, req.params.id, req.user);
-    db.run('UPDATE campaigns SET name=?, description=? WHERE id=?', text(req.body.name, 'Nombre', { min: 1, max: 80, def: c.name }),
-      text(req.body.description, 'Descripción', { max: 2000, def: c.description }), c.id);
+    db.run('UPDATE campaigns SET name=?, description=?, cover_id=? WHERE id=?', text(req.body.name, 'Nombre', { min: 1, max: 80, def: c.name }),
+      text(req.body.description, 'Descripción', { max: 2000, def: c.description }),
+      req.body.coverId === undefined ? c.cover_id : ownAsset(db, req.body.coverId, req.user, 'image'), c.id);
     res.json(detail(db.get('SELECT * FROM campaigns WHERE id=?', c.id), true));
   });
 

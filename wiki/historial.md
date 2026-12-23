@@ -2,5 +2,6 @@
 
 | Fecha | Tarea | Cambio | PR / commit |
 |---|---|---|---|
+| 2026-12-23 | T03 | Biblioteca de imágenes y música con cuota por usuario | rama `feat/T03-medios` |
 | 2026-12-23 | T02 | Campañas con enlace de invitación; DM y Jugador por campaña | rama `feat/T02-campanas` |
 | 2026-12-23 | T01 | Base: usuarios, sesiones, administración, Docker y CI | rama `feat/T01-base` |
