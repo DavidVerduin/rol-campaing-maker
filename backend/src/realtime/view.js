@@ -1,5 +1,6 @@
 import { charactersFor } from '../characters.js';
 import { membersOf } from '../campaigns.js';
+import { combatView } from '../combat.js';
 import { seen } from '../fog.js';
 import { sceneRow, sceneView } from '../scenes.js';
 
@@ -11,6 +12,7 @@ export function sceneFor(db, sceneId, user, isDM) {
   const row = sceneId && sceneRow(db, sceneId);
   if (!row) return null;
   const s = sceneView(db, row);
+  s.combat = combatView(s, isDM);
   if (isDM) return s;
   const { notes: _n, ...pub } = s;
   return { ...pub, fog: s.fog.on ? s.fog : { on: false, ops: [] }, tokens: s.tokens.filter((t) => t.ownerId === user.id || seen(s.fog, t)).map((t) => ({ ...t, characterId: t.linked ? t.characterId : null, bars: t.bars.filter((b) => b.visible) })) };

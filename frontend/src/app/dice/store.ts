@@ -20,7 +20,7 @@ export class Dice {
     addEventListener('pointerdown', unlock); inject(DestroyRef).onDestroy(() => removeEventListener('pointerdown', unlock));
   }
   roll(r: { label?: string; expr: string; mode?: '' | 'adv' | 'dis' }, as?: string | null) {
-    unlock(); if (!this.m.send({ t: 'roll', label: r.label ?? '', expr: r.expr, mode: r.mode ?? '', as, secret: this.secret() })) this.toast.show('Sin conexión: no se ha tirado', true);
+    unlock(); if (!this.m.send({ t: 'roll', label: r.label ?? '', expr: r.expr, mode: r.mode ?? '', as, secret: this.secret(), init: r.label === 'Iniciativa' })) this.toast.show('Sin conexión: no se ha tirado', true);
   }
   mute(v = !this.muted()) { this.muted.set(v); save('dados:mudo', v); }
   setSecret(v: boolean) { this.secret.set(v); save('dados:secreto', v); }

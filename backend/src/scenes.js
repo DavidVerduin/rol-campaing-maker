@@ -40,7 +40,7 @@ export const tokensOf = (db, sceneId) => db.all(`${TOKENS} WHERE t.scene_id=? OR
 export const isLinked = (t) => t.c_kind === 'pc';
 export const tokenView = (t) => ({ id: t.id, sceneId: t.scene_id, characterId: t.character_id, ownerId: t.c_owner ?? null, linked: isLinked(t), kind: t.kind, name: isLinked(t) ? t.c_name : t.name, imageId: isLinked(t) ? t.c_portrait ?? t.image_id : t.image_id, x: t.x, y: t.y, size: t.size, hidden: Boolean(t.hidden), bars: isLinked(t) ? sheetBars(JSON.parse(t.c_sheet)) : JSON.parse(t.bars), conditions: JSON.parse(t.conditions) });
 export const sceneView = (db, s) => ({
-  id: s.id, campaignId: s.campaign_id, name: s.name, notes: s.notes, mapId: s.map_id, width: s.width, height: s.height, grid: JSON.parse(s.grid), fog: JSON.parse(s.fog),
+  id: s.id, campaignId: s.campaign_id, name: s.name, notes: s.notes, mapId: s.map_id, width: s.width, height: s.height, grid: JSON.parse(s.grid), fog: JSON.parse(s.fog), combat: s.combat ? JSON.parse(s.combat) : null,
   tokens: tokensOf(db, s.id).map(tokenView),
 });
 
@@ -121,7 +121,7 @@ export function createScenesRouter({ db, events }) {
   r.post('/scenes/:id/duplicate', (req, res) => {
     const s = sceneOf(req), id = newId();
     db.tx(() => {
-      copyRow('scenes', s, { id, name: `${s.name} (copia)`.slice(0, 80), created_at: now() });
+      copyRow('scenes', s, { id, combat: null, name: `${s.name} (copia)`.slice(0, 80), created_at: now() });
       for (const t of db.all('SELECT * FROM tokens WHERE scene_id=?', s.id)) copyRow('tokens', t, { id: newId(), scene_id: id });
       for (const t of db.all('SELECT * FROM tracks WHERE scene_id=?', s.id)) copyRow('tracks', t, { id: newId(), scene_id: id });
     });

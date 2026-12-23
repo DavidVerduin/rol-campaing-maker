@@ -36,7 +36,7 @@ export function rollDice(expr, mode = '', rand = (d) => crypto.randomInt(1, d + 
 }
 
 /** Tiradas de la mesa: las secretas solo salen hacia el DM. */
-export function attachDice({ db, hub }) {
+export function attachDice({ db, hub, initiative = () => {} }) {
   const rows = (cid, isDM) => db.all(`SELECT id, secret, data FROM rolls WHERE campaign_id=? ${isDM ? '' : 'AND secret=0'} ORDER BY id DESC LIMIT 30`, cid)
     .map((r) => ({ ...JSON.parse(r.data), id: r.id, secret: !!r.secret }));
   hub.extras.push((cid, c) => ({ rolls: rows(cid, c.isDM) }));
@@ -46,12 +46,13 @@ export function attachDice({ db, hub }) {
     try {
       const expr = text(m.expr, 'Tirada', { min: 1, max: 120 }), label = text(m.label, 'Nombre', { max: 80, def: '' }), mode = oneOf(m.mode, 'Modo', ['', 'adv', 'dis'], '');
       // El nombre sale del personaje solo si quien tira puede usarlo.
-      const pc = typeof m.as === 'string' && db.get('SELECT name FROM characters WHERE id=?1 AND campaign_id=?2 AND (?3=1 OR (owner_id=?4 AND kind=\'pc\'))', m.as, c.cid, c.isDM ? 1 : 0, c.user.id);
+      const pc = typeof m.as === 'string' && db.get('SELECT id, name FROM characters WHERE id=?1 AND campaign_id=?2 AND (?3=1 OR (owner_id=?4 AND kind=\'pc\'))', m.as, c.cid, c.isDM ? 1 : 0, c.user.id);
       const secret = c.isDM && m.secret === true;
       const r = { ...rollDice(expr, mode), expr, label, mode, name: pc?.name ?? c.user.display_name, by: c.user.id, dm: c.isDM, at: now() };
       const { lastInsertRowid } = db.run('INSERT INTO rolls (campaign_id, secret, data) VALUES (?,?,?)', c.cid, secret ? 1 : 0, JSON.stringify(r));
       db.run('DELETE FROM rolls WHERE campaign_id=?1 AND id <= (SELECT id FROM rolls WHERE campaign_id=?1 ORDER BY id DESC LIMIT 1 OFFSET ?2)', c.cid, KEEP);
       hub.each(c.cid, (o) => { if (!secret || o.isDM) hub.send(o, { t: 'roll', roll: { ...r, id: Number(lastInsertRowid), secret } }); });
+      if (m.init === true && pc) initiative(hub.campaignRow(c.cid), pc.id, r.total);
     } catch (e) { if (!e.status) throw e; hub.send(c, { t: 'error', error: e.message }); }
   };
 }

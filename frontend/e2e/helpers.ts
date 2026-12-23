@@ -5,7 +5,8 @@ export const uniq = (p: string) => `${p}${Date.now().toString(36)}${n++}`;
 
 /** Captura para revisión visual y para el PR; además comprueba que no hay desbordamiento horizontal. */
 export async function shot(page: Page, info: TestInfo, name: string) {
-  const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  const over = await page.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth,
+    ...[...document.querySelectorAll('header, nav, aside, turn-bar > *, fog-tools, .stage, .btn.primary')].map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => Math.max(Math.floor(r.right - innerWidth), Math.floor(-r.left)))));
   expect(over, `desbordamiento horizontal en ${name}`).toBeLessThanOrEqual(0);
   await page.screenshot({ path: `test-results/shots/${name}-${info.project.name}.png` });
 }
