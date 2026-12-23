@@ -38,7 +38,7 @@ export function createApp({ db, config, log = console }) {
   app.disable('x-powered-by');
   if (config.trustProxy) app.set('trust proxy', config.trustProxy);
   app.use((req, res, next) => {
-    res.set({ 'Content-Security-Policy': req.path === '/spotify.html' ? CSP_SPOTIFY : CSP, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' });
+    res.set({ 'Content-Security-Policy': req.path === '/spotify.html' ? CSP_SPOTIFY : CSP, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()', ...(config.cookieSecure ? { 'Strict-Transport-Security': 'max-age=31536000' } : {}) });
     next();
   });
   app.use('/api', (req, res, next) => {

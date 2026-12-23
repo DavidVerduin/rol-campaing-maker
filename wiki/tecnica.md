@@ -1,0 +1,27 @@
+# Rol Campaign Maker — Técnica
+
+## Piezas
+| Pieza | Con qué |
+|---|---|
+| Servidor | Node 22, Express 5, SQLite nativo (`node:sqlite`), WebSocket (`ws`) |
+| Web | Angular 22; tablero en SVG; dados con three.js, que se carga al tirar por primera vez |
+| Despliegue | Un contenedor de solo lectura, sin capacidades, con un volumen para datos y medios |
+
+## Cómo funciona el tiempo real
+- Los cambios se guardan por HTTP. El servidor emite un evento y el WebSocket envía **a cada persona su versión**.
+- `backend/src/realtime/view.js` decide qué ve cada uno. Notas, fichas ocultas y hojas de enemigos no salen del servidor hacia un jugador.
+- Mover fichas, señalar y tirar dados van directos por WebSocket.
+- Si se corta la conexión, el navegador se reconecta y recibe el estado completo.
+
+## Seguridad
+- Contraseñas con scrypt. La sesión es una cookie `HttpOnly` y `SameSite=Strict`; en la base solo se guarda su hash.
+- Límite de intentos de acceso y comprobación de origen en cada escritura y en el WebSocket.
+- Los medios se validan por su contenido y solo los abren quienes comparten campaña. No se admite SVG.
+- El PDF se lee en un proceso aparte, con límite de memoria y tiempo.
+- La política de contenido solo permite scripts propios. El de Spotify va aislado en su página auxiliar.
+- El servidor calcula las tiradas: no se pueden falsear.
+
+## Desarrollo
+- `scripts/check.sh` pasa lint, tests, compilación y navegador en móvil, tablet y PC. El host no necesita Node.
+- Las decisiones y sus motivos están en `docs/decisiones.md`; el estado, en `docs/progreso.md`.
+- `scripts/wiki.py` publica estas páginas, el progreso y el historial en la wiki.

@@ -1,0 +1,28 @@
+# Rol Campaign Maker — Explicación
+
+Web para jugar a rol en vivo, hablando. El Dungeon Master prepara la campaña y dirige la mesa; los jugadores solo ven lo que necesitan: el escenario, su ficha y sus dados.
+
+## Primeros pasos
+1. Crea tu cuenta y una **campaña**. Quien la crea es el DM; en otra campaña puedes ser jugador.
+2. En **Jugadores**, copia el enlace de invitación y pásalo al grupo.
+3. En **Escenarios**, crea uno con su mapa y elige cuadrícula de cuadrados o hexágonos.
+4. Pulsa **Abrir mesa**. Lo que prepares en un escenario no se ve hasta que pulses «Mostrar a los jugadores».
+
+## Qué puede hacer el DM
+- **Fichas** de jugadores, PNJ y enemigos con imagen, contadores (vida, maná…) y estados. Se pueden ocultar.
+- **Bestiario** de 20 criaturas listas para usar. Cada enemigo lleva su propia vida.
+- **Música** subida o de Spotify. Cada escenario puede traer la suya y empieza al mostrarlo.
+- **Tiradas en secreto** y notas que nadie más ve.
+
+## Qué puede hacer el jugador
+- **Mi ficha**: hoja de D&D 5e rellenada a mano o importada de un PDF con campos. Al pulsar un número explica de dónde sale y permite tirarlo.
+- **Dados** 3D con sonido, ventaja y desventaja. Todos ven el mismo resultado.
+- **Dudas**: reglas, acciones y estados explicados en una o dos frases.
+- Mover su ficha y señalar un punto del mapa manteniendo pulsado.
+
+## Límites
+- Cada usuario tiene espacio para sus medios: 200 MB por defecto. El administrador puede cambiarlo.
+- Un PDF escaneado no tiene campos: hay que rellenar la ficha a mano.
+- Spotify: sin sesión iniciada en el navegador suenan fragmentos, y el volumen se ajusta en el dispositivo.
+
+Más detalle en [Técnica](tecnica.md) y [Progreso](progreso.md).

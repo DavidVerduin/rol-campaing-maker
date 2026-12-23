@@ -57,7 +57,7 @@ export class CampaignPage implements OnInit {
     this.toast.show('Enlace copiado');
   }
   async regen() { if (await this.toast.try(() => post(`/campaigns/${this.id()}/invite`), 'Enlace nuevo creado')) this.load(); }
-  async kick(m: any) { if (confirm(`¿Expulsar a ${m.displayName}?`) && await this.toast.try(() => del(`/campaigns/${this.id()}/members/${m.id}`))) this.load(); }
+  async kick(m: any) { if (confirm(`¿Expulsar a ${m.displayName}? El enlace de invitación cambiará para que no pueda volver.`) && await this.toast.try(() => del(`/campaigns/${this.id()}/members/${m.id}`))) this.load(); }
   async leave() { if (confirm('¿Abandonar la campaña?') && await this.toast.try(() => del(`/campaigns/${this.id()}/members/${this.s.user()!.id}`))) this.router.navigate(['/']); }
   async save() { if (await this.toast.try(() => patch(`/campaigns/${this.id()}`, { name: this.name, description: this.description }), 'Cambios guardados')) this.load(); }
   async cover(coverId: string | null) { if (await this.toast.try(() => patch(`/campaigns/${this.id()}`, { coverId }))) this.c.update((c) => ({ ...c, coverId })); }

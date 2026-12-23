@@ -16,6 +16,7 @@ export function loadConfig(env = process.env) {
     defaultQuotaMb: int(env.DEFAULT_QUOTA_MB, 200),
     maxImageMb: int(env.MAX_IMAGE_MB, 15),
     maxAudioMb: int(env.MAX_AUDIO_MB, 30),
+    minFreeDiskMb: int(env.MIN_FREE_DISK_MB, 2048),
     loginMaxAttempts: int(env.LOGIN_MAX_ATTEMPTS, 8),
     loginWindowMs: int(env.LOGIN_WINDOW_MS, 15 * 60_000),
     signupMaxPerHour: int(env.SIGNUP_MAX_PER_HOUR, 20),
