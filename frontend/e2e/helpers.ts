@@ -1,0 +1,28 @@
+import { APIRequestContext, Browser, Page, TestInfo, expect } from '@playwright/test';
+
+let n = 0;
+export const uniq = (p: string) => `${p}${Date.now().toString(36)}${n++}`;
+
+/** Captura para revisión visual y para el PR; además comprueba que no hay desbordamiento horizontal. */
+export async function shot(page: Page, info: TestInfo, name: string) {
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(over, `desbordamiento horizontal en ${name}`).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: `test-results/shots/${name}-${info.project.name}.png` });
+}
+export async function newUser(browser: Browser, info: TestInfo, name: string) {
+  const u = info.project.use;
+  const ctx = await browser.newContext({ baseURL: u.baseURL, viewport: u.viewport, hasTouch: u.hasTouch, isMobile: u.isMobile });
+  const username = uniq(name.toLowerCase());
+  const r = await ctx.request.post('/api/auth/register', { data: { username, displayName: name, password: 'password-1' } });
+  expect(r.status()).toBe(201);
+  const page = await ctx.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  return { page, ctx, username, errors, api: ctx.request };
+}
+export async function call<T = any>(api: APIRequestContext, method: string, url: string, data?: unknown): Promise<T> {
+  const r = await api.fetch('/api' + url, { method, data: data as any });
+  if (!r.ok()) throw new Error(`${method} ${url}: ${r.status()} ${await r.text()}`);
+  return r.json();
+}

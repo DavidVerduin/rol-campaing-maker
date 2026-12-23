@@ -1,0 +1,21 @@
+name: ci
+on: {pull_request: {}, push: {branches: [main]}}
+jobs:
+  backend:
+    uses: DavidVerduin/ecosystem-workflows/.github/workflows/test.yml@main
+    with: {working-directory: backend}
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: npm ci
+        working-directory: backend
+      - run: npm ci && npm run build && npx playwright install --with-deps chromium && npm run e2e
+        working-directory: frontend
+  docker:
+    permissions: {contents: read, packages: write}
+    needs: [backend, frontend]
+    uses: DavidVerduin/ecosystem-workflows/.github/workflows/docker-build.yml@main
+    with: {image-name: rol-campaing-maker, push: "${{ github.ref == 'refs/heads/main' }}"}

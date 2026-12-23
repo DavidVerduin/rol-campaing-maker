@@ -2,11 +2,11 @@
 
 Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar cada feature.
 
-**Siguiente paso:** T01.
+**Siguiente paso:** T02.
 
 | Tarea | Qué | Rama | Estado |
 |---|---|---|---|
-| T01 | Base: usuarios, sesiones, administración, Docker y CI | `feat/T01-base` | pendiente |
+| T01 | Base: usuarios, sesiones, administración, Docker y CI | `feat/T01-base` | PR en borrador |
 | T02 | Campañas e invitaciones | `feat/T02-campanas` | pendiente |
 | T03 | Medios con cuota | `feat/T03-medios` | pendiente |
 | T04 | Escenarios, cuadrícula y fichas del tablero | `feat/T04-escenarios` | pendiente |
