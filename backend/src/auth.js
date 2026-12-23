@@ -60,6 +60,7 @@ export function createAuth(db, config) {
   const requireAdmin = (req, _res, next) => { need(req.user?.role === 'admin', 'Solo para administradores', 403); next(); };
 
   const logins = createLimiter({ max: config.loginMaxAttempts, windowMs: config.loginWindowMs });
+  const accounts = createLimiter({ max: config.loginMaxAttempts * 10, windowMs: config.loginWindowMs });
   const signups = createLimiter({ max: config.signupMaxPerHour, windowMs: 60 * 60_000 });
   const guard = (lim, keys) => {
     const wait = Math.max(...keys.map((k) => lim.blocked(k)));
@@ -92,14 +93,16 @@ export function createAuth(db, config) {
 
   router.post('/login', async (req, res) => {
     const username = String(req.body.username ?? '').trim().toLowerCase().slice(0, 60);
-    // Por IP y por usuario: ni un origen prueba muchas cuentas ni muchos orígenes atacan una.
-    const keys = [`ip:${req.ip}`, `user:${username}`];
-    guard(logins, keys);
+    // Por origen, y por usuario con más margen: así un tercero no deja fuera a nadie con unos pocos fallos.
+    const ip = `ip:${req.ip}`, user = `user:${username}`;
+    guard(logins, [ip]); guard(accounts, [user]);
+    // Se cuenta antes de comprobar: si no, muchas peticiones a la vez se saltarían el límite.
+    logins.hit(ip); accounts.hit(user);
     const u = db.get('SELECT * FROM users WHERE username=?', username);
     const ok = await verifyPassword(String(req.body.password ?? '').slice(0, 200), u?.password_hash);
-    if (!ok) { keys.forEach((k) => logins.hit(k)); fail(401, 'Usuario o contraseña incorrectos'); }
+    if (!ok) fail(401, 'Usuario o contraseña incorrectos');
     need(!u.disabled, 'Esta cuenta está desactivada', 403);
-    keys.forEach((k) => logins.reset(k));
+    logins.reset(ip); accounts.reset(user);
     open(res, u.id);
     res.json({ user: publicUser(u) });
   });
@@ -116,10 +119,11 @@ export function createAuth(db, config) {
       db.run('UPDATE users SET display_name=? WHERE id=?', text(req.body.displayName, 'Nombre visible', { min: 1, max: 40 }), req.user.id);
     if (req.body.password !== undefined) {
       const key = `pw:${req.user.id}`;
-      guard(logins, [key]);
+      guard(logins, [key]); logins.hit(key);
       if (!(await verifyPassword(String(req.body.currentPassword ?? ''), req.user.password_hash))) {
-        logins.hit(key); fail(403, 'La contraseña actual no es correcta');
+        fail(403, 'La contraseña actual no es correcta');
       }
+      logins.reset(key);
       db.run('UPDATE users SET password_hash=? WHERE id=?', await hashPassword(checkPassword(req.body.password)), req.user.id);
       db.run('DELETE FROM sessions WHERE user_id=?', req.user.id); // cierra las demás sesiones
       open(res, req.user.id);

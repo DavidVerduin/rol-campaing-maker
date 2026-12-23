@@ -75,6 +75,7 @@ export function createCampaignsRouter({ db, events }) {
     const { campaign, isDM } = access(db, req.params.id, req.user);
     need(isDM || req.params.userId === req.user.id, 'Solo el Dungeon Master puede expulsar jugadores', 403);
     need(db.run('DELETE FROM members WHERE campaign_id=? AND user_id=?', campaign.id, req.params.userId).changes, 'No es jugador de la campaña', 404);
+    if (isDM && req.params.userId !== req.user.id) db.run('UPDATE campaigns SET invite_code=? WHERE id=?', newCode(), campaign.id); // con el enlace anterior podría volver
     events.emit('member:removed', campaign.id, req.params.userId);
     res.json({ ok: true });
   });

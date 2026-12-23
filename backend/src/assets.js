@@ -36,6 +36,10 @@ export function createAssets({ db, config }) {
   const quota = (u) => (u.quota_mb ?? config.defaultQuotaMb) * MB;
   const view = (a) => ({ id: a.id, kind: a.kind, name: a.name, size: a.size, createdAt: a.created_at });
 
+  const uploading = new Map(); // subidas en curso por usuario
+  /** Con el registro abierto la suma de cuotas puede superar el disco: se reserva un mínimo libre para el servidor. */
+  const diskOk = () => { const d = fs.statfsSync(dir); return d.bavail * d.bsize > config.minFreeDiskMb * MB; };
+
   const r = Router();
   r.get('/', (req, res) => res.json({
     usedBytes: usage(db, req.user.id), quotaBytes: quota(req.user), maxImageMb: config.maxImageMb, maxAudioMb: config.maxAudioMb,
@@ -53,6 +57,11 @@ export function createAssets({ db, config }) {
     const announced = Number(req.headers['content-length'] || 0);
     if (announced > maxMb * MB) throw tooBig();
     if (announced > free()) throw full();
+
+    if (!diskOk()) throw new HttpError(507, 'El servidor se está quedando sin espacio. Avisa al administrador');
+    const active = uploading.get(req.user.id) ?? 0;
+    need(active < 3, 'Espera a que terminen las subidas en curso', 429);
+    uploading.set(req.user.id, active + 1);
 
     const id = newId(), part = path.join(tmp, id);
     let size = 0, head = Buffer.alloc(0);
@@ -77,6 +86,8 @@ export function createAssets({ db, config }) {
     } catch (e) {
       fs.rmSync(part, { force: true });
       throw e;
+    } finally {
+      const n = uploading.get(req.user.id) - 1; if (n) uploading.set(req.user.id, n); else uploading.delete(req.user.id);
     }
     res.status(201).json(view(db.get('SELECT * FROM assets WHERE id=?', id)));
   });

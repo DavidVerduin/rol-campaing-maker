@@ -2,7 +2,7 @@
 
 Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar cada feature.
 
-**Siguiente paso:** publicar en la wiki, desplegar en el servidor y T09.
+**Siguiente paso:** T10.
 
 | Tarea | Qué | Rama | Estado |
 |---|---|---|---|
@@ -14,9 +14,17 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar c
 | T06 | Mesa en vivo (DM y jugador) | `feat/T06-mesa` | PR en borrador |
 | T07 | Dados 3D con sonido | `feat/T07-dados` | PR en borrador |
 | T08 | Música y Spotify | `feat/T08-musica` | PR en borrador |
-| T09 | Iteración 2: análisis, seguridad y mejoras | por definir | pendiente |
+| T09 | Seguridad: límites de acceso, disco y expulsión | `feat/T09-seguridad` | PR en borrador |
+| T10 | Niebla de guerra | `feat/T10-niebla` | pendiente |
+| T11 | Iniciativa, turnos y medir | `feat/T11-turnos` | pendiente |
+| T12 | Enseñar imágenes, ver como jugador, copia de campaña | `feat/T12-dm` | pendiente |
 
 ## Cómo continuar
 1. Lee `CLAUDE.md`, este fichero y `docs/decisiones.md`.
 2. Las ramas van **encadenadas**: cada PR en borrador sale de la rama anterior. Fusionar en orden (T01 → …). El merge lo hace una persona.
 3. Comandos sin Node en el host: `scripts/dev.sh backend npm test`, `scripts/dev.sh frontend npm run e2e`.
+4. Antes de publicar: `scripts/check.sh` en verde. Publicar con `scripts/pr.sh` y después `scripts/wiki.py <PR> <capturas>`.
+5. Análisis y propuestas: `docs/analisis.md`.
+
+## Despliegue actual
+El servidor usa una imagen local construida desde la rama más avanzada (`docker build -t rol-campaing-maker:dev . && docker compose up -d`). El `.env` lleva `ROL_IMAGE=rol-campaing-maker:dev`. Cuando todo esté en `main`, borra esa línea y ejecuta `docker compose pull && docker compose up -d`: desde entonces Watchtower actualiza solo.
