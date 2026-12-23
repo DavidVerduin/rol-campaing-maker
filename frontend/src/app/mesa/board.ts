@@ -1,21 +1,24 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import type { Point } from './store';
-import { gridPattern, KINDS, Scene, snap, Token } from './model';
+import type { FogTool } from './fog-tools';
+import { FogOp, gridPattern, KINDS, Scene, snap, Token } from './model';
 
 type P = { x: number; y: number };
 
 /** Tablero: imagen, cuadrícula y fichas. Arrastrar mueve la ficha o el mapa; rueda o pellizco, zoom. */
 @Component({
   selector: 'mesa-board', changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `@if (scene(); as s) {<svg (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up($event)" (pointercancel)="cancel($event)" (wheel)="wheel($event)" (contextmenu)="$event.preventDefault()" [class.drag]="!!drag()" role="application" aria-label="Escenario">
-    <defs>
-      <clipPath id="round" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath>
-      @if (pat(); as p) { <pattern id="grid" patternUnits="userSpaceOnUse" [attr.x]="s.grid.ox" [attr.y]="s.grid.oy" [attr.width]="p.w" [attr.height]="p.h"><path [attr.d]="p.d" fill="none" [attr.stroke]="s.grid.color" [attr.stroke-width]="gridStroke()"/></pattern> }
-    </defs>
+  template: `@if (scene(); as s) {<svg class="map" aria-hidden="true"><defs>
+      @if (pat(); as p) { <pattern id="grid" patternUnits="userSpaceOnUse" [attr.x]="s.grid.ox" [attr.y]="s.grid.oy" [attr.width]="p.w" [attr.height]="p.h"><path [attr.d]="p.d" fill="none" [attr.stroke]="s.grid.color" [attr.stroke-width]="gridStroke()"/></pattern> }</defs>
     <g [attr.transform]="'translate(' + v().x + ' ' + v().y + ') scale(' + v().k + ')'">
       <rect [attr.width]="s.width" [attr.height]="s.height" fill="#2a4a41"/>
       @if (s.mapId) { <image [attr.href]="'/api/media/' + s.mapId" [attr.width]="s.width" [attr.height]="s.height" preserveAspectRatio="none"/> }
       @if (s.grid.type !== 'none') { <rect [attr.width]="s.width" [attr.height]="s.height" fill="url(#grid)" [attr.opacity]="s.grid.opacity"/> }
+    </g></svg><canvas #fog [class.dm]="seeFog()" aria-hidden="true"></canvas><svg class="top" (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up($event)" (pointercancel)="cancel($event)" (wheel)="wheel($event)" (contextmenu)="$event.preventDefault()" [class.drag]="!!drag()" [class.paint]="!!tool()" role="application" aria-label="Escenario">
+    <defs>
+      <clipPath id="round" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath>
+    </defs>
+    <g [attr.transform]="'translate(' + v().x + ' ' + v().y + ') scale(' + v().k + ')'">
       @if (ghost(); as g) { <circle [attr.cx]="g.x" [attr.cy]="g.y" [attr.r]="g.r" fill="#dfab4833" stroke="#dfab48" stroke-dasharray="6 5" stroke-width="2"/> }
       @for (t of shown(); track t.id) {
         <g class="tk" [attr.data-token]="t.id" [style.transform]="'translate(' + t.x + 'px,' + t.y + 'px)'" [class.still]="drag()?.id !== t.id" [class.hid]="t.hidden" [class.mine]="canMove()(t)" [attr.aria-label]="t.name" role="button">
@@ -35,11 +38,13 @@ type P = { x: number; y: number };
       @for (p of points(); track p.id) { <g class="pt" [attr.transform]="'translate(' + p.x + ' ' + p.y + ')'"><circle [attr.r]="s.grid.size * .9" fill="none" [attr.stroke]="p.dm ? '#dfab48' : '#6fb0d8'" [attr.stroke-width]="s.grid.size * .1"/><circle [attr.r]="s.grid.size * .12" [attr.fill]="p.dm ? '#dfab48' : '#6fb0d8'"/><text class="nm" [attr.font-size]="s.grid.size * .28" [attr.stroke-width]="s.grid.size * .06" [attr.y]="-s.grid.size * .3">{{ p.name }}</text></g> }
     </g></svg>}`,
   styles: `:host{display:block;position:relative;overflow:hidden;background:#0c1614;min-width:0;min-height:0} svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab} svg.drag{cursor:grabbing}
-    .tk{cursor:pointer} .tk.still{transition:transform .14s linear} .pt{pointer-events:none} .pt circle:first-child{animation:pt 1.1s ease-out infinite} @keyframes pt{from{transform:scale(.1)}to{transform:scale(1);opacity:0}} .tk.hid{opacity:.55} text{text-anchor:middle;font-family:var(--sans);font-weight:700;pointer-events:none} .ini{font-family:var(--serif)} .bt{fill:#fff} .nm{fill:#fff;stroke:#0b1311;paint-order:stroke;stroke-linejoin:round}`,
+    svg.paint,svg.paint .tk{cursor:crosshair} .map,canvas{pointer-events:none} canvas{position:absolute;inset:0;width:100%;height:100%} canvas.dm{opacity:.62} .tk{cursor:pointer} .tk.still{transition:transform .14s linear} .pt{pointer-events:none} .pt circle:first-child{animation:pt 1.1s ease-out infinite} @keyframes pt{from{transform:scale(.1)}to{transform:scale(1);opacity:0}} .tk.hid{opacity:.55} text{text-anchor:middle;font-family:var(--sans);font-weight:700;pointer-events:none} .ini{font-family:var(--serif)} .bt{fill:#fff} .nm{fill:#fff;stroke:#0b1311;paint-order:stroke;stroke-linejoin:round}`,
 })
 export class Board {
   readonly scene = input.required<Scene | null>(); readonly selected = input<string | null>(null); readonly canMove = input<(t: Token) => boolean>(() => false);
   readonly remote = input<Record<string, P>>({}); readonly points = input<Point[]>([]); readonly pointed = output<P>();
+  readonly tool = input<FogTool | null>(null); readonly seeFog = input(false); readonly drew = output<FogOp>(); readonly draft = signal<FogOp | null>(null); private from: P | null = null;
+  readonly ops = computed(() => { const l = this.scene()?.fog.ops ?? [], d = this.draft(); return d ? [...l, d] : l; });
   readonly picked = output<Token | null>(); readonly moved = output<{ id: string; x: number; y: number }>(); readonly dragging = output<{ id: string; x: number; y: number }>();
   readonly kinds = KINDS; readonly Math = Math;
   readonly v = signal({ x: 0, y: 0, k: 1 }); readonly drag = signal<{ id: string; x: number; y: number } | null>(null);
@@ -61,6 +66,7 @@ export class Board {
       if (this.auto) this.fit(); else this.v.update((v) => ({ ...v, x: v.x + (b.w - a.w) / 2, y: v.y + (b.h - a.h) / 2 }));
     });
     ro.observe(this.el); inject(DestroyRef).onDestroy(() => ro.disconnect());
+    effect(() => this.drawFog());
     effect(() => { if (this.key()) untracked(() => this.fit()); });
   }
   initials(n: string) { return n.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase(); }
@@ -83,7 +89,8 @@ export class Board {
   down(e: PointerEvent) {
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     const p = this.at(e); this.pts.set(e.pointerId, p);
-    if (this.pts.size === 2) { clearTimeout(this.hold); this.drag.set(null); this.hit = null; this.start = null; this.pinch = this.spread(); return; }
+    if (this.pts.size === 2) { clearTimeout(this.hold); this.drag.set(null); this.draft.set(null); this.from = null; this.hit = null; this.start = null; this.pinch = this.spread(); return; }
+    if (this.tool() && e.button === 0) { this.from = this.toMap(p); this.paint(this.from); return; }
     const id = (e.target as Element).closest('[data-token]')?.getAttribute('data-token');
     this.hit = e.button === 0 ? this.scene()!.tokens.find((t) => t.id === id) ?? null : null;
     this.start = this.last = p; this.far = false;
@@ -97,6 +104,7 @@ export class Board {
       const m = this.mid(), s = this.spread();
       this.v.update((v) => ({ ...v, x: v.x + m.x - prev.x, y: v.y + m.y - prev.y })); this.zoom(s / (this.pinch || s), m); this.pinch = s; return;
     }
+    if (this.from) { this.paint(this.toMap(p)); return; }
     if (!this.start) return;
     if (!this.far && Math.hypot(p.x - this.start.x, p.y - this.start.y) < 6) return;
     this.far = true;
@@ -107,12 +115,39 @@ export class Board {
     this.last = p;
   }
   up(e: PointerEvent) {
+    const o = this.draft(); if (o) this.drew.emit(o);
     const d = this.drag(), s = this.scene();
     if (d && s) { const t = s.tokens.find((x) => x.id === d.id); if (t) this.moved.emit({ id: d.id, ...snap(s.grid, d.x, d.y, t.size) }); }
     else if (this.start && !this.far && e.button === 0) this.picked.emit(this.hit);
     this.cancel(e);
   }
-  cancel(e: PointerEvent) { clearTimeout(this.hold); this.pts.delete(e.pointerId); this.drag.set(null); this.start = null; this.hit = null; }
+  cancel(e: PointerEvent) { clearTimeout(this.hold); this.draft.set(null); this.from = null; this.pts.delete(e.pointerId); this.drag.set(null); this.start = null; this.hit = null; }
+  private readonly cv = viewChild<ElementRef<HTMLCanvasElement>>('fog');
+  /** La niebla va en un canvas entre el mapa y las fichas: las máscaras SVG dejan restos al repintar en Chrome. */
+  private drawFog() {
+    const c = this.cv()?.nativeElement, s = this.scene(), { w, h } = this.box(), v = this.v(), ops = this.ops(); if (!c || !s) return;
+    const d = Math.min(2, devicePixelRatio || 1), W = Math.round(w * d), H = Math.round(h * d); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    const g = c.getContext('2d')!; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); if (!s.fog.on) return;
+    g.setTransform(v.k * d, 0, 0, v.k * d, v.x * d, v.y * d); g.beginPath(); g.rect(0, 0, s.width, s.height); g.save(); g.clip(); g.fillStyle = g.strokeStyle = '#070d0c'; g.lineCap = g.lineJoin = 'round'; g.fillRect(0, 0, s.width, s.height);
+    for (const o of ops) {
+      g.globalCompositeOperation = o.show ? 'destination-out' : 'source-over';
+      if (o.t === 'rect') g.fillRect(o.x, o.y, o.w, o.h);
+      else { g.lineWidth = o.r * 2; g.beginPath(); g.moveTo(o.p[0], o.p[1]); for (let i = 0; i < o.p.length; i += 2) g.lineTo(o.p[i], o.p[i + 1]); g.stroke(); }
+    }
+    g.restore();
+  }
+  /** Trazo en curso. En cuadrícula de cuadrados, el rectángulo se ajusta a casillas enteras. */
+  private paint(m: P) {
+    const t = this.tool()!, a = this.from!, g = this.scene()!.grid;
+    if (t.shape === 'brush') {
+      const d = this.draft(), p = d?.t === 'brush' ? d.p : [], n = p.length;
+      if (n && (n >= 800 || Math.hypot(p[n - 2] - m.x, p[n - 1] - m.y) < t.r / 4)) return;
+      this.draft.set({ t: 'brush', p: [...p, Math.round(m.x), Math.round(m.y)], r: t.r, show: t.show }); return;
+    }
+    let [x1, x2, y1, y2] = [Math.min(a.x, m.x), Math.max(a.x, m.x), Math.min(a.y, m.y), Math.max(a.y, m.y)];
+    if (g.type === 'square') { const lo = (v: number, o: number) => Math.floor((v - o) / g.size) * g.size + o, hi = (v: number, o: number) => Math.ceil((v - o) / g.size) * g.size + o; [x1, x2, y1, y2] = [lo(x1, g.ox), hi(x2, g.ox), lo(y1, g.oy), hi(y2, g.oy)]; }
+    this.draft.set({ t: 'rect', x: x1, y: y1, w: Math.max(1, x2 - x1), h: Math.max(1, y2 - y1), show: t.show });
+  }
   private mid(): P { const l = [...this.pts.values()]; return { x: l.reduce((a, p) => a + p.x, 0) / l.length, y: l.reduce((a, p) => a + p.y, 0) / l.length }; }
   private spread() { const [a, b] = [...this.pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); }
 }

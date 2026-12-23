@@ -2,6 +2,7 @@
 
 | Fecha | Tarea | Cambio | PR / commit |
 |---|---|---|---|
+| 2026-12-23 | T10 | Niebla de guerra: el DM descubre el mapa con rectángulo o pincel | rama `feat/T10-niebla` |
 | 2026-12-23 | T09 | Seguridad: límite de intentos sin atajos, reserva de disco y expulsión efectiva | rama `feat/T09-seguridad` |
 | 2026-12-23 | T08 | Música para toda la mesa, propia o de Spotify | rama `feat/T08-musica` |
 | 2026-12-23 | T07 | Dados 3D con sonido, tirados desde la ficha o la bandeja | rama `feat/T07-dados` |

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { ownAsset } from './assets.js';
 import { dmAccess } from './campaigns.js';
 import { need, newId, now, num, oneOf, text } from './lib/util.js';
+import { changeFog } from './fog.js';
 import { applyBars, sheetBars } from './sheet.js';
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -39,7 +40,7 @@ export const tokensOf = (db, sceneId) => db.all(`${TOKENS} WHERE t.scene_id=? OR
 export const isLinked = (t) => t.c_kind === 'pc';
 export const tokenView = (t) => ({ id: t.id, sceneId: t.scene_id, characterId: t.character_id, ownerId: t.c_owner ?? null, linked: isLinked(t), kind: t.kind, name: isLinked(t) ? t.c_name : t.name, imageId: isLinked(t) ? t.c_portrait ?? t.image_id : t.image_id, x: t.x, y: t.y, size: t.size, hidden: Boolean(t.hidden), bars: isLinked(t) ? sheetBars(JSON.parse(t.c_sheet)) : JSON.parse(t.bars), conditions: JSON.parse(t.conditions) });
 export const sceneView = (db, s) => ({
-  id: s.id, campaignId: s.campaign_id, name: s.name, notes: s.notes, mapId: s.map_id, width: s.width, height: s.height, grid: JSON.parse(s.grid),
+  id: s.id, campaignId: s.campaign_id, name: s.name, notes: s.notes, mapId: s.map_id, width: s.width, height: s.height, grid: JSON.parse(s.grid), fog: JSON.parse(s.fog),
   tokens: tokensOf(db, s.id).map(tokenView),
 });
 
@@ -63,7 +64,7 @@ export function createScenesRouter({ db, events }) {
     const { n, m } = db.get('SELECT COUNT(*) AS n, COALESCE(MAX(sort),0) AS m FROM scenes WHERE campaign_id=?', c.id);
     need(n < 200, 'Máximo 200 escenarios por campaña');
     const id = newId();
-    db.run('INSERT INTO scenes VALUES (?,?,?,?,?,?,?,?,?,?)', id, c.id, text(req.body.name, 'Nombre', { min: 1, max: 80 }), '',
+    db.run('INSERT INTO scenes(id,campaign_id,name,notes,map_id,width,height,grid,sort,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)', id, c.id, text(req.body.name, 'Nombre', { min: 1, max: 80 }), '',
       ownAsset(db, req.body.mapId ?? null, req.user, 'image'), num(req.body.width, 'Ancho', { min: 200, max: 12000, def: 1400, integer: true }),
       num(req.body.height, 'Alto', { min: 200, max: 12000, def: 1050, integer: true }), JSON.stringify(parseGrid(req.body.grid)), m + 1, now());
     if (!c.active_scene_id) db.run('UPDATE campaigns SET active_scene_id=? WHERE id=?', id, c.id);
@@ -97,6 +98,12 @@ export function createScenesRouter({ db, events }) {
       JSON.stringify(parseGrid(b.grid, JSON.parse(s.grid))), s.id);
     changed(s); events.emit('scenes', s.campaign_id);
     res.json(sceneView(db, sceneRow(db, s.id)));
+  });
+
+  r.patch('/scenes/:id/fog', (req, res) => {
+    const s = sceneOf(req), fog = changeFog(JSON.parse(s.fog), req.body, s);
+    db.run('UPDATE scenes SET fog=? WHERE id=?', JSON.stringify(fog), s.id);
+    changed(s); res.json(fog);
   });
 
   r.delete('/scenes/:id', (req, res) => {
