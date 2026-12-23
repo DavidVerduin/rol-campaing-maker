@@ -2,7 +2,7 @@
 
 Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar cada feature.
 
-**Siguiente paso:** T07.
+**Siguiente paso:** T08.
 
 | Tarea | Qué | Rama | Estado |
 |---|---|---|---|
@@ -12,7 +12,7 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar c
 | T04 | Escenarios, cuadrícula y fichas del tablero | `feat/T04-escenarios` | PR en borrador |
 | T05 | Ficha de personaje D&D e importación de PDF | `feat/T05-fichas` | PR en borrador |
 | T06 | Mesa en vivo (DM y jugador) | `feat/T06-mesa` | PR en borrador |
-| T07 | Dados 3D con sonido | `feat/T07-dados` | pendiente |
+| T07 | Dados 3D con sonido | `feat/T07-dados` | PR en borrador |
 | T08 | Música y Spotify | `feat/T08-musica` | pendiente |
 | T09 | Iteración 2: análisis, seguridad y mejoras | por definir | pendiente |
 

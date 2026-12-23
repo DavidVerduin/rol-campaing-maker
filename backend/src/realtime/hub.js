@@ -75,7 +75,7 @@ export function createHub({ db, auth, events, log = console }) {
       let m; try { m = JSON.parse(data); } catch { return; }
       if (m && Object.hasOwn(handlers, m.t)) { try { handlers[m.t](c, m); } catch (e) { log.error('[ws]', e); } }
     });
-    send(c, { t: 'state', ...stateFor(db, campaignRow(cid), user, isDM, viewing(c)), ...hub.extra(cid, c) });
+    send(c, { t: 'state', ...stateFor(db, campaignRow(cid), user, isDM, viewing(c)), ...Object.assign({}, ...hub.extras.map((f) => f(cid, c))) });
     presence(cid);
   }
 
@@ -88,7 +88,7 @@ export function createHub({ db, auth, events, log = console }) {
   const hub = {
     handlers, each, send, viewing, campaignRow,
     /** Datos que otras piezas (tiradas, música…) añaden al estado inicial. */
-    extra: () => ({}),
+    extras: [],
     attach(server) {
       server.on('upgrade', (req, socket, head) => {
         const deny = (code) => { socket.end(`HTTP/1.1 ${code}\r\nConnection: close\r\n\r\n`); };

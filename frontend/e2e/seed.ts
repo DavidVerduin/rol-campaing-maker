@@ -1,6 +1,7 @@
+import type { Browser, TestInfo } from '@playwright/test';
 import { Page } from '@playwright/test';
 import { face, map } from './fixtures';
-import { call } from './helpers';
+import { call, newUser } from './helpers';
 
 export async function image(page: Page, name: string, data: Buffer): Promise<string> {
   const r = await page.request.post(`/api/assets?kind=image&name=${name}`, { data, headers: { 'content-type': 'image/png' } });
@@ -29,4 +30,16 @@ export async function dragToken(page: Page, name: string, dx: number, dy: number
   await page.mouse.move(p.x, p.y); await page.mouse.down();
   for (let i = 1; i <= 8; i++) await page.mouse.move(p.x + (dx * i) / 8, p.y + (dy * i) / 8);
   await page.mouse.up();
+}
+
+export async function table(browser: Browser, info: TestInfo) {
+  const dm = await newUser(browser, info, 'Marta'), pl = await newUser(browser, info, 'Luis');
+  const seed = await seedScene(dm.page);
+  const inv = (await call(dm.api, 'GET', `/campaigns/${seed.c.id}`)).inviteCode;
+  await call(pl.api, 'POST', `/invites/${inv}`);
+  const portraitId = await image(pl.page, 'lia', await face(pl.page, 210));
+  const pc = await call(pl.api, 'POST', `/campaigns/${seed.c.id}/characters`, { name: 'Lía', portraitId, sheet: { className: 'Pícara', level: 3, race: 'Elfa', ac: 14, abilities: { str: 8, dex: 17, con: 14, int: 12, wis: 10, cha: 13 }, saves: ['dex', 'int'], skills: { stealth: 2, acrobatics: 1, perception: 1 }, hp: { value: 18, max: 24 }, resources: [{ label: 'Maná', value: 4, max: 6 }], attacks: [{ name: 'Estoque', bonus: '+5', damage: '1d8+3 perforante' }] } });
+  await seed.add({ characterId: pc.id, x: 385, y: 315 });
+  await seed.add({ kind: 'enemy', name: 'Emboscada', hidden: true, x: 595, y: 805 });
+  return { dm, pl, pc, ...seed };
 }

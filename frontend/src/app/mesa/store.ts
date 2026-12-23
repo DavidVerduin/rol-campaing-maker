@@ -34,6 +34,8 @@ export class Mesa {
     drag: (m) => this.remote.update((r) => ({ ...r, [m.id]: { x: m.x, y: m.y } })),
     point: (m) => { const p = { ...m, id: ++this.n }; this.points.update((l) => [...l.slice(-5), p]); setTimeout(() => this.points.update((l) => l.filter((x) => x !== p)), 2600); },
   };
+  /** Añade un oyente para un tipo de mensaje sin quitar los que ya haya. */
+  listen(t: string, fn: (m: any) => void) { const prev = this.on[t]; this.on[t] = (m) => { prev?.(m); fn(m); }; }
   constructor() {
     const wake = () => { if (!document.hidden && !this.connected() && this.id) { clearTimeout(this.timer); this.connect(); } }; // al volver al móvil, reconecta ya
     document.addEventListener('visibilitychange', wake); addEventListener('online', wake);
