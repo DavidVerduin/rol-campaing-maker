@@ -116,6 +116,7 @@ export function createScenesRouter({ db, events }) {
     db.tx(() => {
       copyRow('scenes', s, { id, name: `${s.name} (copia)`.slice(0, 80), created_at: now() });
       for (const t of db.all('SELECT * FROM tokens WHERE scene_id=?', s.id)) copyRow('tokens', t, { id: newId(), scene_id: id });
+      for (const t of db.all('SELECT * FROM tracks WHERE scene_id=?', s.id)) copyRow('tracks', t, { id: newId(), scene_id: id });
     });
     events.emit('scenes', s.campaign_id);
     res.status(201).json(sceneView(db, sceneRow(db, id)));

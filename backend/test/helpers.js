@@ -12,6 +12,7 @@ import { openDb } from '../src/db.js';
 export async function start(t, env = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rcm-'));
   const config = loadConfig({ ADMIN_PASSWORD: 'admin-pass-1', DATA_DIR: dir, STATIC_DIR: '/nonexistent', ...env });
+  config.spotifyTitle = async (uri) => `Título de ${uri.split(':')[1]}`; // los tests no salen a la red
   const db = openDb(path.join(dir, 'rol.db'));
   await ensureAdmin(db, config);
   const app = createApp({ db, config, log: { error() {} } });
