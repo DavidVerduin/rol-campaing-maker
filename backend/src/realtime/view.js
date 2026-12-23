@@ -1,0 +1,25 @@
+import { charactersFor } from '../characters.js';
+import { membersOf } from '../campaigns.js';
+import { sceneRow, sceneView } from '../scenes.js';
+
+/**
+ * Lo que ve cada uno. Todo lo que sale por el WebSocket hacia un jugador pasa por aquí:
+ * sin notas del DM, sin fichas ocultas, sin contadores privados y sin enlaces a hojas de enemigos.
+ */
+export function sceneFor(db, sceneId, user, isDM) {
+  const row = sceneId && sceneRow(db, sceneId);
+  if (!row) return null;
+  const s = sceneView(db, row);
+  if (isDM) return s;
+  const { notes: _n, ...pub } = s;
+  return { ...pub, tokens: s.tokens.filter((t) => !t.hidden || t.ownerId === user.id).map((t) => ({ ...t, characterId: t.linked ? t.characterId : null, bars: t.bars.filter((b) => b.visible) })) };
+}
+export const sceneList = (db, cid) => db.all('SELECT s.id, s.name, s.map_id AS mapId, (SELECT COUNT(*) FROM tokens WHERE scene_id=s.id) AS tokens FROM scenes s WHERE campaign_id=? ORDER BY sort, created_at', cid);
+
+export function stateFor(db, campaign, user, isDM, sceneId) {
+  return {
+    campaign: { id: campaign.id, name: campaign.name, isDM, dm: db.get('SELECT id, display_name AS displayName FROM users WHERE id=?', campaign.owner_id), members: membersOf(db, campaign.id) },
+    activeId: campaign.active_scene_id, scenes: isDM ? sceneList(db, campaign.id) : [],
+    characters: charactersFor(db, campaign.id, user, isDM), scene: sceneFor(db, sceneId, user, isDM),
+  };
+}

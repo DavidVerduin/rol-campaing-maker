@@ -8,6 +8,7 @@ import { createAuth } from './auth.js';
 import { createCampaignsRouter, createInvitesRouter, validInvite } from './campaigns.js';
 import { fail } from './lib/util.js';
 import { createCharactersRouter } from './characters.js';
+import { createHub } from './realtime/hub.js';
 import { createScenesRouter } from './scenes.js';
 
 const VERSION = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url))).version;
@@ -74,6 +75,8 @@ export function createApp({ db, config, log = console }) {
     const message = err.type === 'entity.parse.failed' ? 'JSON inválido' : err.type === 'entity.too.large' ? 'Demasiado grande' : err.message;
     if (!res.headersSent) res.status(status).json({ error: status >= 500 ? 'Error interno' : message });
   });
-  app.locals.auth = auth;
+  const hub = createHub({ db, auth, events, log });
+  app.locals.attach = (server) => hub.attach(server);
+  app.locals.hub = hub;
   return app;
 }

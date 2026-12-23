@@ -2,6 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import WebSocket from 'ws';
 import { createApp } from '../src/app.js';
 import { ensureAdmin } from '../src/auth.js';
 import { loadConfig } from '../src/config.js';
@@ -18,7 +19,7 @@ export async function start(t, env = {}) {
   app.locals.attach?.(server);
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
-  t.after(() => { server.closeAllConnections(); server.close(); db.close(); fs.rmSync(dir, { recursive: true, force: true }); });
+  t.after(() => { app.locals.hub.stop(); server.closeAllConnections(); server.close(); db.close(); fs.rmSync(dir, { recursive: true, force: true }); });
 
   const client = () => {
     const c = {
@@ -48,10 +49,20 @@ export async function start(t, env = {}) {
     c.user = r.body.user;
     return c;
   };
+  /** Cliente de tiempo real: next(tipo) espera el siguiente mensaje de ese tipo. */
+  const socket = (c, campaignId, headers = {}) => new Promise((ok, ko) => {
+    const ws = new WebSocket(`${base.replace('http', 'ws')}/ws?c=${campaignId}`, { headers: { cookie: c.cookie, ...headers } });
+    const seen = [], waits = [];
+    ws.on('message', (d) => { const m = JSON.parse(d); const i = waits.findIndex((w) => w.t === m.t && w.f(m)); if (i >= 0) waits.splice(i, 1)[0].ok(m); else seen.push(m); });
+    ws.on('unexpected-response', (_q, r) => ko(new Error(`ws ${r.statusCode}`))); ws.on('error', ko);
+    const s = { ws, seen, send: (m) => ws.send(JSON.stringify(m)), closed: new Promise((r) => ws.on('close', r)),
+      next: (t, f = () => true, ms = 2000) => new Promise((r, x) => { const i = seen.findIndex((m) => m.t === t && f(m)); if (i >= 0) return r(seen.splice(i, 1)[0]); const w = { t, f, ok: r }; waits.push(w); setTimeout(() => { if (waits.includes(w)) { waits.splice(waits.indexOf(w), 1); x(new Error(`sin mensaje ${t}`)); } }, ms).unref(); }) };
+    ws.on('open', () => ok(s));
+  });
   const admin = async () => {
     const c = client();
     await c.post('/api/auth/login', { username: 'admin', password: 'admin-pass-1' });
     return c;
   };
-  return { base, db, dir, config, client, user, admin, server };
+  return { base, db, dir, config, client, user, admin, server, socket };
 }

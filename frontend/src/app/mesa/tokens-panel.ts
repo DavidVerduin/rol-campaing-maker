@@ -9,7 +9,7 @@ import { TokenEditor } from './token-editor';
 
 @Component({
   selector: 'mesa-tokens', imports: [FormsModule, Icon, ImageField, TokenEditor], changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `@if (m.selected(); as t) { <mesa-token-editor [token]="t"/> } @else {
+  template: `@if (m.selected(); as t) { <mesa-token-editor [token]="t" (sheet)="sheet.emit($event)"/> } @else {
     @if (!adding()) { <button class="btn primary" (click)="adding.set(true)"><ui-icon name="plus"/>Añadir ficha</button> }
     @else { @if (ready().length) { <div class="add"><h3>Personajes y criaturas</h3><div class="pk">@for (c of ready(); track c.id) { <button type="button" class="tk" (click)="place(c)"><span class="im" [style.border-color]="K[c.kind].color">@if (c.portraitId) { <img [src]="'/api/media/' + c.portraitId" alt=""> } @else { {{ c.name[0] }} }</span><span class="grow ell">{{ c.name }}</span><ui-icon name="plus"/></button> }</div><h3>O una ficha suelta</h3></div> }
       <form class="add" (ngSubmit)="add()"><div class="seg" role="radiogroup" aria-label="Tipo de ficha">@for (k of kinds; track k) { <button type="button" role="radio" [attr.aria-checked]="kind() === k" (click)="kind.set(k)" [style.--c]="K[k].color">{{ K[k].label }}</button> }</div>
@@ -25,7 +25,7 @@ import { TokenEditor } from './token-editor';
     .tk{display:flex;align-items:center;gap:.7rem;min-height:52px;border:0;border-radius:10px;padding:.2rem .5rem;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:0} .tk:hover{background:var(--felt-3)} .pk{display:grid;max-height:260px;overflow-y:auto} .im{width:40px;height:40px;border-radius:50%;border:2px solid;overflow:hidden;display:grid;place-items:center;font:700 1.1rem var(--serif);flex:none} .im img{width:100%;height:100%;object-fit:cover} h3{margin-top:.5rem;font-size:1rem}`,
 })
 export class TokensPanel {
-  readonly m = inject(Mesa); readonly K = KINDS; readonly kinds: Kind[] = ['pc', 'enemy', 'npc']; readonly focus = output<Token>();
+  readonly m = inject(Mesa); readonly K = KINDS; readonly kinds: Kind[] = ['pc', 'enemy', 'npc']; readonly focus = output<Token>(); readonly sheet = output<string>();
   readonly adding = signal(false); readonly kind = signal<Kind>('enemy'); readonly image = signal<string | null>(null); name = ''; hp: number | null = null; count = 1; hidden = false;
   center: () => { x: number; y: number } = () => ({ x: 0, y: 0 });
   of(k: Kind) { return (this.m.scene()?.tokens ?? []).filter((t) => t.kind === k); }

@@ -27,7 +27,7 @@ test('mover, ajustar a la cuadrícula, contadores y hexágonos', async ({ browse
   await p.goto(`/mesa/${c.id}`);
   await expect(p.locator('svg .tk')).toHaveCount(3);
   await shot(p, info, '31-mesa-dm');
-  const saved = p.waitForResponse((r) => r.request().method() === 'PATCH');
+  const saved = p.waitForTimeout(400);
   await dragToken(p, 'Goblin 1', 40, -30); await saved;
   const t = (await call(api, 'GET', `/scenes/${s.id}`)).tokens.find((x: any) => x.name === 'Goblin 1');
   expect(t.x).not.toBe(805);
