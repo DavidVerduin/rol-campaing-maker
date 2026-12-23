@@ -1,0 +1,27 @@
+# Decisiones
+
+Dudas resueltas con la opción más lógica. Si alguna no te encaja, cámbiala aquí y en su issue.
+
+## Qué se toma de Roll20 y qué se cambia
+| Roll20 | Aquí |
+|---|---|
+| Capas, tokens, cuadrícula cuadrada/hexagonal, fichas enlazadas a tokens | Igual: es la base |
+| Interfaz densa: barra de herramientas, capas y 7 pestañas para todos | Dos pantallas distintas. El jugador ve escenario, dados y ficha; las herramientas solo las tiene el DM |
+| El chat es el centro (tiradas, comandos, macros) | Se juega hablando: no hay chat. Las tiradas se ven sobre la mesa y quedan en un registro breve |
+| Mal soporte móvil | Pantalla de jugador diseñada primero para móvil |
+| Iluminación dinámica de pago | Niebla de guerra manual incluida; la iluminación por líneas de visión queda como propuesta |
+| Cuota de almacenamiento por plan | Cuota por usuario configurable por el administrador |
+
+## Decisiones
+| Tema | Decisión | Motivo |
+|---|---|---|
+| Stack | Node 22 + Express, SQLite nativo, WebSocket, Angular 22 | El mismo que `web-scrapper`; un solo contenedor sin servicios externos |
+| Roles | `admin` / `user` globales; DM o Jugador **por campaña** | Una persona puede dirigir una campaña y jugar en otra |
+| Registro | Abierto por defecto; el administrador puede cerrarlo. Con enlace de invitación se puede siempre | Facilita invitar a amigos |
+| Cuota | 200 MB por usuario por defecto, con ajuste individual. 15 MB por imagen, 30 MB por audio | Mapas y varias pistas caben con holgura |
+| Spotify | Reproductor incrustado oficial, controlado por el DM y sincronizado en cada navegador | Desde feb-2026 el SDK exige Premium y limita a 5 usuarios por app. El incrustado no necesita claves; sin sesión de Spotify suena una vista previa |
+| PDF | Se leen los campos de formulario (AcroForm) de la hoja oficial 5e y nombres equivalentes. Se revisa antes de guardar | Un PDF escaneado o «aplanado» no tiene campos: se avisa y se rellena a mano |
+| Dados | El servidor calcula el resultado; la animación 3D solo lo muestra | Nadie puede falsear tiradas y todos ven lo mismo |
+| Reglas | D&D 5e (contenido propio y SRD 5.1, CC-BY-4.0) | Libre de usar con atribución |
+| Datos ocultos | El servidor no envía al jugador tokens ocultos o bajo la niebla, notas del DM ni fichas de enemigos | Mirar el tráfico del navegador no revela nada |
+| Nombre del repo | Se respeta `rol-campaing-maker` | Renombrarlo es decisión del propietario |
