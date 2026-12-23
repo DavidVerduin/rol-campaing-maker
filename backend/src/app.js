@@ -6,6 +6,7 @@ import { createAdminRouter } from './admin.js';
 import { createAssets, usage } from './assets.js';
 import { createAuth } from './auth.js';
 import { createCampaignsRouter, createInvitesRouter, validInvite } from './campaigns.js';
+import { attachDice } from './dice.js';
 import { fail } from './lib/util.js';
 import { createCharactersRouter } from './characters.js';
 import { createHub } from './realtime/hub.js';
@@ -76,6 +77,7 @@ export function createApp({ db, config, log = console }) {
     if (!res.headersSent) res.status(status).json({ error: status >= 500 ? 'Error interno' : message });
   });
   const hub = createHub({ db, auth, events, log });
+  attachDice({ db, hub });
   app.locals.attach = (server) => hub.attach(server);
   app.locals.hub = hub;
   return app;

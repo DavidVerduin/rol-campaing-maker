@@ -2,6 +2,7 @@
 
 | Fecha | Tarea | Cambio | PR / commit |
 |---|---|---|---|
+| 2026-12-23 | T07 | Dados 3D con sonido, tirados desde la ficha o la bandeja | rama `feat/T07-dados` |
 | 2026-12-23 | T06 | Mesa en vivo: tiempo real, vista de jugador y consulta de reglas | rama `feat/T06-mesa` |
 | 2026-12-23 | T05 | Ficha D&D 5e editable o importada de PDF, y bestiario SRD para el DM | rama `feat/T05-fichas` |
 | 2026-12-23 | T04 | Escenarios con mapa, cuadrícula cuadrada o hexagonal y fichas con contadores | rama `feat/T04-escenarios` |
