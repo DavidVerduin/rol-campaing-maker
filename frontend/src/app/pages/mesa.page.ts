@@ -2,13 +2,14 @@ import { ChangeDetectionStrategy, Component, inject, input, OnInit } from '@angu
 import { Dice } from '../dice/store';
 import { DmView } from '../mesa/dm-view';
 import { PlayerView } from '../mesa/player-view';
+import { Music } from '../music/store';
 import { Mesa } from '../mesa/store';
 
 @Component({
-  selector: 'page-mesa', imports: [DmView, PlayerView], providers: [Mesa, Dice], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'page-mesa', imports: [DmView, PlayerView], providers: [Mesa, Dice, Music], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@if (!m.ready()) { <p class="muted" style="padding:2rem;text-align:center">Entrando en la mesa…</p> } @else if (m.isDM()) { <mesa-dm/> } @else { <mesa-player/> }`,
 })
 export class MesaPage implements OnInit {
-  readonly id = input.required<string>(); readonly escena = input<string>(); readonly m = inject(Mesa); private readonly dice = inject(Dice);
+  readonly id = input.required<string>(); readonly escena = input<string>(); readonly m = inject(Mesa); private readonly dice = inject(Dice); private readonly music = inject(Music);
   ngOnInit() { this.m.open(this.id(), this.escena()); }
 }

@@ -2,7 +2,7 @@
 
 Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar cada feature.
 
-**Siguiente paso:** T08.
+**Siguiente paso:** publicar en la wiki, desplegar en el servidor y T09.
 
 | Tarea | Qué | Rama | Estado |
 |---|---|---|---|
@@ -13,7 +13,7 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar c
 | T05 | Ficha de personaje D&D e importación de PDF | `feat/T05-fichas` | PR en borrador |
 | T06 | Mesa en vivo (DM y jugador) | `feat/T06-mesa` | PR en borrador |
 | T07 | Dados 3D con sonido | `feat/T07-dados` | PR en borrador |
-| T08 | Música y Spotify | `feat/T08-musica` | pendiente |
+| T08 | Música y Spotify | `feat/T08-musica` | PR en borrador |
 | T09 | Iteración 2: análisis, seguridad y mejoras | por definir | pendiente |
 
 ## Cómo continuar

@@ -20,6 +20,8 @@ Dudas resueltas con la opción más lógica. Si alguna no te encaja, cámbiala a
 | Registro | Abierto por defecto; el administrador puede cerrarlo. Con enlace de invitación se puede siempre | Facilita invitar a amigos |
 | Cuota | 200 MB por usuario por defecto, con ajuste individual. 15 MB por imagen, 30 MB por audio | Mapas y varias pistas caben con holgura |
 | Spotify | Reproductor incrustado oficial, controlado por el DM y sincronizado en cada navegador | Desde feb-2026 el SDK exige Premium y limita a 5 usuarios por app. El incrustado no necesita claves; sin sesión de Spotify suena una vista previa |
+| Seguridad de Spotify | Su script de control es de terceros y usa `eval`. Va en una página auxiliar (`/spotify.html`) con su propia CSP y se carga solo si suena algo de Spotify | La aplicación mantiene `script-src 'self'`. La página auxiliar es del mismo origen: hay que confiar en Spotify, pero solo si se usa |
+| Volumen de Spotify | Cada uno puede silenciarlo; el nivel se ajusta en su equipo | El reproductor incrustado no ofrece control de volumen |
 | PDF | Se leen los campos de formulario (AcroForm) de la hoja oficial 5e y nombres equivalentes. Se revisa antes de guardar | Un PDF escaneado o «aplanado» no tiene campos: se avisa y se rellena a mano |
 | Dados | El servidor calcula el resultado; la animación 3D solo lo muestra | Nadie puede falsear tiradas y todos ven lo mismo |
 | Reglas | D&D 5e (contenido propio y SRD 5.1, CC-BY-4.0) | Libre de usar con atribución |

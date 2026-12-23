@@ -7,6 +7,7 @@ import { createAssets, usage } from './assets.js';
 import { createAuth } from './auth.js';
 import { createCampaignsRouter, createInvitesRouter, validInvite } from './campaigns.js';
 import { attachDice } from './dice.js';
+import { attachMusic } from './music.js';
 import { fail } from './lib/util.js';
 import { createCharactersRouter } from './characters.js';
 import { createHub } from './realtime/hub.js';
@@ -14,11 +15,14 @@ import { createScenesRouter } from './scenes.js';
 
 const VERSION = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url))).version;
 
-const CSP = [
-  "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
-  "media-src 'self' blob:", "connect-src 'self' ws: wss:", "font-src 'self' data:", "frame-src 'none'",
-  "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
-].join('; ');
+const policy = (over = {}) => Object.entries({
+  'default-src': "'self'", 'script-src': "'self'", 'style-src': "'self' 'unsafe-inline'", 'img-src': "'self' data: blob:",
+  'media-src': "'self' blob:", 'connect-src': "'self' ws: wss:", 'font-src': "'self' data:", 'frame-src': "'self' https://open.spotify.com",
+  'object-src': "'none'", 'base-uri': "'self'", 'form-action': "'self'", 'frame-ancestors': "'none'", ...over,
+}).map((x) => x.join(' ')).join('; ');
+const CSP = policy();
+// El script oficial de Spotify usa eval: solo se permite en su página auxiliar, nunca en la aplicación.
+const CSP_SPOTIFY = policy({ 'script-src': "'self' 'unsafe-eval' https://open.spotify.com https://embed-cdn.spotifycdn.com", 'connect-src': 'https://open.spotify.com', 'frame-ancestors': "'self'" });
 
 const RAW = /^\/api\/(assets|characters\/import-pdf)\/?$/;
 
@@ -33,8 +37,8 @@ export function createApp({ db, config, log = console }) {
   const app = express();
   app.disable('x-powered-by');
   if (config.trustProxy) app.set('trust proxy', config.trustProxy);
-  app.use((_req, res, next) => {
-    res.set({ 'Content-Security-Policy': CSP, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' });
+  app.use((req, res, next) => {
+    res.set({ 'Content-Security-Policy': req.path === '/spotify.html' ? CSP_SPOTIFY : CSP, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' });
     next();
   });
   app.use('/api', (req, res, next) => {
@@ -61,6 +65,10 @@ export function createApp({ db, config, log = console }) {
   app.use('/api', createCharactersRouter({ db, events }));
   app.use('/api', createScenesRouter({ db, events }));
 
+  const hub = createHub({ db, auth, events, log });
+  attachDice({ db, hub });
+  app.use('/api', attachMusic({ db, hub, events, config }));
+
   app.use('/api', () => fail(404, 'No existe'));
 
   if (fs.existsSync(config.staticDir)) {
@@ -76,8 +84,6 @@ export function createApp({ db, config, log = console }) {
     const message = err.type === 'entity.parse.failed' ? 'JSON inválido' : err.type === 'entity.too.large' ? 'Demasiado grande' : err.message;
     if (!res.headersSent) res.status(status).json({ error: status >= 500 ? 'Error interno' : message });
   });
-  const hub = createHub({ db, auth, events, log });
-  attachDice({ db, hub });
   app.locals.attach = (server) => hub.attach(server);
   app.locals.hub = hub;
   return app;
