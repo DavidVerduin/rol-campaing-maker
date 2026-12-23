@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import { createAdminRouter } from './admin.js';
+import { createAssets, usage } from './assets.js';
 import { createAuth } from './auth.js';
 import { createCampaignsRouter, createInvitesRouter, validInvite } from './campaigns.js';
 import { fail } from './lib/util.js';
@@ -14,6 +15,8 @@ const CSP = [
   "media-src 'self' blob:", "connect-src 'self' ws: wss:", "font-src 'self' data:", "frame-src 'none'",
   "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
 ].join('; ');
+
+const RAW = /^\/api\/assets\/?$/;
 
 /** Rechaza peticiones que modifican datos lanzadas desde otra web (además de la cookie SameSite=Strict). */
 export function sameOrigin(req) {
@@ -35,7 +38,9 @@ export function createApp({ db, config, log = console }) {
     if (!['GET', 'HEAD'].includes(req.method) && !sameOrigin(req)) fail(403, 'Origen no permitido');
     next();
   });
-  app.use(express.json({ limit: '512kb' }));
+  // Las subidas van sin interpretar: el cuerpo es el fichero.
+  const json = express.json({ limit: '512kb' });
+  app.use((req, res, next) => (req.method === 'POST' && RAW.test(req.path) ? next() : json(req, res, next)));
   app.use((req, _res, next) => { if (!req.body || typeof req.body !== 'object') req.body = {}; next(); });
 
   const events = new EventEmitter();
@@ -43,7 +48,10 @@ export function createApp({ db, config, log = console }) {
   app.get('/api/health', (_req, res) => res.json({ status: 'ok', version: VERSION }));
   app.use('/api/auth', auth.router);
   app.use('/api', auth.requireUser);
-  app.use('/api/admin', auth.requireAdmin, createAdminRouter({ db, config, auth, onUserChanged: (id) => events.emit('user:revoked', id) }));
+  app.use('/api/admin', auth.requireAdmin, createAdminRouter({ db, config, auth, usage: (id) => usage(db, id), onUserChanged: (id) => events.emit('user:revoked', id) }));
+  const assets = createAssets({ db, config });
+  app.use('/api/assets', assets.router);
+  app.get('/api/media/:id', assets.media);
   app.use('/api/campaigns', createCampaignsRouter({ db, events }));
   app.use('/api/invites', createInvitesRouter({ db, events }));
 
