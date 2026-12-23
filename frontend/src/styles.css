@@ -45,5 +45,6 @@ input[type=range] { padding: 0; accent-color: var(--brass); border: 0; backgroun
 .badge { margin-left: .35em; font-size: .82rem; padding: .1rem .55rem; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); } .badge.brass { color: var(--brass); border-color: var(--brass); }
 .empty { padding: 2rem 1rem; text-align: center; border: 1px dashed var(--line); border-radius: 14px; color: var(--muted); display: grid; gap: .8rem; justify-items: center; }
 .error { color: var(--wine); }
+.av { text-transform: uppercase; }
 .ell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

@@ -1,0 +1,55 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { del, get, patch, post } from '../core/api';
+import { Session } from '../core/session';
+import { Toast } from '../core/toast';
+import { Icon } from '../ui/icon';
+import { Topbar } from '../ui/topbar';
+
+@Component({
+  selector: 'page-campaign', imports: [Topbar, Icon, FormsModule], changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<ui-topbar back="/" [heading]="c()?.name ?? ''"/>@if (c(); as c) {
+    <nav role="tablist" aria-label="Secciones de la campaña">@for (t of tabs(); track t.id) { <button role="tab" [attr.aria-selected]="tab() === t.id" (click)="tab.set(t.id)"><ui-icon [name]="t.icon"/>{{ t.label }}</button> }</nav>
+    <main class="page">@switch (tab()) {
+      @case ('jugadores') {
+        @if (c.isDM) { <section class="panel"><h2>Invitar jugadores</h2><p class="muted">Pasa este enlace a tu grupo. Quien lo abra podrá crear su cuenta y unirse.</p>
+          <div class="row"><input class="grow" readonly [value]="link()" aria-label="Enlace de invitación" (focus)="$any($event.target).select()"><button class="btn primary" (click)="copy()"><ui-icon name="copy"/>Copiar</button></div>
+          <div><button class="btn ghost" (click)="regen()">Crear un enlace nuevo y anular este</button></div></section> }
+        <section class="panel"><h2>En la mesa</h2><div class="m"><span class="av">{{ c.dm.displayName[0] }}</span><b class="grow ell">{{ c.dm.displayName }}</b><span class="badge brass">Dungeon Master</span></div>
+          @for (m of c.members; track m.id) { <div class="m"><span class="av">{{ m.displayName[0] }}</span><span class="grow ell">{{ m.displayName }}</span>
+            @if (c.isDM) { <button class="btn danger" (click)="kick(m)">Expulsar</button> } @else if (m.id === s.user()?.id) { <button class="btn danger" (click)="leave()">Abandonar</button> }</div> }
+          @if (!c.members.length) { <p class="muted">Aún no se ha unido nadie.</p> }</section> }
+      @case ('ajustes') { <form class="panel" (ngSubmit)="save()"><h2>Datos de la campaña</h2>
+          <label class="field"><span>Nombre</span><input name="n" [(ngModel)]="name" maxlength="80" required></label>
+          <label class="field"><span>Descripción (la ven los jugadores)</span><textarea name="d" rows="6" [(ngModel)]="description" maxlength="2000"></textarea></label><div><button class="btn primary">Guardar</button></div></form>
+        <section class="panel"><h2>Borrar campaña</h2><p class="muted">Se borran sus escenarios, personajes y tiradas. Tus imágenes y músicas se conservan. No se puede deshacer.</p>
+          <label class="field"><span>Escribe «{{ c.name }}» para confirmar</span><input name="x" [(ngModel)]="confirmName"></label><div><button class="btn danger" [disabled]="confirmName !== c.name" (click)="remove()"><ui-icon name="trash"/>Borrar campaña</button></div></section> }
+    }</main>}`,
+  styles: `nav{display:flex;gap:.2rem;overflow-x:auto;border-bottom:1px solid var(--line);padding:0 clamp(.4rem,3vw,1.4rem);background:var(--felt-2);scrollbar-width:none}
+    nav button{display:flex;align-items:center;gap:.45rem;min-height:48px;padding:0 .9rem;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font:500 1rem var(--sans);cursor:pointer;white-space:nowrap} nav button[aria-selected=true]{color:var(--paper);border-color:var(--brass)}
+    .m{display:flex;align-items:center;gap:.8rem;min-height:48px} .av{width:38px;height:38px;border-radius:50%;background:var(--felt-3);display:grid;place-items:center;font:700 1.1rem var(--serif);color:var(--brass);flex:none}`,
+})
+export class CampaignPage implements OnInit {
+  readonly id = input.required<string>(); readonly s = inject(Session); private readonly toast = inject(Toast); private readonly router = inject(Router);
+  readonly c = signal<any>(null); name = ''; description = ''; confirmName = '';
+  readonly tabs = computed(() => [{ id: 'jugadores', label: 'Jugadores', icon: 'users', dm: false }, { id: 'ajustes', label: 'Ajustes', icon: 'gear', dm: true }].filter((t) => !t.dm || this.c()?.isDM));
+  readonly tab = linkedSignal(() => this.tabs()[0].id);
+  readonly link = computed(() => `${location.origin}/unirse/${this.c()?.inviteCode}`);
+  ngOnInit() { this.load(); }
+  async load() {
+    const c = await this.toast.try(() => get(`/campaigns/${this.id()}`));
+    if (!c) { this.router.navigate(['/']); return; }
+    this.c.set(c); this.name = c.name; this.description = c.description;
+  }
+  async copy() {
+    try { await navigator.clipboard.writeText(this.link()); }
+    catch { const i = document.querySelector<HTMLInputElement>('input[readonly]')!; i.select(); document.execCommand('copy'); } // sin HTTPS no hay portapapeles moderno
+    this.toast.show('Enlace copiado');
+  }
+  async regen() { if (await this.toast.try(() => post(`/campaigns/${this.id()}/invite`), 'Enlace nuevo creado')) this.load(); }
+  async kick(m: any) { if (confirm(`¿Expulsar a ${m.displayName}?`) && await this.toast.try(() => del(`/campaigns/${this.id()}/members/${m.id}`))) this.load(); }
+  async leave() { if (confirm('¿Abandonar la campaña?') && await this.toast.try(() => del(`/campaigns/${this.id()}/members/${this.s.user()!.id}`))) this.router.navigate(['/']); }
+  async save() { if (await this.toast.try(() => patch(`/campaigns/${this.id()}`, { name: this.name, description: this.description }), 'Cambios guardados')) this.load(); }
+  async remove() { if (await this.toast.try(() => del(`/campaigns/${this.id()}`), 'Campaña borrada')) this.router.navigate(['/']); }
+}

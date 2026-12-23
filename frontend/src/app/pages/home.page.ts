@@ -1,8 +1,38 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { get, post } from '../core/api';
+import { Toast } from '../core/toast';
+import { Dialog } from '../ui/dialog';
+import { Icon } from '../ui/icon';
 import { Topbar } from '../ui/topbar';
 
 @Component({
-  selector: 'page-home', imports: [Topbar], changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<ui-topbar/><main class="page"><h1>Mis campañas</h1><div class="empty"><p>Todavía no hay campañas.</p></div></main>`,
+  selector: 'page-home', imports: [Topbar, RouterLink, Icon, Dialog, FormsModule], changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<ui-topbar/><main class="page">
+    <div class="row between"><h1>Mis campañas</h1>@if (list()?.length) { <button class="btn primary" (click)="creating.set(true)"><ui-icon name="plus"/>Nueva campaña</button> }</div>
+    @if (list(); as l) {
+      @if (!l.length) { <div class="empty"><h2>Tu mesa está vacía</h2><p>Crea una campaña para dirigirla, o abre el enlace de invitación que te haya pasado tu Dungeon Master.</p><button class="btn primary" (click)="creating.set(true)"><ui-icon name="plus"/>Nueva campaña</button></div> }
+      @for (g of groups(); track g.title) { @if (g.items.length) { <section><h2>{{ g.title }}</h2><div class="cards">
+        @for (c of g.items; track c.id) { <a class="card" [routerLink]="['/campana', c.id]">
+          <div class="cover" [style.background-image]="c.coverId ? 'url(/api/media/' + c.coverId + ')' : null">@if (!c.coverId) { <span>{{ c.name[0] }}</span> }</div>
+          <div class="b"><h3>{{ c.name }}</h3><p class="small muted">{{ c.isDM ? '' : 'Dirige ' + c.dmName + ' · ' }}{{ c.players }} {{ c.players === 1 ? 'jugador' : 'jugadores' }}</p></div></a> }
+      </div></section> } }
+    }</main>
+    @if (creating()) { <ui-dialog heading="Nueva campaña" (closed)="creating.set(false)"><form class="f" (ngSubmit)="create()">
+      <label class="field"><span>Nombre</span><input name="n" [(ngModel)]="name" maxlength="80" required placeholder="La mina perdida"></label>
+      <label class="field"><span>Descripción (la verán los jugadores)</span><textarea name="d" [(ngModel)]="description" maxlength="2000"></textarea></label>
+      <button class="btn primary" [disabled]="!name.trim()">Crear campaña</button></form></ui-dialog> }`,
+  styles: `section{display:grid;gap:.8rem} .f{display:grid;gap:1rem} .card{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--felt-2);color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
+    .card:hover{border-color:var(--brass);transform:translateY(-2px)} .cover{aspect-ratio:16/8;background:linear-gradient(140deg,#2c5247,#1a2f2a) center/cover;display:grid;place-items:center} .cover span{font:700 3.5rem var(--serif);color:#dfab4866} .b{padding:.8rem 1rem 1rem;display:grid;gap:.2rem}`,
 })
-export class HomePage {}
+export class HomePage {
+  private readonly toast = inject(Toast); private readonly router = inject(Router);
+  readonly list = signal<any[] | null>(null); readonly creating = signal(false); name = ''; description = '';
+  readonly groups = computed(() => [{ title: 'Diriges', items: (this.list() ?? []).filter((c) => c.isDM) }, { title: 'Juegas', items: (this.list() ?? []).filter((c) => !c.isDM) }]);
+  constructor() { this.toast.try(async () => this.list.set(await get('/campaigns'))); }
+  async create() {
+    const c = await this.toast.try(() => post('/campaigns', { name: this.name, description: this.description }));
+    if (c) this.router.navigate(['/campana', c.id]);
+  }
+}
