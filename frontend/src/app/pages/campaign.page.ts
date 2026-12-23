@@ -1,18 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { del, get, patch, post } from '../core/api';
 import { Session } from '../core/session';
 import { Toast } from '../core/toast';
 import { Icon } from '../ui/icon';
 import { ImageField, Library } from '../ui/library';
 import { Topbar } from '../ui/topbar';
+import { ScenesTab } from './scenes-tab';
 
 @Component({
-  selector: 'page-campaign', imports: [Topbar, Icon, FormsModule, Library, ImageField], changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<ui-topbar back="/" [heading]="c()?.name ?? ''"/>@if (c(); as c) {
+  selector: 'page-campaign', imports: [Topbar, Icon, FormsModule, Library, ImageField, ScenesTab, RouterLink], changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<ui-topbar back="/" [heading]="c()?.name ?? ''">@if (c()?.isDM) { <a class="btn primary" [routerLink]="['/mesa', id()]"><ui-icon name="play"/>Abrir mesa</a> }</ui-topbar>@if (c(); as c) {
     <nav role="tablist" aria-label="Secciones de la campaña">@for (t of tabs(); track t.id) { <button role="tab" [attr.aria-selected]="tab() === t.id" (click)="go(t.id)"><ui-icon [name]="t.icon"/>{{ t.label }}</button> }</nav>
     <main class="page">@switch (tab()) {
+      @case ('escenarios') { <scenes-tab [cid]="id()"/> }
       @case ('jugadores') {
         @if (c.isDM) { <section class="panel"><h2>Invitar jugadores</h2><p class="muted">Pasa este enlace a tu grupo. Quien lo abra podrá crear su cuenta y unirse.</p>
           <div class="row"><input class="grow" readonly [value]="link()" aria-label="Enlace de invitación" (focus)="$any($event.target).select()"><button class="btn primary" (click)="copy()"><ui-icon name="copy"/>Copiar</button></div>
@@ -36,7 +38,7 @@ import { Topbar } from '../ui/topbar';
 export class CampaignPage implements OnInit {
   readonly id = input.required<string>(); readonly s = inject(Session); private readonly toast = inject(Toast); private readonly router = inject(Router);
   readonly c = signal<any>(null); name = ''; description = ''; confirmName = '';
-  readonly tabs = computed(() => [{ id: 'jugadores', label: 'Jugadores', icon: 'users', dm: false }, { id: 'medios', label: 'Medios', icon: 'image', dm: true }, { id: 'ajustes', label: 'Ajustes', icon: 'gear', dm: true }].filter((t) => !t.dm || this.c()?.isDM));
+  readonly tabs = computed(() => [{ id: 'escenarios', label: 'Escenarios', icon: 'map', dm: true }, { id: 'jugadores', label: 'Jugadores', icon: 'users', dm: false }, { id: 'medios', label: 'Medios', icon: 'image', dm: true }, { id: 'ajustes', label: 'Ajustes', icon: 'gear', dm: true }].filter((t) => !t.dm || this.c()?.isDM));
   private readonly chosen = signal(new URLSearchParams(location.search).get('tab') ?? '');
   readonly tab = computed(() => (this.tabs().find((t) => t.id === this.chosen()) ?? this.tabs()[0]).id);
   go(id: string) { this.chosen.set(id); this.router.navigate([], { queryParams: { tab: id }, replaceUrl: true }); }

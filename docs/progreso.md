@@ -2,14 +2,14 @@
 
 Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar cada feature.
 
-**Siguiente paso:** T04.
+**Siguiente paso:** T05.
 
 | Tarea | Qué | Rama | Estado |
 |---|---|---|---|
 | T01 | Base: usuarios, sesiones, administración, Docker y CI | `feat/T01-base` | PR en borrador |
 | T02 | Campañas e invitaciones | `feat/T02-campanas` | PR en borrador |
 | T03 | Medios con cuota | `feat/T03-medios` | PR en borrador |
-| T04 | Escenarios, cuadrícula y fichas del tablero | `feat/T04-escenarios` | pendiente |
+| T04 | Escenarios, cuadrícula y fichas del tablero | `feat/T04-escenarios` | PR en borrador |
 | T05 | Ficha de personaje D&D e importación de PDF | `feat/T05-fichas` | pendiente |
 | T06 | Mesa en vivo (DM y jugador) | `feat/T06-mesa` | pendiente |
 | T07 | Dados 3D con sonido | `feat/T07-dados` | pendiente |
