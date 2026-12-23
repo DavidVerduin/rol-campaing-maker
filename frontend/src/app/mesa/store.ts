@@ -20,15 +20,17 @@ export class Mesa {
   readonly isDM = computed(() => !!this.campaign()?.isDM);
   readonly mine = computed(() => this.characters().filter((c) => c.kind === 'pc' && c.ownerId === this.session.user()?.id));
 
+  readonly handout = signal<{ imageId: string } | null>(null); readonly preview = signal(false);
   private ws?: WebSocket; private id = ''; private want?: string | null; private tries = 0; private dead = false; private timer: any; private watch: any; private n = 0;
   /** Otras piezas (dados, música…) reciben aquí sus mensajes. */
   readonly on: Record<string, (m: any) => void> = {
     state: (m) => {
-      this.campaign.set(m.campaign); this.scenes.set(m.scenes); this.activeId.set(m.activeId); this.characters.set(m.characters); this.setScene(m.scene); this.ready.set(true);
+      this.campaign.set(m.campaign); this.scenes.set(m.scenes); this.activeId.set(m.activeId); this.characters.set(m.characters); this.handout.set(m.handout); this.preview.set(false); this.setScene(m.scene); this.ready.set(true);
       const back = this.want; if (m.campaign.isDM && back && back !== m.scene?.id) this.send({ t: 'view', id: back }); // tras reconectar, el DM sigue donde estaba
     },
     scene: (m) => { this.setScene(m.scene); if (!m.scene && this.isDM() && this.scenes()[0]) this.view(this.scenes()[0].id); },
     scenes: (m) => { this.scenes.set(m.scenes); this.activeId.set(m.activeId); },
+    handout: (m) => this.handout.set(m.handout),
     characters: (m) => this.characters.set(m.characters),
     presence: (m) => { this.online.set(m.online); this.campaign.update((c) => ({ ...c, members: m.members })); },
     drag: (m) => this.remote.update((r) => ({ ...r, [m.id]: { x: m.x, y: m.y } })),
@@ -59,6 +61,9 @@ export class Mesa {
     };
   }
   send(m: object) { if (this.ws?.readyState === 1) { this.ws.send(JSON.stringify(m)); return true; } return false; }
+  /** El servidor manda al DM lo mismo que recibiría un jugador. */
+  asPlayer(on: boolean) { if (this.send({ t: 'preview', on })) { this.preview.set(on); this.selectedId.set(null); } }
+  showImage(imageId: string | null) { return this.write('PUT', `/campaigns/${this.campaign().id}/handout`, { imageId }); }
   view(id: string) { this.want = id; this.send({ t: 'view', id }); }
   write<T = any>(method: string, url: string, body?: unknown): Promise<T | undefined> { return this.toast.try(() => api<T>(method, url, body)); }
   patchScene(b: object) { return this.write('PATCH', `/scenes/${this.scene()!.id}`, b); }

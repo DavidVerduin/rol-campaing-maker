@@ -22,8 +22,9 @@ import { Topbar } from '../ui/topbar';
     @if (creating()) { <ui-dialog heading="Nueva campaña" (closed)="creating.set(false)"><form class="f" (ngSubmit)="create()">
       <label class="field"><span>Nombre</span><input name="n" [(ngModel)]="name" maxlength="80" required placeholder="La mina perdida"></label>
       <label class="field"><span>Descripción (la verán los jugadores)</span><textarea name="d" [(ngModel)]="description" maxlength="2000"></textarea></label>
-      <button class="btn primary" [disabled]="!name.trim()">Crear campaña</button></form></ui-dialog> }`,
-  styles: `section{display:grid;gap:.8rem} .f{display:grid;gap:1rem} .card{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--felt-2);color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
+      <button class="btn primary" [disabled]="!name.trim()">Crear campaña</button></form>
+      <label class="btn imp"><ui-icon name="upload"/>{{ busy() ? 'Importando…' : 'O importar una copia (.tar)' }}<input type="file" accept=".tar" [disabled]="busy()" (change)="restore($any($event.target))"></label></ui-dialog> }`,
+  styles: `section{display:grid;gap:.8rem} .f{display:grid;gap:1rem} .imp{position:relative} .imp:focus-within{outline:2px solid var(--brass)} .imp input{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer} .card{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--felt-2);color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
     .card:hover{border-color:var(--brass);transform:translateY(-2px)} .cover{aspect-ratio:16/8;background:linear-gradient(140deg,#2c5247,#1a2f2a) center/cover;display:grid;place-items:center} .cover span{font:700 3.5rem var(--serif);color:#dfab4866} .b{padding:.8rem 1rem 1rem;display:grid;gap:.2rem}`,
 })
 export class HomePage {
@@ -31,6 +32,12 @@ export class HomePage {
   readonly list = signal<any[] | null>(null); readonly creating = signal(false); name = ''; description = '';
   readonly groups = computed(() => [{ title: 'Diriges', items: (this.list() ?? []).filter((c) => c.isDM) }, { title: 'Juegas', items: (this.list() ?? []).filter((c) => !c.isDM) }]);
   constructor() { this.toast.try(async () => this.list.set(await get('/campaigns'))); }
+  readonly busy = signal(false);
+  async restore(i: HTMLInputElement) {
+    const f = i.files?.[0]; i.value = ''; if (!f) return; this.busy.set(true);
+    const c = await this.toast.try(() => post('/campaigns/import', new Blob([f], { type: 'application/octet-stream' })), 'Campaña importada'); this.busy.set(false);
+    if (c) this.router.navigate(['/campana', c.id]);
+  }
   async create() {
     const c = await this.toast.try(() => post('/campaigns', { name: this.name, description: this.description }));
     if (c) this.router.navigate(['/campana', c.id]);

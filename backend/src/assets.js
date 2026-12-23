@@ -40,6 +40,21 @@ export function createAssets({ db, config }) {
   /** Con el registro abierto la suma de cuotas puede superar el disco: se reserva un mínimo libre para el servidor. */
   const diskOk = () => { const d = fs.statfsSync(dir); return d.bavail * d.bsize > config.minFreeDiskMb * MB; };
 
+  /** Reserva un hueco de subida; devuelve cómo liberarlo. */
+  const slot = (user) => {
+    if (!diskOk()) throw new HttpError(507, 'El servidor se está quedando sin espacio. Avisa al administrador');
+    const active = uploading.get(user.id) ?? 0; need(active < 3, 'Espera a que terminen las subidas en curso', 429);
+    uploading.set(user.id, active + 1);
+    return () => { const n = uploading.get(user.id) - 1; if (n) uploading.set(user.id, n); else uploading.delete(user.id); };
+  };
+  const free = (user) => quota(user) - usage(db, user.id);
+  /** Guarda el cuerpo en un temporal (copias de campaña). Quien lo pide lo borra. */
+  const spool = async (req, user) => {
+    const done = slot(user), part = path.join(tmp, newId()), limit = free(user) + 25 * MB; let size = 0;
+    const meter = new Transform({ transform(b, _e, cb) { size += b.length; cb(size > limit ? new HttpError(413, 'No tienes espacio para esta copia') : null, b); } });
+    try { await receive(req, meter, fs.createWriteStream(part)); return part; } catch (e) { fs.rmSync(part, { force: true }); throw e; } finally { done(); }
+  };
+
   const r = Router();
   r.get('/', (req, res) => res.json({
     usedBytes: usage(db, req.user.id), quotaBytes: quota(req.user), maxImageMb: config.maxImageMb, maxAudioMb: config.maxAudioMb,
@@ -58,11 +73,7 @@ export function createAssets({ db, config }) {
     if (announced > maxMb * MB) throw tooBig();
     if (announced > free()) throw full();
 
-    if (!diskOk()) throw new HttpError(507, 'El servidor se está quedando sin espacio. Avisa al administrador');
-    const active = uploading.get(req.user.id) ?? 0;
-    need(active < 3, 'Espera a que terminen las subidas en curso', 429);
-    uploading.set(req.user.id, active + 1);
-
+    const done = slot(req.user);
     const id = newId(), part = path.join(tmp, id);
     let size = 0, head = Buffer.alloc(0);
     const limit = free();
@@ -86,9 +97,7 @@ export function createAssets({ db, config }) {
     } catch (e) {
       fs.rmSync(part, { force: true });
       throw e;
-    } finally {
-      const n = uploading.get(req.user.id) - 1; if (n) uploading.set(req.user.id, n); else uploading.delete(req.user.id);
-    }
+    } finally { done(); }
     res.status(201).json(view(db.get('SELECT * FROM assets WHERE id=?', id)));
   });
 
@@ -115,5 +124,5 @@ export function createAssets({ db, config }) {
     res.set({ 'Content-Type': a.mime, 'Cache-Control': 'private, max-age=604800, immutable', 'Content-Security-Policy': "default-src 'none'; sandbox" });
     res.sendFile(a.id, { root: path.resolve(dir), dotfiles: 'allow', cacheControl: false });
   };
-  return { router: r, media };
+  return { router: r, media, file, free, spool };
 }

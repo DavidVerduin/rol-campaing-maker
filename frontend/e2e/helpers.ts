@@ -8,6 +8,8 @@ export async function shot(page: Page, info: TestInfo, name: string) {
   const over = await page.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth,
     ...[...document.querySelectorAll('header, nav, aside, turn-bar > *, fog-tools, .stage, .btn.primary')].map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => Math.max(Math.floor(r.right - innerWidth), Math.floor(-r.left)))));
   expect(over, `desbordamiento horizontal en ${name}`).toBeLessThanOrEqual(0);
+  const gap = await page.evaluate(() => { const s = document.querySelector('.stage'), b = s?.querySelector('mesa-board'); return s && b ? s.clientHeight - b.clientHeight : 0; });
+  expect(gap, `el tablero no llena su zona en ${name}`).toBeLessThanOrEqual(1);
   await page.screenshot({ path: `test-results/shots/${name}-${info.project.name}.png` });
 }
 export async function newUser(browser: Browser, info: TestInfo, name: string) {

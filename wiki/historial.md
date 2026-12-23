@@ -2,6 +2,7 @@
 
 | Fecha | Tarea | Cambio | PR / commit |
 |---|---|---|---|
+| 2026-12-23 | T12 | Enseñar imágenes a la mesa, ver como jugador y copia de campaña | rama `feat/T12-dm` |
 | 2026-12-23 | T11 | Combate por turnos con iniciativa y regla para medir distancias | rama `feat/T11-turnos` |
 | 2026-12-23 | T10 | Niebla de guerra: el DM descubre el mapa con rectángulo o pincel | rama `feat/T10-niebla` |
 | 2026-12-23 | T09 | Seguridad: límite de intentos sin atajos, reserva de disco y expulsión efectiva | rama `feat/T09-seguridad` |

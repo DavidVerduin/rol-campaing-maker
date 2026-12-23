@@ -2,7 +2,7 @@
 
 Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar cada feature.
 
-**Siguiente paso:** T12.
+**Siguiente paso:** revisión final y propuestas de docs/analisis.md.
 
 | Tarea | Qué | Rama | Estado |
 |---|---|---|---|
@@ -17,7 +17,7 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar c
 | T09 | Seguridad: límites de acceso, disco y expulsión | `feat/T09-seguridad` | PR en borrador |
 | T10 | Niebla de guerra | `feat/T10-niebla` | PR en borrador |
 | T11 | Iniciativa, turnos y medir | `feat/T11-turnos` | PR en borrador |
-| T12 | Enseñar imágenes, ver como jugador, copia de campaña | `feat/T12-dm` | pendiente |
+| T12 | Enseñar imágenes, ver como jugador, copia de campaña | `feat/T12-dm` | PR en borrador |
 
 ## Cómo continuar
 1. Lee `CLAUDE.md`, este fichero y `docs/decisiones.md`.

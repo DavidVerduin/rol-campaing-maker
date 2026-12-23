@@ -27,7 +27,7 @@ export function parseBars(v) {
       max: num(b.max, 'Máximo', { min: 0, max: 99999, integer: true }), color: b.color, visible: Boolean(b.visible) };
   });
 }
-const parseConditions = (v) => {
+export const parseConditions = (v) => {
   need(Array.isArray(v) && v.length <= 20, 'Estados no válidos');
   return [...new Set(v.map((c) => text(c, 'Estado', { min: 1, max: 30 })))];
 };

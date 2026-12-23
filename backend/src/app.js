@@ -5,11 +5,12 @@ import express from 'express';
 import { createAdminRouter } from './admin.js';
 import { createAssets, usage } from './assets.js';
 import { createAuth } from './auth.js';
-import { createCampaignsRouter, createInvitesRouter, validInvite } from './campaigns.js';
+import { createCampaignsRouter, createInvitesRouter, newCode, validInvite } from './campaigns.js';
 import { attachCombat } from './combat.js';
 import { attachDice } from './dice.js';
 import { attachMusic } from './music.js';
 import { fail } from './lib/util.js';
+import { createBackupRouter } from './backup.js';
 import { createCharactersRouter } from './characters.js';
 import { createHub } from './realtime/hub.js';
 import { createScenesRouter } from './scenes.js';
@@ -25,7 +26,7 @@ const CSP = policy();
 // El script oficial de Spotify usa eval: solo se permite en su página auxiliar, nunca en la aplicación.
 const CSP_SPOTIFY = policy({ 'script-src': "'self' 'unsafe-eval' https://open.spotify.com https://embed-cdn.spotifycdn.com", 'connect-src': 'https://open.spotify.com', 'frame-ancestors': "'self'" });
 
-const RAW = /^\/api\/(assets|characters\/import-pdf)\/?$/;
+const RAW = /^\/api\/(assets|characters\/import-pdf|campaigns\/import)\/?$/;
 
 /** Rechaza peticiones que modifican datos lanzadas desde otra web (además de la cookie SameSite=Strict). */
 export function sameOrigin(req) {
@@ -61,6 +62,7 @@ export function createApp({ db, config, log = console }) {
   const assets = createAssets({ db, config });
   app.use('/api/assets', assets.router);
   app.get('/api/media/:id', assets.media);
+  app.use('/api', createBackupRouter({ db, config, assets: { ...assets, newCode } }));
   app.use('/api/campaigns', createCampaignsRouter({ db, events }));
   app.use('/api/invites', createInvitesRouter({ db, events }));
   app.use('/api', createCharactersRouter({ db, events }));
@@ -85,7 +87,8 @@ export function createApp({ db, config, log = console }) {
     const status = err.status || err.statusCode || 500;
     if (status >= 500) log.error('[http]', err);
     const message = err.type === 'entity.parse.failed' ? 'JSON inválido' : err.type === 'entity.too.large' ? 'Demasiado grande' : err.message;
-    if (!res.headersSent) res.status(status).json({ error: status >= 500 ? 'Error interno' : message });
+    if (res.headersSent) res.destroy(); // a medias de una descarga: que el navegador la dé por fallida
+    else res.status(status).json({ error: status >= 500 ? 'Error interno' : message });
   });
   app.locals.attach = (server) => hub.attach(server);
   app.locals.hub = hub;
