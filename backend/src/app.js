@@ -7,6 +7,7 @@ import { createAssets, usage } from './assets.js';
 import { createAuth } from './auth.js';
 import { createCampaignsRouter, createInvitesRouter, validInvite } from './campaigns.js';
 import { fail } from './lib/util.js';
+import { createCharactersRouter } from './characters.js';
 import { createScenesRouter } from './scenes.js';
 
 const VERSION = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url))).version;
@@ -17,7 +18,7 @@ const CSP = [
   "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
 ].join('; ');
 
-const RAW = /^\/api\/assets\/?$/;
+const RAW = /^\/api\/(assets|characters\/import-pdf)\/?$/;
 
 /** Rechaza peticiones que modifican datos lanzadas desde otra web (además de la cookie SameSite=Strict). */
 export function sameOrigin(req) {
@@ -55,6 +56,7 @@ export function createApp({ db, config, log = console }) {
   app.get('/api/media/:id', assets.media);
   app.use('/api/campaigns', createCampaignsRouter({ db, events }));
   app.use('/api/invites', createInvitesRouter({ db, events }));
+  app.use('/api', createCharactersRouter({ db, events }));
   app.use('/api', createScenesRouter({ db, events }));
 
   app.use('/api', () => fail(404, 'No existe'));

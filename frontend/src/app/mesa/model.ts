@@ -1,7 +1,7 @@
 export interface Grid { type: 'square' | 'hex' | 'none'; size: number; ox: number; oy: number; color: string; opacity: number; snap: boolean; unit: number; }
 export interface Bar { label: string; value: number; max: number; color: string; visible: boolean; }
 export type Kind = 'pc' | 'npc' | 'enemy';
-export interface Token { id: string; sceneId: string; kind: Kind; name: string; imageId: string | null; x: number; y: number; size: number; hidden: boolean; bars: Bar[]; conditions: string[]; }
+export interface Token { id: string; sceneId: string; characterId: string | null; ownerId: string | null; linked: boolean; kind: Kind; name: string; imageId: string | null; x: number; y: number; size: number; hidden: boolean; bars: Bar[]; conditions: string[]; }
 export interface Scene { id: string; campaignId: string; name: string; notes: string; mapId: string | null; width: number; height: number; grid: Grid; tokens: Token[]; }
 export interface SceneItem { id: string; name: string; mapId: string | null; tokens: number; }
 
@@ -42,4 +42,15 @@ export function gridPattern(g: Grid): { w: number; h: number; d: string } {
   if (g.type !== 'hex') return { w: s, h: s, d: `M0 ${s}V0H${s}` };
   const R = s / S3;
   return { w: s, h: 3 * R, d: `M${s / 2} 0L${s} ${R / 2}V${1.5 * R}L${s / 2} ${2 * R}L0 ${1.5 * R}V${R / 2}ZM${s / 2} ${2 * R}V${3 * R}` };
+}
+/** Sitio libre más cercano a `c` para una ficha nueva: busca en anillos alrededor. */
+export function freeSpot(s: Scene, c: { x: number; y: number }, size = 1): { x: number; y: number } {
+  const g = s.grid.size, busy = (p: { x: number; y: number }) => s.tokens.some((t) => Math.hypot(t.x - p.x, t.y - p.y) < ((t.size + size) / 2) * g * 0.9);
+  const inside = (p: { x: number; y: number }) => p.x > 0 && p.y > 0 && p.x < s.width && p.y < s.height;
+  for (let r = 0; r < 12; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) {
+    if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+    const p = snap(s.grid, c.x + i * g, c.y + j * g, size);
+    if (inside(p) && !busy(p)) return p;
+  }
+  return snap(s.grid, Math.min(s.width, Math.max(0, c.x)), Math.min(s.height, Math.max(0, c.y)), size);
 }

@@ -1,0 +1,80 @@
+import express, { Router } from 'express';
+import { ownAsset } from './assets.js';
+import { access } from './campaigns.js';
+import { createLimiter } from './lib/ratelimit.js';
+import { fail, need, newId, now, oneOf, text } from './lib/util.js';
+import { importPdf } from './pdf/import.js';
+import { parseSheet } from './sheet.js';
+
+/**
+ * Ficha según quién mira: DM y dueño, completa; los compañeros, un resumen de los personajes jugadores;
+ * las de PNJ y enemigos no existen para los jugadores.
+ */
+export function characterFor(c, user, isDM, ownerName) {
+  const mine = c.owner_id === user.id && c.kind === 'pc';
+  if (!isDM && !mine && c.kind !== 'pc') return null;
+  const s = JSON.parse(c.sheet), full = isDM || mine;
+  return { id: c.id, campaignId: c.campaign_id, kind: c.kind, name: c.name, portraitId: c.portrait_id, ownerId: c.owner_id, ownerName: ownerName ?? null, canEdit: full,
+    summary: { className: s.className, race: s.race, level: s.level, cr: s.cr, hp: { value: s.hp.value, max: s.hp.max } }, sheet: full ? s : null };
+}
+const Q = 'SELECT c.*, u.display_name AS owner_name FROM characters c LEFT JOIN users u ON u.id=c.owner_id';
+export const charactersFor = (db, campaignId, user, isDM) => db.all(`${Q} WHERE c.campaign_id=? ORDER BY c.kind='pc' DESC, c.name COLLATE NOCASE`, campaignId).map((c) => characterFor(c, user, isDM, c.owner_name)).filter(Boolean);
+
+export function createCharactersRouter({ db, events }) {
+  const r = Router();
+  const load = (req, edit) => {
+    const c = db.get(`${Q} WHERE c.id=?`, req.params.id);
+    need(c, 'El personaje no existe', 404);
+    const { isDM } = access(db, c.campaign_id, req.user), v = characterFor(c, req.user, isDM, c.owner_name) ?? fail(404, 'El personaje no existe');
+    need(!edit || v.canEdit, 'Solo puedes editar tu propio personaje', 403);
+    return { c, isDM, v };
+  };
+  const owner = (campaign, id) => {
+    if (id === null) return null;
+    need(id === campaign.owner_id || db.get('SELECT 1 FROM members WHERE campaign_id=? AND user_id=?', campaign.id, String(id)), 'Ese jugador no está en la campaña');
+    return id;
+  };
+
+  const pdfs = createLimiter({ max: 20, windowMs: 10 * 60_000 });
+  r.post('/characters/import-pdf', express.raw({ type: () => true, limit: '10mb' }), async (req, res) => {
+    need(!pdfs.blocked(req.user.id), 'Demasiados PDF seguidos. Espera unos minutos', 429);
+    pdfs.hit(req.user.id);
+    need(Buffer.isBuffer(req.body) && req.body.length, 'El fichero está vacío');
+    res.json(await importPdf(req.body));
+  });
+
+  r.get('/campaigns/:id/characters', (req, res) => { const { campaign, isDM } = access(db, req.params.id, req.user); res.json(charactersFor(db, campaign.id, req.user, isDM)); });
+
+  r.post('/campaigns/:id/characters', (req, res) => {
+    const { campaign, isDM } = access(db, req.params.id, req.user), b = req.body;
+    const kind = isDM ? oneOf(b.kind, 'Tipo', ['pc', 'npc', 'enemy'], 'pc') : 'pc';
+    need(db.get('SELECT COUNT(*) AS n FROM characters WHERE campaign_id=?', campaign.id).n < 500, 'Máximo 500 fichas por campaña');
+    need(isDM || db.get('SELECT COUNT(*) AS n FROM characters WHERE campaign_id=? AND owner_id=?', campaign.id, req.user.id).n < 5, 'Máximo 5 personajes por jugador');
+    const id = newId();
+    db.run('INSERT INTO characters VALUES (?,?,?,?,?,?,?,?)', id, campaign.id, isDM ? (kind === 'pc' ? owner(campaign, b.ownerId ?? null) : null) : req.user.id, kind,
+      text(b.name, 'Nombre', { min: 1, max: 60 }), ownAsset(db, b.portraitId ?? null, req.user, 'image'), JSON.stringify(parseSheet(b.sheet ?? {})), now());
+    events.emit('character', campaign.id, id);
+    req.params.id = id; res.status(201).json(load(req).v);
+  });
+
+  r.get('/characters/:id', (req, res) => res.json(load(req).v));
+
+  r.patch('/characters/:id', (req, res) => {
+    const { c, isDM } = load(req, true), b = req.body;
+    if (b.ownerId !== undefined) { need(isDM, 'Solo el Dungeon Master asigna personajes', 403); need(c.kind === 'pc', 'Solo se asignan personajes jugadores'); }
+    db.run('UPDATE characters SET name=?, portrait_id=?, owner_id=?, sheet=? WHERE id=?', text(b.name, 'Nombre', { min: 1, max: 60, def: c.name }),
+      b.portraitId === undefined ? c.portrait_id : ownAsset(db, b.portraitId, req.user, 'image'),
+      b.ownerId === undefined ? c.owner_id : owner(db.get('SELECT * FROM campaigns WHERE id=?', c.campaign_id), b.ownerId),
+      b.sheet === undefined ? c.sheet : JSON.stringify(parseSheet(b.sheet, JSON.parse(c.sheet))), c.id);
+    events.emit('character', c.campaign_id, c.id);
+    res.json(load(req).v);
+  });
+
+  r.delete('/characters/:id', (req, res) => {
+    const { c } = load(req, true);
+    db.tx(() => { if (c.kind === 'pc') db.run('DELETE FROM tokens WHERE character_id=?', c.id); db.run('DELETE FROM characters WHERE id=?', c.id); });
+    events.emit('character', c.campaign_id, c.id);
+    res.json({ ok: true });
+  });
+  return r;
+}
