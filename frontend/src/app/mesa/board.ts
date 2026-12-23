@@ -1,0 +1,114 @@
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, output, signal, untracked } from '@angular/core';
+import { gridPattern, KINDS, Scene, snap, Token } from './model';
+
+type P = { x: number; y: number };
+
+/** Tablero: imagen, cuadrícula y fichas. Arrastrar mueve la ficha o el mapa; rueda o pellizco, zoom. */
+@Component({
+  selector: 'mesa-board', changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `@if (scene(); as s) {<svg (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up($event)" (pointercancel)="cancel($event)" (wheel)="wheel($event)" (contextmenu)="$event.preventDefault()" [class.drag]="!!drag()" role="application" aria-label="Escenario">
+    <defs>
+      <clipPath id="round" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath>
+      @if (pat(); as p) { <pattern id="grid" patternUnits="userSpaceOnUse" [attr.x]="s.grid.ox" [attr.y]="s.grid.oy" [attr.width]="p.w" [attr.height]="p.h"><path [attr.d]="p.d" fill="none" [attr.stroke]="s.grid.color" [attr.stroke-width]="gridStroke()"/></pattern> }
+    </defs>
+    <g [attr.transform]="'translate(' + v().x + ' ' + v().y + ') scale(' + v().k + ')'">
+      <rect [attr.width]="s.width" [attr.height]="s.height" fill="#2a4a41"/>
+      @if (s.mapId) { <image [attr.href]="'/api/media/' + s.mapId" [attr.width]="s.width" [attr.height]="s.height" preserveAspectRatio="none"/> }
+      @if (s.grid.type !== 'none') { <rect [attr.width]="s.width" [attr.height]="s.height" fill="url(#grid)" [attr.opacity]="s.grid.opacity"/> }
+      @if (ghost(); as g) { <circle [attr.cx]="g.x" [attr.cy]="g.y" [attr.r]="g.r" fill="#dfab4833" stroke="#dfab48" stroke-dasharray="6 5" stroke-width="2"/> }
+      @for (t of shown(); track t.id) {
+        <g class="tk" [attr.data-token]="t.id" [attr.transform]="'translate(' + t.x + ' ' + t.y + ')'" [class.hid]="t.hidden" [class.mine]="canMove()(t)" [attr.aria-label]="t.name" role="button">
+          @let r = t.size * s.grid.size * .46; @let c = s.grid.size;
+          @if (selected() === t.id) { <circle [attr.r]="r + c * .09" fill="none" stroke="#dfab48" [attr.stroke-width]="c * .06"/> }
+          <circle [attr.r]="r" fill="#1b2d29" [attr.stroke]="kinds[t.kind].color" [attr.stroke-width]="c * .07" [attr.stroke-dasharray]="t.hidden ? c * .12 : null"/>
+          @if (t.imageId) { <image [attr.href]="'/api/media/' + t.imageId" [attr.x]="-r" [attr.y]="-r" [attr.width]="r * 2" [attr.height]="r * 2" preserveAspectRatio="xMidYMid slice" clip-path="url(#round)"/> }
+          @else { <text class="ini" [attr.font-size]="r * .9" [attr.y]="r * .32" [attr.fill]="kinds[t.kind].color">{{ initials(t.name) }}</text> }
+          @for (b of t.bars; track $index) { @let h = c * .14; @let y = -r - c * .1 - h * (t.bars.length - $index) - $index * 1.5; @let w = Math.max(r * 2, c * .8);
+            <g><rect [attr.x]="-w / 2" [attr.y]="y" [attr.width]="w" [attr.height]="h" [attr.rx]="h / 2" fill="#0b1311" [attr.opacity]="b.visible ? .9 : .6"/>
+              <rect [attr.x]="-w / 2" [attr.y]="y" [attr.width]="w * Math.max(0, Math.min(1, b.max ? b.value / b.max : 0))" [attr.height]="h" [attr.rx]="h / 2" [attr.fill]="b.color" [attr.opacity]="b.visible ? 1 : .6"/>
+              <text class="bt" [attr.font-size]="h * .9" [attr.y]="y + h * .82">{{ b.value }}/{{ b.max }}</text></g> }
+          @for (k of t.conditions; track k) { <g [attr.transform]="'translate(' + (-r + c * .1 + $index * c * .24) + ' ' + r * .8 + ')'"><title>{{ k }}</title><circle [attr.r]="c * .115" fill="#5b3f91" stroke="#fff" [attr.stroke-width]="c * .015"/><text class="bt" [attr.font-size]="c * .12" [attr.y]="c * .042">{{ k.slice(0, 2) }}</text></g> }
+          <text class="nm" [attr.font-size]="c * .2" [attr.stroke-width]="c * .05" [attr.y]="r + c * .24">{{ t.name }}</text>
+        </g>
+      }
+    </g></svg>}`,
+  styles: `:host{display:block;position:relative;overflow:hidden;background:#0c1614;min-width:0;min-height:0} svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab} svg.drag{cursor:grabbing}
+    .tk{cursor:pointer} .tk.hid{opacity:.55} text{text-anchor:middle;font-family:var(--sans);font-weight:700;pointer-events:none} .ini{font-family:var(--serif)} .bt{fill:#fff} .nm{fill:#fff;stroke:#0b1311;paint-order:stroke;stroke-linejoin:round}`,
+})
+export class Board {
+  readonly scene = input.required<Scene | null>(); readonly selected = input<string | null>(null); readonly canMove = input<(t: Token) => boolean>(() => false);
+  readonly picked = output<Token | null>(); readonly moved = output<{ id: string; x: number; y: number }>(); readonly dragging = output<{ id: string; x: number; y: number }>();
+  readonly kinds = KINDS; readonly Math = Math;
+  readonly v = signal({ x: 0, y: 0, k: 1 }); readonly drag = signal<{ id: string; x: number; y: number } | null>(null);
+  readonly pat = computed(() => { const s = this.scene(); return s && s.grid.type !== 'none' ? gridPattern(s.grid) : null; });
+  readonly gridStroke = computed(() => Math.max(1, 1.2 / this.v().k));
+  readonly shown = computed(() => { const d = this.drag(), l = this.scene()?.tokens ?? []; return d ? [...l.filter((t) => t.id !== d.id), ...l.filter((t) => t.id === d.id).map((t) => ({ ...t, x: d.x, y: d.y }))] : l; });
+  readonly ghost = computed(() => { const d = this.drag(), s = this.scene(); if (!d || !s || !s.grid.snap || s.grid.type === 'none') return null; const t = s.tokens.find((x) => x.id === d.id); return t ? { ...snap(s.grid, d.x, d.y, t.size), r: t.size * s.grid.size * 0.46 } : null; });
+  private readonly el = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly box = signal({ w: 0, h: 0 });
+  private pts = new Map<number, P>(); private start: P | null = null; private last: P = { x: 0, y: 0 }; private hit: Token | null = null; private off: P = { x: 0, y: 0 }; private far = false; private pinch = 0; private auto = true;
+  private readonly key = computed(() => { const s = this.scene(); return s && this.box().w ? `${s.id}:${s.width}:${s.height}` : ''; });
+
+  constructor() {
+    // Al abrir o cerrar un panel: si no se ha tocado el zoom se reencuadra; si no, se conserva el centro.
+    const ro = new ResizeObserver(() => {
+      const a = this.box(), b = { w: this.el.clientWidth, h: this.el.clientHeight };
+      this.box.set(b);
+      if (!a.w) return;
+      if (this.auto) this.fit(); else this.v.update((v) => ({ ...v, x: v.x + (b.w - a.w) / 2, y: v.y + (b.h - a.h) / 2 }));
+    });
+    ro.observe(this.el); inject(DestroyRef).onDestroy(() => ro.disconnect());
+    effect(() => { if (this.key()) untracked(() => this.fit()); });
+  }
+  initials(n: string) { return n.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase(); }
+  fit() {
+    this.auto = true;
+    const s = this.scene(), { w, h } = this.box(); if (!s || !w) return;
+    const k = Math.min(w / s.width, h / s.height) * 0.98;
+    this.v.set({ k, x: (w - s.width * k) / 2, y: (h - s.height * k) / 2 });
+  }
+  zoom(f: number, at: P = { x: this.box().w / 2, y: this.box().h / 2 }) {
+    this.auto = false;
+    this.v.update((v) => { const k = Math.min(6, Math.max(0.05, v.k * f)), q = k / v.k; return { k, x: at.x - (at.x - v.x) * q, y: at.y - (at.y - v.y) * q }; });
+  }
+  center(): P { return this.toMap({ x: this.box().w / 2, y: this.box().h / 2 }); }
+  focus(p: P) { if (this.auto) return; const { w, h } = this.box(); this.v.update((v) => ({ ...v, x: w / 2 - p.x * v.k, y: h / 2 - p.y * v.k })); }
+  private toMap(p: P): P { const v = this.v(); return { x: (p.x - v.x) / v.k, y: (p.y - v.y) / v.k }; }
+  private at(e: MouseEvent): P { const b = this.el.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }
+  wheel(e: WheelEvent) { e.preventDefault(); this.zoom(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), this.at(e)); }
+
+  down(e: PointerEvent) {
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    const p = this.at(e); this.pts.set(e.pointerId, p);
+    if (this.pts.size === 2) { this.drag.set(null); this.hit = null; this.start = null; this.pinch = this.spread(); return; }
+    const id = (e.target as Element).closest('[data-token]')?.getAttribute('data-token');
+    this.hit = e.button === 0 ? this.scene()!.tokens.find((t) => t.id === id) ?? null : null;
+    this.start = this.last = p; this.far = false;
+    if (this.hit) { const m = this.toMap(p); this.off = { x: this.hit.x - m.x, y: this.hit.y - m.y }; }
+  }
+  move(e: PointerEvent) {
+    if (!this.pts.has(e.pointerId)) return;
+    const p = this.at(e), prev = this.mid(); this.pts.set(e.pointerId, p);
+    if (this.pts.size === 2) {
+      const m = this.mid(), s = this.spread();
+      this.v.update((v) => ({ ...v, x: v.x + m.x - prev.x, y: v.y + m.y - prev.y })); this.zoom(s / (this.pinch || s), m); this.pinch = s; return;
+    }
+    if (!this.start) return;
+    if (!this.far && Math.hypot(p.x - this.start.x, p.y - this.start.y) < 6) return;
+    this.far = true;
+    if (this.hit && this.canMove()(this.hit)) {
+      const m = this.toMap(p), s = this.scene()!, d = { id: this.hit.id, x: Math.min(s.width, Math.max(0, m.x + this.off.x)), y: Math.min(s.height, Math.max(0, m.y + this.off.y)) };
+      this.drag.set(d); this.dragging.emit(d);
+    } else { this.auto = false; this.v.update((v) => ({ ...v, x: v.x + p.x - this.last.x, y: v.y + p.y - this.last.y })); }
+    this.last = p;
+  }
+  up(e: PointerEvent) {
+    const d = this.drag(), s = this.scene();
+    if (d && s) { const t = s.tokens.find((x) => x.id === d.id); if (t) this.moved.emit({ id: d.id, ...snap(s.grid, d.x, d.y, t.size) }); }
+    else if (this.start && !this.far && e.button === 0) this.picked.emit(this.hit);
+    this.cancel(e);
+  }
+  cancel(e: PointerEvent) { this.pts.delete(e.pointerId); this.drag.set(null); this.start = null; this.hit = null; }
+  private mid(): P { const l = [...this.pts.values()]; return { x: l.reduce((a, p) => a + p.x, 0) / l.length, y: l.reduce((a, p) => a + p.y, 0) / l.length }; }
+  private spread() { const [a, b] = [...this.pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); }
+}

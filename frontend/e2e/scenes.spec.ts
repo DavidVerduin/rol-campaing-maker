@@ -1,0 +1,50 @@
+import { expect, test } from '@playwright/test';
+import { call, newUser, shot } from './helpers';
+import { at, dragToken, seedScene } from './seed';
+
+test('crear un escenario y colocar enemigos', async ({ browser }, info) => {
+  const { page: p, api, errors } = await newUser(browser, info, 'Marta');
+  const c = await call(api, 'POST', '/campaigns', { name: 'La mina perdida' });
+  await p.goto(`/campana/${c.id}`);
+  await p.getByRole('button', { name: 'Nuevo escenario' }).click();
+  await p.getByLabel('Nombre').fill('Taberna');
+  await p.getByRole('button', { name: 'Crear y preparar' }).click();
+  await expect(p.getByRole('application')).toBeVisible();
+  if (info.project.name !== 'pc') await p.getByRole('tab', { name: 'Fichas' }).click();
+  await p.getByRole('button', { name: 'Añadir ficha' }).click();
+  await p.getByLabel('Nombre').fill('Lobo');
+  await p.getByLabel('Vida').fill('11');
+  await p.getByLabel('Cuántos').fill('3');
+  await p.getByRole('button', { name: 'Colocar' }).click();
+  await expect(p.locator('.tk[aria-label="Lobo 3"]')).toBeVisible();
+  await shot(p, info, '30-lobos');
+  expect(errors).toEqual([]);
+});
+
+test('mover, ajustar a la cuadrícula, contadores y hexágonos', async ({ browser }, info) => {
+  const { page: p, api, errors } = await newUser(browser, info, 'Marta');
+  const { c, s } = await seedScene(p);
+  await p.goto(`/mesa/${c.id}`);
+  await expect(p.locator('svg .tk')).toHaveCount(3);
+  await shot(p, info, '31-mesa-dm');
+  const saved = p.waitForResponse((r) => r.request().method() === 'PATCH');
+  await dragToken(p, 'Goblin 1', 40, -30); await saved;
+  const t = (await call(api, 'GET', `/scenes/${s.id}`)).tokens.find((x: any) => x.name === 'Goblin 1');
+  expect(t.x).not.toBe(805);
+  expect([(t.x - 35) % 70, (t.y - 35) % 70]).toEqual([0, 0]);
+  const g = await at(p, 'Goblin 1');
+  await p.mouse.click(g.x, g.y);
+  await p.getByLabel('Cantidad para Vida').fill('5');
+  await p.getByRole('button', { name: 'Restar a Vida' }).click();
+  await expect(p.locator('mesa-token-editor').getByText('2 / 7')).toBeVisible();
+  await shot(p, info, '32-ficha');
+  await p.getByRole('tab', { name: 'Escenario' }).click();
+  await p.getByRole('radio', { name: 'Hexágonos' }).click();
+  await expect.poll(async () => (await call(api, 'GET', `/scenes/${s.id}`)).grid.type).toBe('hex');
+  await dragToken(p, 'Sildar', 30, 10);
+  await shot(p, info, '33-hex');
+  await p.goto(`/campana/${c.id}`);
+  await expect(p.getByText('La cripta')).toBeVisible();
+  await shot(p, info, '34-escenarios');
+  expect(errors).toEqual([]);
+});

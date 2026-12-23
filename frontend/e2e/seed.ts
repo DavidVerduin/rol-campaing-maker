@@ -1,0 +1,32 @@
+import { Page } from '@playwright/test';
+import { face, map } from './fixtures';
+import { call } from './helpers';
+
+export async function image(page: Page, name: string, data: Buffer): Promise<string> {
+  const r = await page.request.post(`/api/assets?kind=image&name=${name}`, { data, headers: { 'content-type': 'image/png' } });
+  return (await r.json()).id;
+}
+export const hp = (value: number, max: number, visible = false) => ({ label: 'Vida', value, max, color: '#d9534a', visible });
+/** Campaña con un escenario con mapa y varias fichas. */
+export async function seedScene(page: Page, grid: object = {}) {
+  const c = await call(page.request, 'POST', '/campaigns', { name: 'La mina perdida' });
+  const mapId = await image(page, 'cripta', await map(page, 1400, 980));
+  const s = await call(page.request, 'POST', `/campaigns/${c.id}/scenes`, { name: 'La cripta', mapId, width: 1400, height: 980, grid });
+  const goblin = await image(page, 'goblin', await face(page, 100));
+  const add = (b: object) => call(page.request, 'POST', `/scenes/${s.id}/tokens`, b);
+  const g1 = await add({ kind: 'enemy', name: 'Goblin 1', imageId: goblin, x: 805, y: 245, bars: [hp(7, 7)] });
+  await add({ kind: 'enemy', name: 'Goblin 2', imageId: goblin, x: 945, y: 385, bars: [hp(2, 7)] });
+  await add({ kind: 'npc', name: 'Sildar', x: 175, y: 385 });
+  return { c, s, g1, goblin, add };
+}
+/** Centro en pantalla de una ficha. */
+export async function at(page: Page, name: string) {
+  const b = (await page.locator(`svg .tk[aria-label="${name}"] > circle`).first().boundingBox())!;
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+}
+export async function dragToken(page: Page, name: string, dx: number, dy: number) {
+  const p = await at(page, name);
+  await page.mouse.move(p.x, p.y); await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(p.x + (dx * i) / 8, p.y + (dy * i) / 8);
+  await page.mouse.up();
+}

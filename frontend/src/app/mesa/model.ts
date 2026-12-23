@@ -1,0 +1,45 @@
+export interface Grid { type: 'square' | 'hex' | 'none'; size: number; ox: number; oy: number; color: string; opacity: number; snap: boolean; unit: number; }
+export interface Bar { label: string; value: number; max: number; color: string; visible: boolean; }
+export type Kind = 'pc' | 'npc' | 'enemy';
+export interface Token { id: string; sceneId: string; kind: Kind; name: string; imageId: string | null; x: number; y: number; size: number; hidden: boolean; bars: Bar[]; conditions: string[]; }
+export interface Scene { id: string; campaignId: string; name: string; notes: string; mapId: string | null; width: number; height: number; grid: Grid; tokens: Token[]; }
+export interface SceneItem { id: string; name: string; mapId: string | null; tokens: number; }
+
+export const KINDS: Record<Kind, { label: string; color: string }> = {
+  pc: { label: 'Jugador', color: '#6fb0d8' }, npc: { label: 'PNJ', color: '#6dbb85' }, enemy: { label: 'Enemigo', color: '#e0705c' },
+};
+export const BAR_COLORS = ['#d9534a', '#4c8fd0', '#4fa56b', '#d09a35', '#9874d6'];
+export const CONDITIONS = ['Agarrado', 'Apresado', 'Asustado', 'Aturdido', 'Cansancio', 'Cegado', 'Concentración', 'Derribado', 'Ensordecido', 'Envenenado', 'Hechizado', 'Incapacitado', 'Inconsciente', 'Invisible', 'Paralizado', 'Petrificado'];
+
+const S3 = Math.sqrt(3);
+/** Centro de la casilla más cercana. Los hexágonos tienen la punta arriba y `size` es su ancho. */
+export function snap(g: Grid, x: number, y: number, tokenSize = 1): { x: number; y: number } {
+  if (g.type === 'none' || !g.snap) return { x, y };
+  if (g.type === 'square') {
+    const half = Math.round(tokenSize) % 2 === 0 && tokenSize >= 1 ? 0 : 0.5; // las de 2×2 se centran en un vértice
+    const f = (v: number, o: number) => (Math.round((v - o) / g.size - half) + half) * g.size + o;
+    return { x: f(x, g.ox), y: f(y, g.oy) };
+  }
+  const R = g.size / S3, j0 = Math.floor((y - g.oy - R) / (1.5 * R));
+  let best = { x, y }, d = Infinity;
+  for (const j of [j0, j0 + 1]) {
+    const off = Math.abs(j) % 2 ? 0 : g.size / 2, cy = g.oy + R + 1.5 * R * j;
+    const cx = Math.round((x - g.ox - off) / g.size) * g.size + off + g.ox, q = (cx - x) ** 2 + (cy - y) ** 2;
+    if (q < d) { d = q; best = { x: cx, y: cy }; }
+  }
+  return best;
+}
+/** Distancia en casillas: diagonal = 1 en cuadrados (regla básica de 5e); ejes cúbicos en hexágonos. */
+export function cells(g: Grid, a: { x: number; y: number }, b: { x: number; y: number }): number {
+  const dx = Math.abs(a.x - b.x) / g.size, dy = Math.abs(a.y - b.y);
+  if (g.type === 'none') return Math.hypot(dx, dy / g.size);
+  if (g.type === 'square') return Math.round(Math.max(dx, dy / g.size));
+  const r = dy / ((1.5 * g.size) / S3);
+  return Math.round(r + Math.max(0, dx - r / 2));
+}
+export function gridPattern(g: Grid): { w: number; h: number; d: string } {
+  const s = g.size;
+  if (g.type !== 'hex') return { w: s, h: s, d: `M0 ${s}V0H${s}` };
+  const R = s / S3;
+  return { w: s, h: 3 * R, d: `M${s / 2} 0L${s} ${R / 2}V${1.5 * R}L${s / 2} ${2 * R}L0 ${1.5 * R}V${R / 2}ZM${s / 2} ${2 * R}V${3 * R}` };
+}
