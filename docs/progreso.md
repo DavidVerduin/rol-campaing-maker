@@ -2,7 +2,7 @@
 
 Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar cada feature.
 
-**Siguiente paso:** revisión final y propuestas de docs/analisis.md.
+**Siguiente paso:** revisar y fusionar los PR en orden (T01 → T12). Después, elegir de «Propuestas para más adelante» en `docs/analisis.md`.
 
 | Tarea | Qué | Rama | Estado |
 |---|---|---|---|

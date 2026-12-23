@@ -12,12 +12,17 @@ Web para jugar a rol en vivo, hablando. El Dungeon Master prepara la campaña y 
 - **Fichas** de jugadores, PNJ y enemigos con imagen, contadores (vida, maná…) y estados. Se pueden ocultar.
 - **Bestiario** de 20 criaturas listas para usar. Cada enemigo lleva su propia vida.
 - **Música** subida o de Spotify. Cada escenario puede traer la suya y empieza al mostrarlo.
+- **Niebla de guerra**: el mapa empieza a oscuras y se descubre con rectángulo o pincel.
+- **Combate por turnos**: tira la iniciativa de los enemigos y pasa turno; cada jugador ve «¡Te toca!».
+- **Enseñar una imagen** a toda la mesa y **ver como jugador** para comprobar qué se ve.
+- **Copia de la campaña** en un fichero, desde Ajustes. Se importa desde «Mis campañas».
 - **Tiradas en secreto** y notas que nadie más ve.
 
 ## Qué puede hacer el jugador
 - **Mi ficha**: hoja de D&D 5e rellenada a mano o importada de un PDF con campos. Al pulsar un número explica de dónde sale y permite tirarlo.
 - **Dados** 3D con sonido, ventaja y desventaja. Todos ven el mismo resultado.
 - **Dudas**: reglas, acciones y estados explicados en una o dos frases.
+- **Medir** distancias en metros y casillas.
 - Mover su ficha y señalar un punto del mapa manteniendo pulsado.
 
 ## Límites
