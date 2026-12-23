@@ -18,7 +18,9 @@ export function createHub({ db, auth, events, log = console }) {
   const campaignRow = (cid) => db.get('SELECT * FROM campaigns WHERE id=?', cid);
   /** El DM ve el escenario que esté preparando; los jugadores, siempre el que está en la mesa. */
   const viewing = (c) => (c.isDM ? c.sceneId : campaignRow(c.cid)?.active_scene_id ?? null);
-  const pushScene = (c) => send(c, { t: 'scene', scene: sceneFor(db, viewing(c), c.user, c.isDM) });
+  /** En vista previa el DM recibe exactamente lo que recibiría un jugador sin personaje. */
+  const pushScene = (c) => send(c, { t: 'scene', scene: c.preview ? sceneFor(db, viewing(c), { id: '' }, false) : sceneFor(db, viewing(c), c.user, c.isDM) });
+  const handout = (cid) => JSON.parse(campaignRow(cid)?.handout ?? 'null');
 
   // Varios cambios en la misma petición se envían una sola vez.
   const dirty = new Map(); let queued = false;
@@ -32,6 +34,7 @@ export function createHub({ db, auth, events, log = console }) {
   events.on('scenes', (cid) => later(`l:${cid}`, () => { const scenes = sceneList(db, cid), activeId = campaignRow(cid)?.active_scene_id ?? null; each(cid, (c) => { if (c.isDM) send(c, { t: 'scenes', scenes, activeId }); }); }));
   events.on('scene:active', (cid) => { events.emit('scenes', cid); later(`a:${cid}`, () => each(cid, (c) => { if (!c.isDM) pushScene(c); })); });
   events.on('character', (cid) => later(`c:${cid}`, () => each(cid, (c) => { send(c, { t: 'characters', characters: charactersFor(db, cid, c.user, c.isDM) }); pushScene(c); })));
+  events.on('handout', (cid) => { const h = handout(cid); each(cid, (c) => send(c, { t: 'handout', handout: h })); });
   events.on('member:joined', presence);
   events.on('member:removed', (cid, uid) => { each(cid, (c) => { if (c.user.id === uid) c.ws.close(4003, 'fuera'); }); presence(cid); });
   events.on('campaign:deleted', (cid) => each(cid, (c) => c.ws.close(4003, 'borrada')));
@@ -44,6 +47,7 @@ export function createHub({ db, auth, events, log = console }) {
       const s = sceneRow(db, String(m.id));
       if (s?.campaign_id === c.cid) { c.sceneId = s.id; pushScene(c); }
     },
+    preview(c, m) { if (c.isDM) { c.preview = m.on === true; pushScene(c); } },
     /** Mover: el DM cualquier ficha; el jugador solo las suyas y en el escenario que está en la mesa. */
     move(c, m) {
       const t = tokenById(db, String(m.id));
@@ -89,7 +93,7 @@ export function createHub({ db, auth, events, log = console }) {
   const hub = {
     handlers, each, send, viewing, campaignRow,
     /** Datos que otras piezas (tiradas, música…) añaden al estado inicial. */
-    extras: [],
+    extras: [(cid) => ({ handout: handout(cid) })],
     attach(server) {
       server.on('upgrade', (req, socket, head) => {
         const deny = (code) => { socket.end(`HTTP/1.1 ${code}\r\nConnection: close\r\n\r\n`); };

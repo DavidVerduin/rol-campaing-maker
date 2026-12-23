@@ -4,7 +4,7 @@ import { ownAsset } from './assets.js';
 import { createLimiter } from './lib/ratelimit.js';
 import { fail, need, newId, now, text } from './lib/util.js';
 
-const newCode = () => crypto.randomBytes(12).toString('base64url');
+export const newCode = () => crypto.randomBytes(12).toString('base64url');
 
 /** Campaña y papel del usuario. Un ajeno recibe 404: no se revela que existe. */
 export function access(db, campaignId, user) {
@@ -62,6 +62,13 @@ export function createCampaignsRouter({ db, events }) {
     db.run('DELETE FROM campaigns WHERE id=?', c.id);
     events.emit('campaign:deleted', c.id);
     res.json({ ok: true });
+  });
+
+  /** Enseñar una imagen a toda la mesa. */
+  r.put('/:id/handout', (req, res) => {
+    const c = dmAccess(db, req.params.id, req.user), id = ownAsset(db, req.body.imageId ?? null, req.user, 'image');
+    db.run('UPDATE campaigns SET handout=? WHERE id=?', id && JSON.stringify({ imageId: id }), c.id);
+    events.emit('handout', c.id); res.json({ ok: true });
   });
 
   r.post('/:id/invite', (req, res) => {

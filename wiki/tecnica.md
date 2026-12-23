@@ -9,7 +9,7 @@
 
 ## Cómo funciona el tiempo real
 - Los cambios se guardan por HTTP. El servidor emite un evento y el WebSocket envía **a cada persona su versión**.
-- `backend/src/realtime/view.js` decide qué ve cada uno. Notas, fichas ocultas y hojas de enemigos no salen del servidor hacia un jugador.
+- `backend/src/realtime/view.js` decide qué ve cada uno. Notas, fichas ocultas o bajo la niebla y hojas de enemigos no salen del servidor hacia un jugador.
 - Mover fichas, señalar y tirar dados van directos por WebSocket.
 - Si se corta la conexión, el navegador se reconecta y recibe el estado completo.
 
@@ -17,6 +17,7 @@
 - Contraseñas con scrypt. La sesión es una cookie `HttpOnly` y `SameSite=Strict`; en la base solo se guarda su hash.
 - Límite de intentos de acceso y comprobación de origen en cada escritura y en el WebSocket.
 - Los medios se validan por su contenido y solo los abren quienes comparten campaña. No se admite SVG.
+- No se aceptan subidas si queda poco disco. Al expulsar a un jugador cambia el enlace de invitación.
 - El PDF se lee en un proceso aparte, con límite de memoria y tiempo.
 - La política de contenido solo permite scripts propios. El de Spotify va aislado en su página auxiliar.
 - El servidor calcula las tiradas: no se pueden falsear.
