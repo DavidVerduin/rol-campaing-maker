@@ -17,6 +17,7 @@ test('la partida en vivo: mover, ocultar, vida y cambio de escenario', async ({ 
   const gob = (await call(dm.api, 'GET', `/scenes/${s.id}`)).tokens.find((t: any) => t.name === 'Goblin 1'); expect(gob.x).toBe(805);
   // Pulsar un enemigo enseña lo público; pulsar la suya abre su hoja
   await P.getByRole('button', { name: 'Ver todo' }).click();
+  await P.waitForTimeout(300); // el mapa se recoloca antes de leer la posición
   let q = await at(P, 'Goblin 2'); await P.mouse.click(q.x, q.y); await expect(P.getByRole('dialog', { name: 'Goblin 2' })).toBeVisible(); await expect(P.getByText('2 / 7')).toHaveCount(0);
   q = await at(P, 'Lía'); await P.mouse.click(q.x, q.y); await expect(P.getByRole('tab', { name: 'Tiradas' })).toBeVisible();
   await P.waitForTimeout(300); await shot(P, info, '51-jugador-ficha');
