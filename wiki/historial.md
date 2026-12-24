@@ -2,6 +2,7 @@
 
 | Fecha | Tarea | Cambio | PR / commit |
 |---|---|---|---|
+| 2026-12-24 | T13 | Creador de mapas: suelo, muros automáticos, puertas, objetos, mapas al azar y cuatro acabados | rama `feat/T13-creador-mapas` |
 | 2026-12-23 | T12 | Enseñar imágenes a la mesa, ver como jugador y copia de campaña | rama `feat/T12-dm` |
 | 2026-12-23 | T11 | Combate por turnos con iniciativa y regla para medir distancias | rama `feat/T11-turnos` |
 | 2026-12-23 | T10 | Niebla de guerra: el DM descubre el mapa con rectángulo o pincel | rama `feat/T10-niebla` |

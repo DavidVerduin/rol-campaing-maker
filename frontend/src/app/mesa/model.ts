@@ -4,8 +4,9 @@ export type Kind = 'pc' | 'npc' | 'enemy';
 export interface Token { id: string; sceneId: string; characterId: string | null; ownerId: string | null; linked: boolean; kind: Kind; name: string; imageId: string | null; x: number; y: number; size: number; hidden: boolean; bars: Bar[]; conditions: string[]; }
 export type FogOp = { t: 'rect'; x: number; y: number; w: number; h: number; show: boolean } | { t: 'brush'; p: number[]; r: number; show: boolean };
 export interface Combat { round: number; current: string | null; order: { id: string; init: number | null }[]; }
-export interface Scene { combat: Combat | null; fog: { on: boolean; ops: FogOp[] }; id: string; campaignId: string; name: string; notes: string; mapId: string | null; width: number; height: number; grid: Grid; tokens: Token[]; }
-export interface SceneItem { id: string; name: string; mapId: string | null; tokens: number; }
+import type { Design } from './design';
+export interface Scene { design: Design | null; combat: Combat | null; fog: { on: boolean; ops: FogOp[] }; id: string; campaignId: string; name: string; notes: string; mapId: string | null; width: number; height: number; grid: Grid; tokens: Token[]; }
+export interface SceneItem { id: string; name: string; mapId: string | null; tokens: number; design?: Design | null; }
 
 export const KINDS: Record<Kind, { label: string; color: string }> = {
   pc: { label: 'Jugador', color: '#6fb0d8' }, npc: { label: 'PNJ', color: '#6dbb85' }, enemy: { label: 'Enemigo', color: '#e0705c' },

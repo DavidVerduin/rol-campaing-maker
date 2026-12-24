@@ -3,6 +3,7 @@ import { pipeline } from 'node:stream/promises';
 import { once } from 'node:events';
 import { Router } from 'express';
 import { dmAccess } from './campaigns.js';
+import { parseDesign } from './design.js';
 import { parseOp } from './fog.js';
 import { sniff } from './lib/sniff.js';
 import { tarHeader, tarIndex, tarPad } from './lib/tar.js';
@@ -23,7 +24,7 @@ export function createBackupRouter({ db, assets, config }) {
     const ref = (id) => { if (id && !media.has(id)) { const a = db.get('SELECT * FROM assets WHERE id=?', id); if (a && fs.existsSync(assets.file(id))) media.set(id, a); } return id && media.has(id) ? id : null; };
     const characters = db.all('SELECT * FROM characters WHERE campaign_id=? ORDER BY created_at', c.id).map((x) => ({ id: x.id, kind: x.kind, name: x.name, portraitId: ref(x.portrait_id), sheet: JSON.parse(x.sheet) }));
     const scenes = db.all('SELECT * FROM scenes WHERE campaign_id=? ORDER BY sort, created_at', c.id).map((s) => ({
-      id: s.id, name: s.name, notes: s.notes, mapId: ref(s.map_id), width: s.width, height: s.height, grid: JSON.parse(s.grid), fog: JSON.parse(s.fog),
+      id: s.id, name: s.name, notes: s.notes, mapId: ref(s.map_id), width: s.width, height: s.height, grid: JSON.parse(s.grid), fog: JSON.parse(s.fog), design: s.design ? JSON.parse(s.design) : null,
       tokens: db.all('SELECT * FROM tokens WHERE scene_id=? ORDER BY created_at', s.id).map((t) => ({ characterId: t.character_id, kind: t.kind, name: t.name, imageId: ref(t.image_id), x: t.x, y: t.y, size: t.size, hidden: !!t.hidden, bars: JSON.parse(t.bars), conditions: JSON.parse(t.conditions) })),
     }));
     const tracks = db.all('SELECT * FROM tracks WHERE campaign_id=? ORDER BY created_at', c.id).map((t) => ({ sceneId: t.scene_id, assetId: ref(t.asset_id), uri: t.uri, title: t.title })).filter((t) => t.assetId || t.uri);
@@ -68,7 +69,7 @@ export function createBackupRouter({ db, assets, config }) {
         for (const x of list(d.characters, 500, 'Personajes')) { const id = newId(), kind = oneOf(x.kind, 'Tipo', KINDS); chars.set(x.id, { id, kind }); db.run('INSERT INTO characters VALUES (?,?,?,?,?,?,?,?)', id, cid, null, kind, text(x.name, 'Nombre', { min: 1, max: 60 }), media(x.portraitId, 'image'), JSON.stringify(parseSheet(x.sheet ?? {})), t0); }
         for (const s of list(d.scenes, 200, 'Escenarios')) {
           const id = newId(), w = num(s.width, 'Ancho', { min: 200, max: 12000, integer: true }), h = num(s.height, 'Alto', { min: 200, max: 12000, integer: true }), pcs = new Set(); scenes.set(s.id, id);
-          db.run('INSERT INTO scenes(id,campaign_id,name,notes,map_id,width,height,grid,fog,sort,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)', id, cid, text(s.name, 'Nombre', { min: 1, max: 80 }), text(s.notes, 'Notas', { max: 20000, def: '' }), media(s.mapId, 'image'), w, h, JSON.stringify(parseGrid(s.grid)), JSON.stringify({ on: s.fog?.on === true, ops: list(s.fog?.ops, 600, 'Niebla').map(parseOp) }), n++, t0);
+          db.run('INSERT INTO scenes(id,campaign_id,name,notes,map_id,width,height,grid,fog,design,sort,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', id, cid, text(s.name, 'Nombre', { min: 1, max: 80 }), text(s.notes, 'Notas', { max: 20000, def: '' }), media(s.mapId, 'image'), w, h, JSON.stringify(parseGrid(s.grid)), JSON.stringify({ on: s.fog?.on === true, ops: list(s.fog?.ops, 600, 'Niebla').map(parseOp) }), s.design ? JSON.stringify(parseDesign(s.design)) : null, n++, t0);
           for (const t of list(s.tokens, 200, 'Fichas')) {
             const c = chars.get(t.characterId); if (c?.kind === 'pc') { if (pcs.has(c.id)) continue; pcs.add(c.id); }
             db.run('INSERT INTO tokens(id,scene_id,character_id,kind,name,image_id,x,y,size,hidden,bars,conditions,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', newId(), id, c?.id ?? null, oneOf(t.kind, 'Tipo', KINDS), text(t.name, 'Nombre', { min: 1, max: 60 }), media(t.imageId, 'image'),

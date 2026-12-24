@@ -1,24 +1,30 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, output, Signal, signal, untracked, viewChild } from '@angular/core';
 import type { Point } from './store';
+import { drawDesign } from './design-draw';
 import type { FogTool } from './fog-tools';
 import { cells, FogOp, gridPattern, KINDS, Scene, snap, Token } from './model';
 
 type P = { x: number; y: number };
+/** Herramienta de dibujo activa. Recibe puntos del mapa en píxeles; `preview` es un trazo en casillas. */
+export interface Pen { preview: Signal<{ d: string; tint: string; ox: number; oy: number; cell: number } | null>; down(p: P): void; move(p: P): void; up(): void; cancel(): void; }
 
 /** Tablero: imagen, cuadrícula y fichas. Arrastrar mueve la ficha o el mapa; rueda o pellizco, zoom. */
 @Component({
   selector: 'mesa-board', changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `@if (scene(); as s) {<svg class="map" aria-hidden="true"><defs>
+  template: `@if (scene(); as s) {<svg class="map" aria-hidden="true"><g [attr.transform]="'translate(' + v().x + ' ' + v().y + ') scale(' + v().k + ')'">
+      <rect [attr.width]="s.width" [attr.height]="s.height" [attr.fill]="s.design ? '#1f1a16' : '#2a4a41'"/>
+      @if (s.mapId) { <image [attr.href]="'/api/media/' + s.mapId" [attr.width]="s.width" [attr.height]="s.height" preserveAspectRatio="none"/> }</g></svg>
+    @if (s.design; as d) { <canvas #art class="art" [style.transform]="'translate(' + (v().x + d.ox * v().k) + 'px,' + (v().y + d.oy * v().k) + 'px) scale(' + v().k * d.cell / artUnit() + ')'" aria-hidden="true"></canvas> }
+    <svg class="map" aria-hidden="true"><defs>
       @if (pat(); as p) { <pattern id="grid" patternUnits="userSpaceOnUse" [attr.x]="s.grid.ox" [attr.y]="s.grid.oy" [attr.width]="p.w" [attr.height]="p.h"><path [attr.d]="p.d" fill="none" [attr.stroke]="s.grid.color" [attr.stroke-width]="gridStroke()"/></pattern> }</defs>
     <g [attr.transform]="'translate(' + v().x + ' ' + v().y + ') scale(' + v().k + ')'">
-      <rect [attr.width]="s.width" [attr.height]="s.height" fill="#2a4a41"/>
-      @if (s.mapId) { <image [attr.href]="'/api/media/' + s.mapId" [attr.width]="s.width" [attr.height]="s.height" preserveAspectRatio="none"/> }
       @if (s.grid.type !== 'none') { <rect [attr.width]="s.width" [attr.height]="s.height" fill="url(#grid)" [attr.opacity]="s.grid.opacity"/> }
-    </g></svg><canvas #fog [class.dm]="seeFog()" aria-hidden="true"></canvas><svg class="top" (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up($event)" (pointercancel)="cancel($event)" (wheel)="wheel($event)" (contextmenu)="$event.preventDefault()" [class.drag]="!!drag()" [class.paint]="!!tool() || measure()" role="application" aria-label="Escenario">
+    </g></svg><canvas #fog class="fog" [class.dm]="seeFog()" aria-hidden="true"></canvas><svg class="top" (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up($event)" (pointercancel)="cancel($event)" (wheel)="wheel($event)" (contextmenu)="$event.preventDefault()" [class.drag]="!!drag()" [class.paint]="!!tool() || !!pen() || measure()" role="application" aria-label="Escenario">
     <defs>
       <clipPath id="round" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath>
     </defs>
     <g [attr.transform]="'translate(' + v().x + ' ' + v().y + ') scale(' + v().k + ')'">
+      @if (pen()?.preview(); as p) { <g [attr.transform]="'translate(' + p.ox + ' ' + p.oy + ') scale(' + p.cell + ')'"><path class="pv" [attr.d]="p.d" [attr.stroke]="p.tint"/></g> }
       @if (rule(); as r) { @let c = s.grid.size; <g class="rl"><line [attr.x1]="r.a.x" [attr.y1]="r.a.y" [attr.x2]="r.b.x" [attr.y2]="r.b.y" stroke="#0b1311" [attr.stroke-width]="c * .14" stroke-linecap="round"/><line [attr.x1]="r.a.x" [attr.y1]="r.a.y" [attr.x2]="r.b.x" [attr.y2]="r.b.y" stroke="#dfab48" [attr.stroke-width]="c * .07" stroke-linecap="round"/><circle [attr.cx]="r.a.x" [attr.cy]="r.a.y" [attr.r]="c * .13" fill="#dfab48"/><circle [attr.cx]="r.b.x" [attr.cy]="r.b.y" [attr.r]="c * .13" fill="#dfab48"/></g> }
       @if (ghost(); as g) { <circle [attr.cx]="g.x" [attr.cy]="g.y" [attr.r]="g.r" fill="#dfab4833" stroke="#dfab48" stroke-dasharray="6 5" stroke-width="2"/> }
       @for (t of shown(); track t.id) {
@@ -39,7 +45,7 @@ type P = { x: number; y: number };
       @for (p of points(); track p.id) { <g class="pt" [attr.transform]="'translate(' + p.x + ' ' + p.y + ')'"><circle [attr.r]="s.grid.size * .9" fill="none" [attr.stroke]="p.dm ? '#dfab48' : '#6fb0d8'" [attr.stroke-width]="s.grid.size * .1"/><circle [attr.r]="s.grid.size * .12" [attr.fill]="p.dm ? '#dfab48' : '#6fb0d8'"/><text class="nm" [attr.font-size]="s.grid.size * .28" [attr.stroke-width]="s.grid.size * .06" [attr.y]="-s.grid.size * .3">{{ p.name }}</text></g> }
     </g></svg>@if (rule(); as r) { <output class="dist" [style.left.px]="r.b.x * v().k + v().x" [style.top.px]="r.b.y * v().k + v().y">{{ r.text }}</output> }}`,
   styles: `:host{display:block;position:relative;overflow:hidden;background:#0c1614;min-width:0;min-height:0} svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab} svg.drag{cursor:grabbing}
-    svg.paint,svg.paint .tk{cursor:crosshair} .rl{pointer-events:none} .dist{position:absolute;transform:translate(-50%,-190%);padding:.15rem .7rem;border-radius:99px;background:var(--brass);color:var(--brass-ink);font:700 1.05rem var(--sans);white-space:nowrap;pointer-events:none} .map,canvas{pointer-events:none} canvas{position:absolute;inset:0;width:100%;height:100%} canvas.dm{opacity:.62} .tk{cursor:pointer} .tk.still{transition:transform .14s linear} .pt{pointer-events:none} .pt circle:first-child{animation:pt 1.1s ease-out infinite} @keyframes pt{from{transform:scale(.1)}to{transform:scale(1);opacity:0}} .tk.hid{opacity:.55} text{text-anchor:middle;font-family:var(--sans);font-weight:700;pointer-events:none} .ini{font-family:var(--serif)} .bt{fill:#fff} .nm{fill:#fff;stroke:#0b1311;paint-order:stroke;stroke-linejoin:round}`,
+    svg.paint,svg.paint .tk{cursor:crosshair} .rl{pointer-events:none} .dist{position:absolute;transform:translate(-50%,-190%);padding:.15rem .7rem;border-radius:99px;background:var(--brass);color:var(--brass-ink);font:700 1.05rem var(--sans);white-space:nowrap;pointer-events:none} .map,canvas{pointer-events:none} .fog{position:absolute;inset:0;width:100%;height:100%} .art{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0} .pv{fill:#dfab4833;stroke-width:3px;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none} canvas.dm{opacity:.62} .tk{cursor:pointer} .tk.still{transition:transform .14s linear} .pt{pointer-events:none} .pt circle:first-child{animation:pt 1.1s ease-out infinite} @keyframes pt{from{transform:scale(.1)}to{transform:scale(1);opacity:0}} .tk.hid{opacity:.55} text{text-anchor:middle;font-family:var(--sans);font-weight:700;pointer-events:none} .ini{font-family:var(--serif)} .bt{fill:#fff} .nm{fill:#fff;stroke:#0b1311;paint-order:stroke;stroke-linejoin:round}`,
 })
 export class Board {
   readonly scene = input.required<Scene | null>(); readonly selected = input<string | null>(null); readonly canMove = input<(t: Token) => boolean>(() => false);
@@ -50,7 +56,7 @@ export class Board {
   private mark(p: P) { const g = this.scene()!.grid; return snap({ ...g, snap: true }, p.x, p.y); }
   readonly tool = input<FogTool | null>(null); readonly seeFog = input(false); readonly drew = output<FogOp>(); readonly draft = signal<FogOp | null>(null); private from: P | null = null;
   readonly ops = computed(() => { const l = this.scene()?.fog.ops ?? [], d = this.draft(); return d ? [...l, d] : l; });
-  readonly picked = output<Token | null>(); readonly moved = output<{ id: string; x: number; y: number }>(); readonly dragging = output<{ id: string; x: number; y: number }>();
+  readonly pen = input<Pen | null>(null); private inking = false; readonly artUnit = signal(1); readonly tapped = output<P>(); readonly picked = output<Token | null>(); readonly moved = output<{ id: string; x: number; y: number }>(); readonly dragging = output<{ id: string; x: number; y: number }>();
   readonly kinds = KINDS; readonly Math = Math;
   readonly v = signal({ x: 0, y: 0, k: 1 }); readonly drag = signal<{ id: string; x: number; y: number } | null>(null);
   readonly pat = computed(() => { const s = this.scene(); return s && s.grid.type !== 'none' ? gridPattern(s.grid) : null; });
@@ -72,6 +78,7 @@ export class Board {
     });
     ro.observe(this.el); inject(DestroyRef).onDestroy(() => ro.disconnect());
     effect(() => this.drawFog());
+    effect(() => { const c = this.art()?.nativeElement, d = this.scene()?.design; const over = !!this.scene()?.mapId, dm = this.seeFog(); if (!c || !d) return; cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(() => { drawDesign(c, d, { over, dm }); this.artUnit.set(c.width / d.cols); }); });
     effect(() => { if (this.key()) untracked(() => this.fit()); });
   }
   initials(n: string) { return n.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase(); }
@@ -94,7 +101,8 @@ export class Board {
   down(e: PointerEvent) {
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     const p = this.at(e); this.pts.set(e.pointerId, p);
-    if (this.pts.size === 2) { clearTimeout(this.hold); this.drag.set(null); this.draft.set(null); this.from = null; this.hit = null; this.start = null; this.pinch = this.spread(); return; }
+    if (this.pts.size === 2) { clearTimeout(this.hold); if (this.inking) { this.inking = false; this.pen()?.cancel(); } this.drag.set(null); this.draft.set(null); this.from = null; this.hit = null; this.start = null; this.pinch = this.spread(); return; }
+    if (this.pen() && e.button === 0) { this.inking = true; this.pen()!.down(this.toMap(p)); return; }
     if (this.measure() && e.button === 0) { const a = this.mark(this.toMap(p)); this.from = a; this.ends.set({ a, b: a }); return; }
     if (this.tool() && e.button === 0) { this.from = this.toMap(p); this.paint(this.from); return; }
     const id = (e.target as Element).closest('[data-token]')?.getAttribute('data-token');
@@ -110,6 +118,7 @@ export class Board {
       const m = this.mid(), s = this.spread();
       this.v.update((v) => ({ ...v, x: v.x + m.x - prev.x, y: v.y + m.y - prev.y })); this.zoom(s / (this.pinch || s), m); this.pinch = s; return;
     }
+    if (this.inking) { this.pen()?.move(this.toMap(p)); return; }
     if (this.from) { if (this.measure()) this.ends.set({ a: this.from, b: this.mark(this.toMap(p)) }); else this.paint(this.toMap(p)); return; }
     if (!this.start) return;
     if (!this.far && Math.hypot(p.x - this.start.x, p.y - this.start.y) < 6) return;
@@ -121,13 +130,15 @@ export class Board {
     this.last = p;
   }
   up(e: PointerEvent) {
+    if (this.inking) { this.inking = false; this.pen()?.up(); this.cancel(e); return; }
     const o = this.draft(); if (o) this.drew.emit(o);
     const d = this.drag(), s = this.scene();
     if (d && s) { const t = s.tokens.find((x) => x.id === d.id); if (t) this.moved.emit({ id: d.id, ...snap(s.grid, d.x, d.y, t.size) }); }
-    else if (this.start && !this.far && e.button === 0) this.picked.emit(this.hit);
+    else if (this.start && !this.far && e.button === 0) { if (!this.hit) this.tapped.emit(this.toMap(this.at(e))); this.picked.emit(this.hit); }
     this.cancel(e);
   }
-  cancel(e: PointerEvent) { clearTimeout(this.hold); this.draft.set(null); this.from = null; this.pts.delete(e.pointerId); this.drag.set(null); this.start = null; this.hit = null; }
+  cancel(e: PointerEvent) { if (this.inking) { this.inking = false; this.pen()?.cancel(); } clearTimeout(this.hold); this.draft.set(null); this.from = null; this.pts.delete(e.pointerId); this.drag.set(null); this.start = null; this.hit = null; }
+  private readonly art = viewChild<ElementRef<HTMLCanvasElement>>('art'); private raf = 0;
   private readonly cv = viewChild<ElementRef<HTMLCanvasElement>>('fog');
   /** La niebla va en un canvas entre el mapa y las fichas: las máscaras SVG dejan restos al repintar en Chrome. */
   private drawFog() {

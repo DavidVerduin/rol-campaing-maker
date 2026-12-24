@@ -13,6 +13,11 @@
 - Mover fichas, señalar y tirar dados van directos por WebSocket.
 - Si se corta la conexión, el navegador se reconecta y recibe el estado completo.
 
+## Mapas dibujados
+- Un mapa son datos (unos KB), no una imagen: terreno por casillas, muros en los bordes y objetos. Formato y validación en `backend/src/design.js`.
+- El navegador lo pinta en un canvas (`design-draw.ts`). Cada acabado es una función que tiñe todos los colores.
+- El jugador recibe las puertas secretas como muro, y no recibe los objetos del DM ni las casillas bajo la niebla.
+
 ## Seguridad
 - Contraseñas con scrypt. La sesión es una cookie `HttpOnly` y `SameSite=Strict`; en la base solo se guarda su hash.
 - Límite de intentos de acceso y comprobación de origen en cada escritura y en el WebSocket.
