@@ -24,11 +24,12 @@ export class Dice {
   constructor() {
     this.m.listen('state', (s) => this.log.set(s.rolls ?? []));
     this.m.listen('roll', async ({ roll }) => { await this.show(roll); this.log.update((l) => (l.some((x) => x.id === roll.id) ? l : [roll, ...l].sort((a, b) => b.id - a.id).slice(0, 30))); });
+    this.m.listen('notice', (n) => this.toast.show(n.text));
     this.m.listen('error', (e) => this.toast.show(e.error, true));
     addEventListener('pointerdown', unlock); inject(DestroyRef).onDestroy(() => removeEventListener('pointerdown', unlock));
   }
-  roll(r: { label?: string; expr: string; mode?: '' | 'adv' | 'dis' }, as?: string | null) {
-    unlock(); if (!this.m.send({ t: 'roll', label: r.label ?? '', expr: r.expr, mode: r.mode ?? '', as, secret: this.secret(), init: r.label === 'Iniciativa' })) this.toast.show('Sin conexión: no se ha tirado', true);
+  roll(r: { label?: string; expr: string; mode?: '' | 'adv' | 'dis'; crit?: boolean; attack?: string }, as?: string | null) {
+    unlock(); if (!this.m.send({ t: 'roll', label: r.label ?? '', expr: r.expr, mode: r.mode ?? '', crit: r.crit, attack: r.attack, as, secret: this.secret(), init: r.label === 'Iniciativa' })) this.toast.show('Sin conexión: no se ha tirado', true);
   }
   clearCup() { this.pool.set({}); this.mod.set(0); this.mode.set(''); }
   /** Tras tirar se vacía: lo normal es que la siguiente tirada sea otra. */

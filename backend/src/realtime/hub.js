@@ -40,6 +40,7 @@ export function createHub({ db, auth, events, log = console }) {
   events.on('scene:active', (cid) => { events.emit('scenes', cid); later(`a:${cid}`, () => each(cid, (c) => { if (!c.isDM) pushScene(c); })); });
   events.on('character', (cid) => later(`c:${cid}`, () => each(cid, (c) => { send(c, { t: 'characters', characters: charactersFor(db, cid, c.user, c.isDM) }); pushScene(c); })));
   events.on('handout', (cid) => { const h = handout(cid); each(cid, (c) => send(c, { t: 'handout', handout: h })); });
+  events.on('notice', (cid, text) => each(cid, (c) => send(c, { t: 'notice', text })));
   events.on('member:joined', presence);
   events.on('member:removed', (cid, uid) => { each(cid, (c) => { if (c.user.id === uid) c.ws.close(4003, 'fuera'); }); presence(cid); });
   events.on('campaign:deleted', (cid) => each(cid, (c) => c.ws.close(4003, 'borrada')));

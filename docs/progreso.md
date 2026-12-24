@@ -22,6 +22,7 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar c
 | T14 | Visión y luces | `feat/T14-vision` | En revisión |
 | T15 | Sacudir para tirar y HTTPS propio | `feat/T15-sacudir` | En revisión |
 | T16 | Manual del SRD | `feat/T16-manual` | En revisión |
+| T17 | Razas y asistente de personaje | `feat/T17-razas` | En revisión |
 
 ## Cómo continuar
 1. Lee `CLAUDE.md`, este fichero y `docs/decisiones.md`.

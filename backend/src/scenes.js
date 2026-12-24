@@ -4,6 +4,7 @@ import { dmAccess } from './campaigns.js';
 import { need, newId, now, num, oneOf, text } from './lib/util.js';
 import { parseDesign } from './design.js';
 import { changeFog } from './fog.js';
+import { storeSheet } from './characters.js';
 import { applyBars, sheetBars } from './sheet.js';
 import { DEFAULT_LIGHT, parseLight } from './vision.js';
 
@@ -162,7 +163,7 @@ export function createScenesRouter({ db, events }) {
     const { t, s } = tokenOf(req), b = { ...req.body };
     if (isLinked(t)) {
       if (b.bars !== undefined) {
-        db.run('UPDATE characters SET sheet=? WHERE id=?', JSON.stringify(applyBars(JSON.parse(t.c_sheet), parseBars(b.bars))), t.character_id);
+        storeSheet({ db, events }, t.character_id, applyBars(JSON.parse(t.c_sheet), parseBars(b.bars)));
         events.emit('character', s.campaign_id, t.character_id);
       }
       for (const k of ['bars', 'name', 'imageId', 'kind']) delete b[k]; // se editan en la hoja

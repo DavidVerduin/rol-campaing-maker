@@ -45,7 +45,7 @@ const T = `
 1|Favor divino|Evocación|Acción adicional|Tú|1 minuto|c|VS|p||1d4 radiante|||Tus ataques con arma causan 1d4 de daño radiante adicional.
 1|Enmarañar|Conjuración|Acción|27 m|1 minuto|c|VS|d|str none|||cubo de 6 m|Plantas que apresan a quien falle y hacen difícil el terreno. Se sueltan con la acción y Fuerza.
 1|Retirada expeditiva|Transmutación|Acción adicional|Tú|10 minutos|c|VS|swz|||||Puedes Correr como acción adicional, ahora y en cada turno.
-1|Fuego feérico|Evocación|Acción|18 m|1 minuto|c|V|d|dex none|||cubo de 6 m|Los que fallen brillan: se les ataca con ventaja y no pueden volverse invisibles.
+1|Fuego feérico|Evocación|Acción|18 m|1 minuto|c|V|bd|dex none|||cubo de 6 m|Los que fallen brillan: se les ataca con ventaja y no pueden volverse invisibles.
 1|Falsa vida|Nigromancia|Acción|Tú|1 hora||VSM|sz||1d4+4 vida temporal|+5||Ganas puntos de vida temporales.
 1|Caída de pluma|Transmutación|Reacción|18 m|1 minuto||VM|bsz|||||Hasta cinco criaturas que caen bajan despacio y no se hacen daño.
 1|Encontrar familiar|Conjuración|1 hora|3 m|Instantáneo|r|VSM|z|||||Un espíritu con forma de animal te sirve: explora, ayuda y puedes ver por sus ojos. No ataca.

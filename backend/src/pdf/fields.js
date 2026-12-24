@@ -35,6 +35,10 @@ export function mapFields(raw) {
   }
   const lvl = int(1, 30, 'level', 'nivel'); if (lvl) out.level = lvl;
   for (const [k, ...n] of [['race', 'race', 'raza', 'species', 'especie'], ['background', 'background', 'trasfondo'], ['alignment', 'alignment', 'alineamiento']]) { const v = str(...n); if (v) out[k] = clip(v, 80); }
+  const r = norm(out.race ?? ''); // lo que la raza hace sola en la mesa
+  if (/mediano|halfling/.test(r)) out.traits = ['lucky'];
+  if (/semiorco|halforc/.test(r)) out.traits = ['savage'];
+  if (/enano|dwarf|elf|gnom|semiorco|halforc|tief|tifl/.test(r)) out.darkvision = 18;
   const xp = int(0, 9_999_999, 'xp', 'experiencepoints', 'puntosdeexperiencia'); if (xp !== null) out.xp = xp;
 
   out.abilities = { ...base.abilities };

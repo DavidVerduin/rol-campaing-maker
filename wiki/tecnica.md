@@ -41,6 +41,11 @@
 - Los datos están en `frontend/src/app/manual/` y se descargan solo al abrirlo. Proceden del SRD 5.1 (CC-BY-4.0); la cita aparece al pie del manual.
 - Al añadir un conjuro, su primera línea lleva «Tirada: 8d6 fuego». La hoja lee de ahí qué tirar, también en conjuros escritos a mano.
 
+## Razas
+- La hoja guarda `traits`. El servidor los lee de ahí al tirar (`dice.js`) y al perder vida (`endure` en `sheet.js`); el navegador no puede pedirlos.
+- El asistente genera la hoja con `manual/build.ts`. Una prueba crea las 108 combinaciones de raza y clase y comprueba que el servidor las acepta.
+- «Gasta 1 de X» en las notas de un ataque descuenta ese recurso al tirarlo.
+
 ## Desarrollo
 - `scripts/check.sh` pasa lint, tests, compilación y navegador en móvil, tablet y PC. El host no necesita Node.
 - Las decisiones y sus motivos están en `docs/decisiones.md`; el estado, en `docs/progreso.md`.
