@@ -1,5 +1,6 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { Mesa } from '../mesa/store';
+import { playEffect } from './effects';
 import { SpotifyPlayer } from './spotify';
 
 export interface Track { id: string; sceneId?: string | null; assetId: string | null; uri: string | null; title: string; }
@@ -20,6 +21,7 @@ export class Music {
   constructor() {
     this.m.listen('state', (s) => { this.tracks.set(s.tracks ?? []); this.apply(s.music); });
     this.m.listen('music', (s) => this.apply(s.music)); this.m.listen('tracks', (s) => this.tracks.set(s.tracks));
+    this.m.listen('effect', (s) => { if (!this.muted()) playEffect(s.id, this.volume()); });
     const retry = () => { if (this.blocked() && !this.spotify()) this.sync(); }; addEventListener('pointerdown', retry); addEventListener('keydown', retry);
     inject(DestroyRef).onDestroy(() => { this.dead = true; removeEventListener('pointerdown', retry); removeEventListener('keydown', retry); clearTimeout(this.waiting); this.stopAudio(0); this.sp?.destroy(); });
   }
@@ -62,6 +64,7 @@ export class Music {
   mute(v = !this.muted()) { this.muted.set(v); store('musica:muda', v ? '1' : '0'); this.level(); if (this.spotify()) this.sync(); }
 
   // Solo el DM
+  effect(id: string) { this.m.send({ t: 'effect', id }); }
   play(t: Track) { return this.put({ trackId: t.id, playing: true }); }
   toggle() { return this.put({ playing: !this.now()?.playing }); }
   stop() { return this.put({ trackId: null }); }

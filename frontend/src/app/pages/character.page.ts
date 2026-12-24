@@ -7,6 +7,7 @@ import { SheetEdit } from '../sheet/sheet-edit';
 import { SheetView } from '../sheet/sheet-view';
 import { Icon } from '../ui/icon';
 import { ImageField } from '../ui/library';
+import { Look } from '../core/look';
 import { Topbar } from '../ui/topbar';
 
 @Component({
@@ -21,11 +22,11 @@ import { Topbar } from '../ui/topbar';
   styles: `.narrow{max-width:760px} .hd{display:flex;align-items:center;gap:1rem} .hd img{border-radius:50%;object-fit:cover;width:96px;height:96px;border:2px solid var(--brass)}`,
 })
 export class CharacterPage implements OnInit {
-  readonly id = input.required<string>(); readonly editar = input<string>(); private readonly toast = inject(Toast); private readonly router = inject(Router);
+  readonly id = input.required<string>(); readonly editar = input<string>(); private readonly look = inject(Look); private readonly toast = inject(Toast); private readonly router = inject(Router);
   readonly c = signal<Character | null>(null); readonly camp = signal<any>(null); readonly edit = signal(false); readonly subtitle = subtitle; private queue: Promise<unknown> = Promise.resolve();
   async ngOnInit() {
     const c = await this.toast.try(() => get<Character>(`/characters/${this.id()}`)); if (!c) { this.router.navigate(['/']); return; }
-    this.c.set(c); this.edit.set(!!this.editar() && c.canEdit); this.camp.set(await get(`/campaigns/${c.campaignId}`));
+    this.c.set(c); this.edit.set(!!this.editar() && c.canEdit); this.camp.set(await get(`/campaigns/${c.campaignId}`)); this.look.set(this.camp().theme);
   }
   /** Los guardados van en cola para que una respuesta lenta no pise un cambio posterior. */
   set(b: object) { this.queue = this.queue.then(() => this.toast.try(async () => this.c.set(await patch(`/characters/${this.id()}`, b)))); }

@@ -2,7 +2,7 @@
 
 Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar cada feature.
 
-**Siguiente paso:** T01–T12 en `main` y desplegadas. Tercera iteración en marcha (T13–T18, ver `docs/analisis.md`): cada rama sale de la anterior y sus PR se fusionan en orden.
+**Siguiente paso:** T01–T12 en `main` y desplegadas. Tercera iteración terminada (T13–T18), pendiente de fusionar: cada rama sale de la anterior y sus PR se fusionan en orden. Después, elegir de la cuarta vuelta en `docs/analisis.md`.
 
 | Tarea | Qué | Rama | Estado |
 |---|---|---|---|
@@ -23,6 +23,7 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar c
 | T15 | Sacudir para tirar y HTTPS propio | `feat/T15-sacudir` | En revisión |
 | T16 | Manual del SRD | `feat/T16-manual` | En revisión |
 | T17 | Razas y asistente de personaje | `feat/T17-razas` | En revisión |
+| T18 | Paletas, plantillas de área y efectos de sonido | `feat/T18-ambiente` | En revisión |
 
 ## Cómo continuar
 1. Lee `CLAUDE.md`, este fichero y `docs/decisiones.md`.

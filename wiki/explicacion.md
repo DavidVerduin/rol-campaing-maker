@@ -13,6 +13,8 @@ Web para jugar a rol en vivo, hablando. El Dungeon Master prepara la campaña y 
 - **Fichas** de jugadores, PNJ y enemigos con imagen, contadores (vida, maná…) y estados. Se pueden ocultar.
 - **Bestiario** de 20 criaturas listas para usar. Cada enemigo lleva su propia vida.
 - **Música** subida o de Spotify. Cada escenario puede traer la suya y empieza al mostrarlo.
+- **Efectos de sonido**: trueno, explosión, rugido, puerta vieja… En «Música», suenan para todos sin cortar lo que haya.
+- **Paleta** de la campaña, en Ajustes: siete ambientes, uno de ellos claro. Cambia al momento para todos.
 - **Niebla de guerra**: el mapa empieza a oscuras y se descubre con rectángulo o pincel.
 - **Visión**: cada jugador ve solo lo que vería su personaje. Abre una puerta y verá la sala. En un escenario a oscuras hacen falta antorchas u ojos que vean en la oscuridad.
 - **Combate por turnos**: tira la iniciativa de los enemigos y pasa turno; cada jugador ve «¡Te toca!».
@@ -28,7 +30,7 @@ Web para jugar a rol en vivo, hablando. El Dungeon Master prepara la campaña y 
 - **Sacudir el móvil** tira los dados: la tirada que tengas abierta en la ficha o los de la bandeja. Necesita entrar con conexión segura; en «Dados» hay un botón que lleva a ella.
 - **Manual**: reglas, 319 conjuros, razas, clases y equipo, con buscador. Un conjuro o un arma se añade a tu ficha con un toque, y desde ella se tira. También se abre desde la página de inicio.
 - **Antorcha**: en un escenario a oscuras, el botón de la llama enciende la suya.
-- **Medir** distancias en metros y casillas.
+- **Medir** distancias en metros y casillas, y **marcar áreas**: cono, esfera, cubo o línea. Toda la mesa las ve y la barra dice a quién alcanzan.
 - Mover su ficha y señalar un punto del mapa manteniendo pulsado.
 
 ## Límites

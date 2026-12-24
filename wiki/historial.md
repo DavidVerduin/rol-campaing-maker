@@ -2,6 +2,7 @@
 
 | Fecha | Tarea | Cambio | PR / commit |
 |---|---|---|---|
+| 2026-12-24 | T18 | Siete paletas de color por campaña, plantillas de área que ve toda la mesa y doce efectos de sonido | rama `feat/T18-ambiente` |
 | 2026-12-24 | T17 | Asistente de personaje en cinco pasos y rasgos de raza que actúan en la mesa | rama `feat/T17-razas` |
 | 2026-12-24 | T16 | Manual con buscador: reglas, 319 conjuros, razas, clases y equipo; se añaden a la hoja con un toque | rama `feat/T16-manual` |
 | 2026-12-24 | T15 | Sacudir el móvil tira los dados; el servidor ofrece HTTPS propio | rama `feat/T15-sacudir` |

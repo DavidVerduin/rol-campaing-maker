@@ -33,7 +33,7 @@ export const sceneList = (db, cid) => db.all('SELECT s.id, s.name, s.map_id AS m
 
 export function stateFor(db, campaign, user, isDM, sceneId) {
   return {
-    campaign: { id: campaign.id, name: campaign.name, isDM, dm: db.get('SELECT id, display_name AS displayName FROM users WHERE id=?', campaign.owner_id), members: membersOf(db, campaign.id) },
+    campaign: { id: campaign.id, name: campaign.name, theme: campaign.theme, isDM, dm: db.get('SELECT id, display_name AS displayName FROM users WHERE id=?', campaign.owner_id), members: membersOf(db, campaign.id) },
     activeId: campaign.active_scene_id, scenes: isDM ? sceneList(db, campaign.id) : [],
     characters: charactersFor(db, campaign.id, user, isDM), scene: sceneFor(db, sceneId, user, isDM),
   };

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { get, post } from '../core/api';
+import { Look } from '../core/look';
 import { Toast } from '../core/toast';
 import { Dialog } from '../ui/dialog';
 import { Icon } from '../ui/icon';
@@ -28,6 +29,7 @@ import { Topbar } from '../ui/topbar';
     .card:hover{border-color:var(--brass);transform:translateY(-2px)} .cover{aspect-ratio:16/8;background:linear-gradient(140deg,#2c5247,#1a2f2a) center/cover;display:grid;place-items:center} .cover span{font:700 3.5rem var(--serif);color:#dfab4866} .b{padding:.8rem 1rem 1rem;display:grid;gap:.2rem}`,
 })
 export class HomePage {
+  private readonly plain = inject(Look).set(); // fuera de una campaña, los colores de fábrica
   private readonly toast = inject(Toast); private readonly router = inject(Router);
   readonly list = signal<any[] | null>(null); readonly creating = signal(false); name = ''; description = '';
   readonly groups = computed(() => [{ title: 'Diriges', items: (this.list() ?? []).filter((c) => c.isDM) }, { title: 'Juegas', items: (this.list() ?? []).filter((c) => !c.isDM) }]);

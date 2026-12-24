@@ -24,6 +24,7 @@ export function createHub({ db, auth, events, log = console }) {
     // El mapa dibujado puede pesar decenas de KB: al mover una ficha no se vuelve a enviar.
     const key = scene && `${scene.id}${JSON.stringify(scene.design)}`, same = scene?.design && key === c.design; c.design = key;
     send(c, { t: 'scene', scene: same ? { ...scene, design: undefined } : scene });
+    if (c.shown !== scene?.id) { c.shown = scene?.id; hub.onScene?.(c); }
   };
   const handout = (cid) => JSON.parse(campaignRow(cid)?.handout ?? 'null');
 
@@ -40,6 +41,7 @@ export function createHub({ db, auth, events, log = console }) {
   events.on('scene:active', (cid) => { events.emit('scenes', cid); later(`a:${cid}`, () => each(cid, (c) => { if (!c.isDM) pushScene(c); })); });
   events.on('character', (cid) => later(`c:${cid}`, () => each(cid, (c) => { send(c, { t: 'characters', characters: charactersFor(db, cid, c.user, c.isDM) }); pushScene(c); })));
   events.on('handout', (cid) => { const h = handout(cid); each(cid, (c) => send(c, { t: 'handout', handout: h })); });
+  events.on('theme', (cid) => { const theme = campaignRow(cid)?.theme; each(cid, (c) => send(c, { t: 'theme', theme })); });
   events.on('notice', (cid, text) => each(cid, (c) => send(c, { t: 'notice', text })));
   events.on('member:joined', presence);
   events.on('member:removed', (cid, uid) => { each(cid, (c) => { if (c.user.id === uid) c.ws.close(4003, 'fuera'); }); presence(cid); });
@@ -83,7 +85,7 @@ export function createHub({ db, auth, events, log = console }) {
     const c = { ws, user, req, cid, isDM, sceneId: isDM ? campaignRow(cid).active_scene_id ?? sceneList(db, cid)[0]?.id ?? null : null, count: 0, at: 0 };
     if (!rooms.has(cid)) rooms.set(cid, new Set());
     room(cid).add(c);
-    ws.on('close', () => { room(cid).delete(c); if (!room(cid).size) rooms.delete(cid); else presence(cid); });
+    ws.on('close', () => { room(cid).delete(c); if (!room(cid).size) { rooms.delete(cid); hub.onEmpty?.(cid); } else presence(cid); });
     ws.on('error', () => ws.terminate());
     ws.on('message', (data) => {
       const sec = Math.floor(Date.now() / 1000);
@@ -92,6 +94,7 @@ export function createHub({ db, auth, events, log = console }) {
       let m; try { m = JSON.parse(data); } catch { return; }
       if (m && Object.hasOwn(handlers, m.t)) { try { handlers[m.t](c, m); } catch (e) { log.error('[ws]', e); } }
     });
+    c.shown = viewing(c) ?? undefined;
     send(c, { t: 'state', ...stateFor(db, campaignRow(cid), user, isDM, viewing(c)), ...Object.assign({}, ...hub.extras.map((f) => f(cid, c))) });
     presence(cid);
   }

@@ -35,4 +35,7 @@ Dudas resueltas con la opción más lógica. Si alguna no te encaja, cámbiala a
 | Manual | SRD 5.1 con textos propios en español, no el *Manual del Jugador* | El libro oficial tiene derechos de autor y el repo es público. Números de conjuros, armas y armaduras contrastados con un conjunto de datos abierto del SRD |
 | Rasgos de raza | El servidor aplica Suerte, Ataques salvajes y Aguante incansable leyendo la hoja guardada. Los demás se explican en «Rasgos» | Solo se automatiza lo que cambia un dado o la vida. Ventajas contra veneno o miedo dependen de la situación: las decide la mesa |
 | Asistente | Reparto fijo 15, 14, 13, 12, 10, 8 y dos habilidades libres por el pasado | Rápido y justo para todos. El SRD solo trae un trasfondo de ejemplo |
+| Paletas | Siete cerradas, elegidas por el DM. Las fichas y las marcas del mapa no cambian de color | Todas cumplen AA y nadie puede dejar la mesa ilegible. Sobre el mapa importa distinguir, no combinar |
+| Áreas | Un solo botón, «Medir», para la regla y las cuatro formas. El tamaño sale de arrastrar, en casillas enteras | El jugador no gana botones. Todas las áreas de 5e son múltiplos de 1,5 m |
+| Efectos de sonido | Sintetizados con código, no grabados | Sin licencias, descargas ni cuota. Suenan menos realistas que una grabación |
 | Nombre del repo | Se respeta `rol-campaing-maker` | Renombrarlo es decisión del propietario |
