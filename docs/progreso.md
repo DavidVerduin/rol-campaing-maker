@@ -19,6 +19,7 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar c
 | T11 | Iniciativa, turnos y medir | `feat/T11-turnos` | Fusionado |
 | T12 | Enseñar imágenes, ver como jugador, copia de campaña | `feat/T12-dm` | Fusionado |
 | T13 | Creador de mapas | `feat/T13-creador-mapas` | En revisión |
+| T14 | Visión y luces | `feat/T14-vision` | En revisión |
 
 ## Cómo continuar
 1. Lee `CLAUDE.md`, este fichero y `docs/decisiones.md`.

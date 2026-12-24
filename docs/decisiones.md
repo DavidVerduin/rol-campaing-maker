@@ -9,7 +9,7 @@ Dudas resueltas con la opción más lógica. Si alguna no te encaja, cámbiala a
 | Interfaz densa: barra de herramientas, capas y 7 pestañas para todos | Dos pantallas distintas. El jugador ve escenario, dados y ficha; las herramientas solo las tiene el DM |
 | El chat es el centro (tiradas, comandos, macros) | Se juega hablando: no hay chat. Las tiradas se ven sobre la mesa y quedan en un registro breve |
 | Mal soporte móvil | Pantalla de jugador diseñada primero para móvil |
-| Iluminación dinámica de pago | Niebla de guerra manual incluida; la iluminación por líneas de visión queda como propuesta |
+| Iluminación dinámica de pago | Niebla a mano o visión automática por personaje, con luces y puertas. Incluidas |
 | Cuota de almacenamiento por plan | Cuota por usuario configurable por el administrador |
 
 ## Decisiones
@@ -28,4 +28,6 @@ Dudas resueltas con la opción más lógica. Si alguna no te encaja, cámbiala a
 | Datos ocultos | El servidor no envía al jugador tokens ocultos o bajo la niebla, notas del DM ni fichas de enemigos | Mirar el tráfico del navegador no los revela |
 | Mapa propio | Se dibuja con código: terrenos, muros y objetos son originales | Sin imágenes con derechos ni descargas. Pesa KB y no gasta cuota |
 | Niebla y mapa | La niebla tapa la imagen del mapa en el navegador; las fichas que hay debajo y los mapas dibujados sí se recortan en el servidor | Un jugador con conocimientos técnicos podría abrir la imagen completa del mapa. Recortarla en el servidor exigiría una librería de imagen; entre amigos no compensa |
+| Visión | Las fichas que un personaje no ve no salen del servidor. El trazado del mapa dibujado sí llega al navegador, que pinta la oscuridad | Sin los muros, el navegador no podría calcular la línea de visión con fluidez al mover la ficha. Lo que de verdad es secreto (enemigos, puertas secretas, objetos del DM) sigue en el servidor |
+| Lo explorado | Se guarda en el navegador de cada jugador, no en el servidor | Es una ayuda visual; si cambia de dispositivo empieza de cero |
 | Nombre del repo | Se respeta `rol-campaing-maker` | Renombrarlo es decisión del propietario |

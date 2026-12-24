@@ -19,7 +19,8 @@ import { Mesa } from './store';
     <details [open]="!t.bars.length"><summary>Editar ficha</summary><div class="ed">
       @if (t.linked) { <p class="small muted">El nombre, la imagen y los contadores salen de la hoja del personaje.</p> } @else { <label class="field"><span>Nombre</span><input [value]="t.name" maxlength="60" (change)="set({ name: $any($event.target).value })"></label> }
       <div class="grid2">@if (!t.linked) { <label class="field"><span>Tipo</span><select [value]="t.kind" (change)="set({ kind: $any($event.target).value })"><option value="pc">Jugador</option><option value="npc">PNJ</option><option value="enemy">Enemigo</option></select></label> }
-        <label class="field"><span>Tamaño (casillas)</span><select [value]="t.size" (change)="set({ size: +$any($event.target).value })"><option [value]="0.5">Diminuto (½)</option><option [value]="1">Mediano (1)</option><option [value]="2">Grande (2)</option><option [value]="3">Enorme (3)</option><option [value]="4">Gigantesco (4)</option></select></label></div>
+        <label class="field"><span>Tamaño (casillas)</span><select [value]="t.size" (change)="set({ size: +$any($event.target).value })"><option [value]="0.5">Diminuto (½)</option><option [value]="1">Mediano (1)</option><option [value]="2">Grande (2)</option><option [value]="3">Enorme (3)</option><option [value]="4">Gigantesco (4)</option></select></label>
+        <label class="field"><span>Luz que lleva</span><select (change)="set({ light: +$any($event.target).value })">@for (l of lights; track l.v) { <option [value]="l.v" [selected]="l.v === t.light">{{ l.n }}</option> }</select></label></div>
       @if (!t.linked) { <ui-image-field label="Imagen" [round]="true" [max]="512" [value]="t.imageId" (changed)="set({ imageId: $event })"/>
       <h3>Contadores</h3>
       @for (b of t.bars; track $index) { <div class="be"><input class="nm" [value]="b.label" maxlength="20" (change)="bar($index, { label: $any($event.target).value })" aria-label="Nombre del contador"><input type="number" [value]="b.max" (change)="bar($index, { max: +$any($event.target).value })" [attr.aria-label]="'Máximo de ' + b.label"><input type="color" [value]="b.color" (change)="bar($index, { color: $any($event.target).value })" [attr.aria-label]="'Color de ' + b.label">
@@ -33,6 +34,7 @@ import { Mesa } from './store';
 })
 export class TokenEditor {
   readonly token = input.required<Token>(); readonly sheet = output<string>(); readonly m = inject(Mesa); readonly conditions = CONDITIONS;
+  readonly lights = [{ v: 0, n: 'Ninguna' }, { v: 2, n: 'Vela (3 m)' }, { v: 8, n: 'Antorcha (12 m)' }, { v: 12, n: 'Farol (18 m)' }];
   turn() { return this.m.scene()?.combat?.order.find((o) => o.id === this.token().id); }
   set(b: Partial<Token>) { return this.m.patchToken(this.token().id, b); }
   apply(i: number, raw: string) {

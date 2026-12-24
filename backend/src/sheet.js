@@ -6,7 +6,7 @@ export const SKILLS = ['acrobatics', 'animal', 'arcana', 'athletics', 'deception
 export const emptySheet = () => ({
   className: '', level: 1, race: '', background: '', alignment: '', xp: 0, cr: '',
   abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, saves: [], skills: {}, profBonus: null,
-  ac: 10, speed: '9 m', initBonus: 0, hp: { value: 10, max: 10, temp: 0 }, hitDice: { value: 1, max: 1, die: 8 }, death: { ok: 0, ko: 0 }, inspiration: false,
+  ac: 10, speed: '9 m', darkvision: 0, initBonus: 0, hp: { value: 10, max: 10, temp: 0 }, hitDice: { value: 1, max: 1, die: 8 }, death: { ok: 0, ko: 0 }, inspiration: false,
   resources: [], attacks: [], castAbility: '', slots: Array.from({ length: 9 }, () => ({ max: 0, used: 0 })), spells: [],
   equipment: '', money: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 }, features: '', proficiencies: '', story: '', notes: '',
 });
@@ -18,7 +18,7 @@ const short = (n, max = 80) => (v) => text(v, n, { max });
 const long = (n) => (v) => text(v, n, { max: 20000 });
 
 const FIELDS = {
-  className: short('Clase'), race: short('Raza'), background: short('Trasfondo'), alignment: short('Alineamiento'), speed: short('Velocidad', 60), cr: short('Desafío', 10),
+  className: short('Clase'), race: short('Raza'), background: short('Trasfondo'), alignment: short('Alineamiento'), speed: short('Velocidad', 60), darkvision: (v) => num(v, 'Visión en la oscuridad', { min: 0, max: 100 }), cr: short('Desafío', 10),
   level: (v) => int(v, 'Nivel', 0, 30), xp: (v) => int(v, 'Experiencia', 0, 9_999_999), ac: (v) => int(v, 'CA', 0, 60), initBonus: (v) => int(v, 'Iniciativa', -30, 30),
   profBonus: (v) => (v === null ? null : int(v, 'Competencia', 0, 15)), inspiration: Boolean,
   abilities: (v) => Object.fromEntries(ABILITIES.map((a) => [a, int(obj(v, 'Características')[a], 'Característica', 0, 40, 10)])),

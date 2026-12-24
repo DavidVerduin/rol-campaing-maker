@@ -30,7 +30,7 @@ export class ScenesTab implements OnInit {
   async create() {
     const map = this.kind() === 'imagen' ? this.map() : null, gen = GENERATORS.find((g) => g.id === this.kind());
     const s = await this.toast.try(async () => {
-      const s = await post(`/campaigns/${this.cid()}/scenes`, { name: this.name, mapId: map, ...(map ? await mapDims(map) : { width: 1960, height: 1400 }) });
+      const s = await post(`/campaigns/${this.cid()}/scenes`, { name: this.name, mapId: map, ...(map ? await mapDims(map) : { width: 1960, height: 1400 }), ...(gen?.dark ? { light: { on: true, dark: true } } : {}) });
       if (gen) await api('PUT', `/scenes/${s.id}/design`, { design: generate(gen.id, Math.floor(Math.random() * 2 ** 31), { cols: 28, rows: 20, cell: 70 }) });
       return s;
     });
