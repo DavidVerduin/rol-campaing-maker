@@ -2,8 +2,8 @@ import { charactersFor } from '../characters.js';
 import { membersOf } from '../campaigns.js';
 import { combatView } from '../combat.js';
 import { playerDesign } from '../design.js';
-import { seen } from '../fog.js';
 import { sceneRow, sceneView } from '../scenes.js';
+import { sightFor, viewersOf } from '../vision.js';
 
 /** El recorte por la niebla es igual para todos los jugadores: se calcula una vez por cambio. */
 const cache = new Map();
@@ -23,10 +23,11 @@ export function sceneFor(db, sceneId, user, isDM) {
   const row = sceneId && sceneRow(db, sceneId);
   if (!row) return null;
   const s = sceneView(db, row);
-  s.combat = combatView(s, isDM);
-  if (isDM) return s;
+  if (isDM) return { ...s, combat: combatView(s) };
+  const sees = sightFor(s, user.id);
+  s.combat = combatView(s, sees);
   const { notes: _n, ...pub } = s;
-  return { ...pub, design: designFor(row, s), fog: s.fog.on ? s.fog : { on: false, ops: [] }, tokens: s.tokens.filter((t) => t.ownerId === user.id || seen(s.fog, t)).map((t) => ({ ...t, characterId: t.linked ? t.characterId : null, bars: t.bars.filter((b) => b.visible) })) };
+  return { ...pub, design: designFor(row, s), fog: s.fog.on ? s.fog : { on: false, ops: [] }, viewers: s.light.on ? viewersOf(s, user.id).map((t) => t.id) : [], tokens: s.tokens.filter((t) => sees(t)).map((t) => ({ ...t, characterId: t.linked ? t.characterId : null, bars: t.bars.filter((b) => b.visible) })) };
 }
 export const sceneList = (db, cid) => db.all('SELECT s.id, s.name, s.map_id AS mapId, (SELECT COUNT(*) FROM tokens WHERE scene_id=s.id) AS tokens FROM scenes s WHERE campaign_id=? ORDER BY sort, created_at', cid);
 

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, output, Signal, signal, untracked, viewChild } from '@angular/core';
 import type { Point } from './store';
 import { drawDesign } from './design-draw';
+import { Memory, paintGlow, paintSeen, sightOf } from './sight';
 import type { FogTool } from './fog-tools';
 import { cells, FogOp, gridPattern, KINDS, Scene, snap, Token } from './model';
 
@@ -19,7 +20,7 @@ export interface Pen { preview: Signal<{ d: string; tint: string; ox: number; oy
       @if (pat(); as p) { <pattern id="grid" patternUnits="userSpaceOnUse" [attr.x]="s.grid.ox" [attr.y]="s.grid.oy" [attr.width]="p.w" [attr.height]="p.h"><path [attr.d]="p.d" fill="none" [attr.stroke]="s.grid.color" [attr.stroke-width]="gridStroke()"/></pattern> }</defs>
     <g [attr.transform]="'translate(' + v().x + ' ' + v().y + ') scale(' + v().k + ')'">
       @if (s.grid.type !== 'none') { <rect [attr.width]="s.width" [attr.height]="s.height" fill="url(#grid)" [attr.opacity]="s.grid.opacity"/> }
-    </g></svg><canvas #fog class="fog" [class.dm]="seeFog()" aria-hidden="true"></canvas><svg class="top" (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up($event)" (pointercancel)="cancel($event)" (wheel)="wheel($event)" (contextmenu)="$event.preventDefault()" [class.drag]="!!drag()" [class.paint]="!!tool() || !!pen() || measure()" role="application" aria-label="Escenario">
+    </g></svg><canvas #fog class="fog" [class.dm]="seeFog()" [class.sh]="!!sight()" aria-hidden="true"></canvas><svg class="top" (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up($event)" (pointercancel)="cancel($event)" (wheel)="wheel($event)" (contextmenu)="$event.preventDefault()" [class.drag]="!!drag()" [class.paint]="!!tool() || !!pen() || measure()" role="application" aria-label="Escenario">
     <defs>
       <clipPath id="round" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath>
     </defs>
@@ -45,7 +46,7 @@ export interface Pen { preview: Signal<{ d: string; tint: string; ox: number; oy
       @for (p of points(); track p.id) { <g class="pt" [attr.transform]="'translate(' + p.x + ' ' + p.y + ')'"><circle [attr.r]="s.grid.size * .9" fill="none" [attr.stroke]="p.dm ? '#dfab48' : '#6fb0d8'" [attr.stroke-width]="s.grid.size * .1"/><circle [attr.r]="s.grid.size * .12" [attr.fill]="p.dm ? '#dfab48' : '#6fb0d8'"/><text class="nm" [attr.font-size]="s.grid.size * .28" [attr.stroke-width]="s.grid.size * .06" [attr.y]="-s.grid.size * .3">{{ p.name }}</text></g> }
     </g></svg>@if (rule(); as r) { <output class="dist" [style.left.px]="r.b.x * v().k + v().x" [style.top.px]="r.b.y * v().k + v().y">{{ r.text }}</output> }}`,
   styles: `:host{display:block;position:relative;overflow:hidden;background:#0c1614;min-width:0;min-height:0} svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab} svg.drag{cursor:grabbing}
-    svg.paint,svg.paint .tk{cursor:crosshair} .rl{pointer-events:none} .dist{position:absolute;transform:translate(-50%,-190%);padding:.15rem .7rem;border-radius:99px;background:var(--brass);color:var(--brass-ink);font:700 1.05rem var(--sans);white-space:nowrap;pointer-events:none} .map,canvas{pointer-events:none} .fog{position:absolute;inset:0;width:100%;height:100%} .art{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0} .pv{fill:#dfab4833;stroke-width:3px;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none} canvas.dm{opacity:.62} .tk{cursor:pointer} .tk.still{transition:transform .14s linear} .pt{pointer-events:none} .pt circle:first-child{animation:pt 1.1s ease-out infinite} @keyframes pt{from{transform:scale(.1)}to{transform:scale(1);opacity:0}} .tk.hid{opacity:.55} text{text-anchor:middle;font-family:var(--sans);font-weight:700;pointer-events:none} .ini{font-family:var(--serif)} .bt{fill:#fff} .nm{fill:#fff;stroke:#0b1311;paint-order:stroke;stroke-linejoin:round}`,
+    svg.paint,svg.paint .tk{cursor:crosshair} .rl{pointer-events:none} .dist{position:absolute;transform:translate(-50%,-190%);padding:.15rem .7rem;border-radius:99px;background:var(--brass);color:var(--brass-ink);font:700 1.05rem var(--sans);white-space:nowrap;pointer-events:none} .map,canvas{pointer-events:none} .fog{position:absolute;inset:0;width:100%;height:100%} .art{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0} .pv{fill:#dfab4833;stroke-width:3px;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none} canvas.dm{opacity:.62} canvas.dm.sh{opacity:.8} .tk{cursor:pointer} .tk.still{transition:transform .14s linear} .pt{pointer-events:none} .pt circle:first-child{animation:pt 1.1s ease-out infinite} @keyframes pt{from{transform:scale(.1)}to{transform:scale(1);opacity:0}} .tk.hid{opacity:.55} text{text-anchor:middle;font-family:var(--sans);font-weight:700;pointer-events:none} .ini{font-family:var(--serif)} .bt{fill:#fff} .nm{fill:#fff;stroke:#0b1311;paint-order:stroke;stroke-linejoin:round}`,
 })
 export class Board {
   readonly scene = input.required<Scene | null>(); readonly selected = input<string | null>(null); readonly canMove = input<(t: Token) => boolean>(() => false);
@@ -78,6 +79,7 @@ export class Board {
     });
     ro.observe(this.el); inject(DestroyRef).onDestroy(() => ro.disconnect());
     effect(() => this.drawFog());
+    effect(() => { const v = this.sight(), s = this.scene(); if (!v?.eyes || !s) return; untracked(() => { this.drawFog(); this.mem?.m.add(v, s.width, s.height); }); });
     effect(() => { const c = this.art()?.nativeElement, d = this.scene()?.design; const over = !!this.scene()?.mapId, dm = this.seeFog(); if (!c || !d) return; cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(() => { drawDesign(c, d, { over, dm }); this.artUnit.set(c.width / d.cols); }); });
     effect(() => { if (this.key()) untracked(() => this.fit()); });
   }
@@ -142,9 +144,14 @@ export class Board {
   private readonly cv = viewChild<ElementRef<HTMLCanvasElement>>('fog');
   /** La niebla va en un canvas entre el mapa y las fichas: las máscaras SVG dejan restos al repintar en Chrome. */
   private drawFog() {
-    const c = this.cv()?.nativeElement, s = this.scene(), { w, h } = this.box(), v = this.v(), ops = this.ops(); if (!c || !s) return;
+    const c = this.cv()?.nativeElement, s = this.scene(), { w, h } = this.box(), v = this.v(), ops = this.ops(); if (!c || !s || !w || !h) return; const sight = this.sight();
     const d = Math.min(2, devicePixelRatio || 1), W = Math.round(w * d), H = Math.round(h * d); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
-    const g = c.getContext('2d')!; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); if (!s.fog.on) return;
+    const g = c.getContext('2d')!; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); if (sight) this.drawShade(g, W, H, d); if (!s.fog.on) return;
+    // Con sombras ya pintadas, la niebla se prepara aparte: destapar niebla no debe borrar las sombras.
+    const g0 = g, own = sight ? this.layer(W, H) : null; if (own) { const t = own; g0.save(); this.fogOps(t, s, ops, v, d); g0.setTransform(1, 0, 0, 1, 0, 0); g0.globalCompositeOperation = 'source-over'; g0.drawImage(t.canvas, 0, 0); g0.restore(); return; }
+    this.fogOps(g, s, ops, v, d);
+  }
+  private fogOps(g: CanvasRenderingContext2D, s: Scene, ops: FogOp[], v: { x: number; y: number; k: number }, d: number) {
     g.setTransform(v.k * d, 0, 0, v.k * d, v.x * d, v.y * d); g.beginPath(); g.rect(0, 0, s.width, s.height); g.save(); g.clip(); g.fillStyle = g.strokeStyle = '#070d0c'; g.lineCap = g.lineJoin = 'round'; g.fillRect(0, 0, s.width, s.height);
     for (const o of ops) {
       g.globalCompositeOperation = o.show ? 'destination-out' : 'source-over';
@@ -152,6 +159,18 @@ export class Board {
       else { g.lineWidth = o.r * 2; g.beginPath(); g.moveTo(o.p[0], o.p[1]); for (let i = 0; i < o.p.length; i += 2) g.lineTo(o.p[i], o.p[i + 1]); g.stroke(); }
     }
     g.restore();
+  }
+  /** Sombras: negro sobre lo nunca visto, penumbra en lo explorado y nada donde se ve ahora. */
+  readonly sight = computed(() => { const s = this.scene(); return s ? sightOf(s, this.seeFog()) : null; });
+  private mem?: { id: string; m: Memory }; private readonly memTick = signal(0); readonly who = input('');
+  private readonly spare = document.createElement('canvas');
+  private layer(w: number, h: number) { const c = this.spare; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext('2d')!; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); return g; }
+  private drawShade(g: CanvasRenderingContext2D, W: number, H: number, d: number) {
+    const s = this.scene()!, v = this.v(), sight = this.sight()!, t = this.layer(W, H), map = (c: CanvasRenderingContext2D) => c.setTransform(v.k * d, 0, 0, v.k * d, v.x * d, v.y * d);
+    map(t); paintSeen(t, sight, s.width, s.height);
+    map(g); g.fillStyle = sight.eyes ? '#060a0a' : 'rgba(4,8,14,.62)'; g.fillRect(0, 0, s.width, s.height); g.globalCompositeOperation = 'destination-out';
+    if (sight.eyes) { this.memTick(); const key = `${s.id}:${s.width}:${s.height}:${this.who()}`; if (this.mem?.id !== key) this.mem = { id: key, m: new Memory(s, this.who(), () => this.memTick.update((n) => n + 1)) }; g.globalAlpha = 0.34; g.drawImage(this.mem.m.cv, 0, 0, s.width, s.height); g.globalAlpha = 1; }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(t.canvas, 0, 0); g.globalCompositeOperation = 'source-over'; map(g); paintGlow(g, sight);
   }
   /** Trazo en curso. En cuadrícula de cuadrados, el rectángulo se ajusta a casillas enteras. */
   private paint(m: P) {

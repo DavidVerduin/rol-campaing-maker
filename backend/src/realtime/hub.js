@@ -2,8 +2,8 @@ import { WebSocketServer } from 'ws';
 import { access, membersOf } from '../campaigns.js';
 import { charactersFor } from '../characters.js';
 import { sameOrigin } from '../app.js';
-import { seen } from '../fog.js';
-import { sceneRow, tokenById } from '../scenes.js';
+import { sceneRow, sceneView, tokenById } from '../scenes.js';
+import { sightFor } from '../vision.js';
 import { sceneFor, sceneList, stateFor } from './view.js';
 
 const HEARTBEAT = 20_000, MAX_PER_USER = 8, MAX_MSGS = 80; // mensajes por segundo y conexión
@@ -60,9 +60,15 @@ export function createHub({ db, auth, events, log = console }) {
       const s = sceneRow(db, t.scene_id);
       if (s.campaign_id !== c.cid || !(c.isDM || (t.c_owner === c.user.id && t.c_kind === 'pc' && viewing(c) === s.id))) return;
       const x = Math.min(s.width, Math.max(0, m.x)), y = Math.min(s.height, Math.max(0, m.y));
-      if (m.drag) { const ok = seen(JSON.parse(s.fog), t, x, y); each(c.cid, (o) => { if (o !== c && viewing(o) === s.id && (o.isDM || ok)) send(o, { t: 'drag', id: t.id, x, y }); }); return; }
+      if (m.drag) { const v = sceneView(db, s), k = v.tokens.find((q) => q.id === t.id); each(c.cid, (o) => { if (o !== c && viewing(o) === s.id && (o.isDM ? !o.preview : sightFor(v, o.user.id)(k, x, y))) send(o, { t: 'drag', id: t.id, x, y }); }); return; }
       db.run('UPDATE tokens SET x=?, y=? WHERE id=?', x, y, t.id);
       events.emit('scene', c.cid, s.id);
+    },
+    /** Encender o apagar la antorcha de la propia ficha. */
+    torch(c, m) {
+      const t = tokenById(db, String(m.id)); if (!t) return; const s = sceneRow(db, t.scene_id);
+      if (s.campaign_id !== c.cid || !(c.isDM || (t.c_owner === c.user.id && t.c_kind === 'pc' && viewing(c) === s.id))) return;
+      db.run('UPDATE tokens SET light=? WHERE id=?', m.on === true ? 8 : 0, t.id); events.emit('scene', c.cid, s.id);
     },
     /** Señalar un punto del mapa mientras se habla. */
     point(c, m) {

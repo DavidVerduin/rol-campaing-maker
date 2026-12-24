@@ -4,7 +4,7 @@ export interface Spell { level: number; name: string; notes: string; prepared: b
 export interface Resource { label: string; value: number; max: number; }
 export interface Sheet {
   className: string; level: number; race: string; background: string; alignment: string; xp: number; cr: string; abilities: Record<Ability, number>; saves: Ability[]; skills: Record<string, number>; profBonus: number | null;
-  ac: number; speed: string; initBonus: number; hp: { value: number; max: number; temp: number }; hitDice: { value: number; max: number; die: number }; death: { ok: number; ko: number }; inspiration: boolean;
+  ac: number; speed: string; darkvision?: number; initBonus: number; hp: { value: number; max: number; temp: number }; hitDice: { value: number; max: number; die: number }; death: { ok: number; ko: number }; inspiration: boolean;
   resources: Resource[]; attacks: Attack[]; castAbility: Ability | ''; slots: { max: number; used: number }[]; spells: Spell[]; equipment: string; money: Record<string, number>; features: string; proficiencies: string; story: string; notes: string;
 }
 export interface Character { id: string; campaignId: string; kind: 'pc' | 'npc' | 'enemy'; name: string; portraitId: string | null; ownerId: string | null; ownerName: string | null; canEdit: boolean; summary: { className: string; race: string; level: number; cr: string; hp: { value: number; max: number } }; sheet: Sheet | null; }

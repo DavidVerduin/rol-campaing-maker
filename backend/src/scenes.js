@@ -5,6 +5,7 @@ import { need, newId, now, num, oneOf, text } from './lib/util.js';
 import { parseDesign } from './design.js';
 import { changeFog } from './fog.js';
 import { applyBars, sheetBars } from './sheet.js';
+import { DEFAULT_LIGHT, parseLight } from './vision.js';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 export const DEFAULT_GRID = { type: 'square', size: 70, ox: 0, oy: 0, color: '#000000', opacity: 0.35, snap: true, unit: 1.5 };
@@ -39,10 +40,10 @@ export const tokenById = (db, id) => db.get(`${TOKENS} WHERE t.id=?`, id);
 export const tokensOf = (db, sceneId) => db.all(`${TOKENS} WHERE t.scene_id=? ORDER BY t.created_at, t.id`, sceneId);
 /** La ficha de un personaje jugador toma nombre, imagen, vida y recursos de su hoja, sea cual sea el escenario. */
 export const isLinked = (t) => t.c_kind === 'pc';
-export const tokenView = (t) => ({ id: t.id, sceneId: t.scene_id, characterId: t.character_id, ownerId: t.c_owner ?? null, linked: isLinked(t), kind: t.kind, name: isLinked(t) ? t.c_name : t.name, imageId: isLinked(t) ? t.c_portrait ?? t.image_id : t.image_id, x: t.x, y: t.y, size: t.size, hidden: Boolean(t.hidden), bars: isLinked(t) ? sheetBars(JSON.parse(t.c_sheet)) : JSON.parse(t.bars), conditions: JSON.parse(t.conditions) });
+export const tokenView = (t) => ({ id: t.id, sceneId: t.scene_id, characterId: t.character_id, ownerId: t.c_owner ?? null, linked: isLinked(t), kind: t.kind, name: isLinked(t) ? t.c_name : t.name, imageId: isLinked(t) ? t.c_portrait ?? t.image_id : t.image_id, x: t.x, y: t.y, size: t.size, hidden: Boolean(t.hidden), bars: isLinked(t) ? sheetBars(JSON.parse(t.c_sheet)) : JSON.parse(t.bars), conditions: JSON.parse(t.conditions), light: t.light, darkM: isLinked(t) ? JSON.parse(t.c_sheet).darkvision ?? 0 : 0 });
 export const sceneView = (db, s) => ({
   id: s.id, campaignId: s.campaign_id, name: s.name, notes: s.notes, mapId: s.map_id, width: s.width, height: s.height, grid: JSON.parse(s.grid), fog: JSON.parse(s.fog), combat: s.combat ? JSON.parse(s.combat) : null, design: s.design ? JSON.parse(s.design) : null,
-  tokens: tokensOf(db, s.id).map(tokenView),
+  light: s.light ? JSON.parse(s.light) : DEFAULT_LIGHT, tokens: tokensOf(db, s.id).map(tokenView).map(({ darkM, ...t }) => ({ ...t, dark: darkM / JSON.parse(s.grid).unit })),
 });
 
 export function createScenesRouter({ db, events }) {
@@ -65,9 +66,9 @@ export function createScenesRouter({ db, events }) {
     const { n, m } = db.get('SELECT COUNT(*) AS n, COALESCE(MAX(sort),0) AS m FROM scenes WHERE campaign_id=?', c.id);
     need(n < 200, 'Máximo 200 escenarios por campaña');
     const id = newId();
-    db.run('INSERT INTO scenes(id,campaign_id,name,notes,map_id,width,height,grid,sort,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)', id, c.id, text(req.body.name, 'Nombre', { min: 1, max: 80 }), '',
+    db.run('INSERT INTO scenes(id,campaign_id,name,notes,map_id,width,height,grid,light,sort,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)', id, c.id, text(req.body.name, 'Nombre', { min: 1, max: 80 }), '',
       ownAsset(db, req.body.mapId ?? null, req.user, 'image'), num(req.body.width, 'Ancho', { min: 200, max: 12000, def: 1400, integer: true }),
-      num(req.body.height, 'Alto', { min: 200, max: 12000, def: 1050, integer: true }), JSON.stringify(parseGrid(req.body.grid)), m + 1, now());
+      num(req.body.height, 'Alto', { min: 200, max: 12000, def: 1050, integer: true }), JSON.stringify(parseGrid(req.body.grid)), JSON.stringify(parseLight(req.body.light)), m + 1, now());
     if (!c.active_scene_id) db.run('UPDATE campaigns SET active_scene_id=? WHERE id=?', id, c.id);
     events.emit('scenes', c.id);
     res.status(201).json(sceneView(db, sceneRow(db, id)));
@@ -93,10 +94,10 @@ export function createScenesRouter({ db, events }) {
 
   r.patch('/scenes/:id', (req, res) => {
     const s = sceneOf(req), b = req.body;
-    db.run('UPDATE scenes SET name=?, notes=?, map_id=?, width=?, height=?, grid=? WHERE id=?', text(b.name, 'Nombre', { min: 1, max: 80, def: s.name }),
+    db.run('UPDATE scenes SET name=?, notes=?, map_id=?, width=?, height=?, grid=?, light=? WHERE id=?', text(b.name, 'Nombre', { min: 1, max: 80, def: s.name }),
       text(b.notes, 'Notas', { max: 20000, def: s.notes }), b.mapId === undefined ? s.map_id : ownAsset(db, b.mapId, req.user, 'image'),
       num(b.width, 'Ancho', { min: 200, max: 12000, def: s.width, integer: true }), num(b.height, 'Alto', { min: 200, max: 12000, def: s.height, integer: true }),
-      JSON.stringify(parseGrid(b.grid, JSON.parse(s.grid))), s.id);
+      JSON.stringify(parseGrid(b.grid, JSON.parse(s.grid))), b.light === undefined ? s.light : JSON.stringify(parseLight(b.light)), s.id);
     changed(s); events.emit('scenes', s.campaign_id);
     res.json(sceneView(db, sceneRow(db, s.id)));
   });
@@ -139,6 +140,7 @@ export function createScenesRouter({ db, events }) {
     res.status(201).json(sceneView(db, sceneRow(db, id)));
   });
 
+  const glow = (v, def) => num(v, 'Luz', { min: 0, max: 40, def });
   const pos = (v, name, max, def) => Math.min(max, Math.max(0, num(v, name, { def })));
   r.post('/scenes/:id/tokens', (req, res) => {
     const s = sceneOf(req), b = req.body;
@@ -148,10 +150,10 @@ export function createScenesRouter({ db, events }) {
     need(c?.kind !== 'pc' || !db.get('SELECT 1 FROM tokens WHERE scene_id=? AND character_id=?', s.id, c.id), 'Ese personaje ya está en el escenario');
     // Los enemigos copian la vida de su hoja: varios goblins comparten hoja pero no heridas.
     const bars = b.bars ?? (c && c.kind !== 'pc' ? sheetBars(JSON.parse(c.sheet)).map((x) => ({ ...x, value: x.max, visible: false })) : []);
-    db.run('INSERT INTO tokens(id,scene_id,character_id,kind,name,image_id,x,y,size,hidden,bars,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', id, s.id, c?.id ?? null,
+    db.run('INSERT INTO tokens(id,scene_id,character_id,kind,name,image_id,x,y,size,hidden,bars,light,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', id, s.id, c?.id ?? null,
       oneOf(b.kind, 'Tipo', ['pc', 'npc', 'enemy'], c?.kind), text(b.name, 'Nombre', { min: 1, max: 60, def: c?.name }), b.imageId === undefined && c ? c.portrait_id : ownAsset(db, b.imageId ?? null, req.user, 'image'),
       pos(b.x, 'x', s.width, s.width / 2), pos(b.y, 'y', s.height, s.height / 2), num(b.size, 'Tamaño', { min: 0.5, max: 8, def: 1 }), b.hidden ? 1 : 0,
-      JSON.stringify(parseBars(bars)), now());
+      JSON.stringify(parseBars(bars)), glow(b.light, 0), now());
     changed(s);
     res.status(201).json(tokenView(tokenById(db, id)));
   });
@@ -165,11 +167,11 @@ export function createScenesRouter({ db, events }) {
       }
       for (const k of ['bars', 'name', 'imageId', 'kind']) delete b[k]; // se editan en la hoja
     }
-    db.run('UPDATE tokens SET kind=?, name=?, image_id=?, x=?, y=?, size=?, hidden=?, bars=?, conditions=? WHERE id=?', oneOf(b.kind, 'Tipo', ['pc', 'npc', 'enemy'], t.kind),
+    db.run('UPDATE tokens SET kind=?, name=?, image_id=?, x=?, y=?, size=?, hidden=?, bars=?, conditions=?, light=? WHERE id=?', oneOf(b.kind, 'Tipo', ['pc', 'npc', 'enemy'], t.kind),
       text(b.name, 'Nombre', { min: 1, max: 60, def: t.name }), b.imageId === undefined || b.imageId === t.image_id ? t.image_id : ownAsset(db, b.imageId, req.user, 'image'),
       pos(b.x, 'x', s.width, t.x), pos(b.y, 'y', s.height, t.y), num(b.size, 'Tamaño', { min: 0.5, max: 8, def: t.size }),
       b.hidden === undefined ? t.hidden : b.hidden ? 1 : 0, b.bars === undefined ? t.bars : JSON.stringify(parseBars(b.bars)),
-      b.conditions === undefined ? t.conditions : JSON.stringify(parseConditions(b.conditions)), t.id);
+      b.conditions === undefined ? t.conditions : JSON.stringify(parseConditions(b.conditions)), glow(b.light, t.light), t.id);
     changed(s);
     res.json(tokenView(tokenById(db, t.id)));
   });

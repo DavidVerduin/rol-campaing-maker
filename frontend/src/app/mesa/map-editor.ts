@@ -4,6 +4,7 @@ import type { Pen } from './board';
 import { blank, Design, EdgeKind, edgeLine, edgeNear, edgesAlong, flood, MapLabel, MapObject, MAX_SIDE, resize, setCells, STYLES, StyleId, TERRAINS, VOID } from './design';
 import { GenKind, generate, GENERATORS } from './design-gen';
 import { GROUPS, OBJECTS } from './design-objects';
+import { LightOptions } from './light-options';
 import { MapCanvas } from './map-canvas';
 import { Mesa } from './store';
 
@@ -18,7 +19,7 @@ const DOORS: { id: EdgeKind; name: string }[] = [{ id: 'door', name: 'Puerta' },
 
 /** Creador de mapas. Dibuja sobre el escenario abierto; cada trazo se ve al momento y se guarda solo. */
 @Component({
-  selector: 'map-editor', imports: [Icon, MapCanvas], changeDetection: ChangeDetectionStrategy.OnPush, host: { '(document:keydown)': 'key($event)' },
+  selector: 'map-editor', imports: [Icon, MapCanvas, LightOptions], changeDetection: ChangeDetectionStrategy.OnPush, host: { '(document:keydown)': 'key($event)' },
   template: `<div class="hd"><h2 class="grow">Crear mapa</h2><button class="btn icon" [disabled]="!past().length" (click)="undo()" aria-label="Deshacer" title="Deshacer (Ctrl+Z)"><ui-icon name="undo"/></button><button class="btn icon" [disabled]="!future().length" (click)="redo()" aria-label="Rehacer" title="Rehacer (Ctrl+Y)"><ui-icon name="redo"/></button><button class="btn primary" (click)="closed.emit()">Listo</button></div>
     <div class="tools" role="radiogroup" aria-label="Herramienta">@for (t of tools; track t.id) { <button role="radio" [attr.aria-checked]="tool() === t.id" (click)="use(t.id)"><ui-icon [name]="t.icon"/>{{ t.name }}</button> }</div>
     <p class="small muted">{{ help() }}</p>
@@ -37,6 +38,7 @@ const DOORS: { id: EdgeKind; name: string }[] = [{ id: 'door', name: 'Puerta' },
     <h3>Acabado</h3><div class="looks" role="radiogroup" aria-label="Acabado">@for (s of styles; track s.id) { <button role="radio" [attr.aria-checked]="d().style === s.id" (click)="look(s.id)"><map-canvas [terrain]="'s'" [look]="s.id"/><span><b>{{ s.name }}</b><small class="muted">{{ s.hint }}</small></span></button> }</div>
     @if (m.scene()?.mapId) { <label class="check"><input type="checkbox" [checked]="d().show" (change)="commit({ show: $any($event.target).checked })">Los jugadores ven los muros dibujados sobre la imagen</label> }
     @else { <h3>Tamaño</h3><div class="row sz"><label class="field"><span>Ancho</span><input type="number" min="5" [max]="max" [value]="d().cols" (change)="side('cols', $event)"></label><label class="field"><span>Alto</span><input type="number" min="5" [max]="max" [value]="d().rows" (change)="side('rows', $event)"></label><span class="muted small">casillas</span></div> }
+    <light-options/>
     <button class="btn danger" (click)="clear()"><ui-icon name="trash"/>Vaciar el mapa</button>`,
   styles: `:host{display:grid;gap:.8rem;align-content:start} .hd{display:flex;align-items:center;gap:.4rem;position:sticky;top:-1rem;z-index:2;background:var(--felt-2);margin:-1rem -1rem 0;padding:.6rem 1rem;border-bottom:1px solid var(--line)} .tools{display:grid;grid-template-columns:repeat(6,1fr);gap:.3rem} .tools button{display:grid;justify-items:center;gap:.15rem;padding:.5rem 0;border:1px solid var(--line);border-radius:10px;background:var(--felt-3);color:var(--muted);font:500 .78rem var(--sans);cursor:pointer;min-width:0} .tools ui-icon{width:1.7em;height:1.7em} .tools button[aria-checked=true]{border-color:var(--brass);color:var(--brass)}
     .sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:.4rem} .sw button{display:grid;gap:.2rem;justify-items:center;align-content:start;padding:.25rem;border:2px solid transparent;border-radius:10px;background:none;color:var(--paper);font:400 .8rem/1.15 var(--sans);cursor:pointer;min-width:0} .sw map-canvas,.void{width:100%;aspect-ratio:1;border-radius:7px;overflow:hidden} .sw button:hover{background:var(--felt-3)} .sw .on{border-color:var(--brass);background:var(--felt-3)} .void{background:repeating-linear-gradient(45deg,#1f1a16 0 6px,#2b241e 6px 12px)} .ob map-canvas{background:#6f6a60;padding:2px}

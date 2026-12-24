@@ -1,7 +1,6 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
 import { dmAccess } from './campaigns.js';
-import { seen } from './fog.js';
 import { sceneRow, tokensOf } from './scenes.js';
 import { fail, need, num } from './lib/util.js';
 
@@ -11,9 +10,9 @@ const sorted = (o) => [...o].sort((a, b) => (b.init ?? -99) - (a.init ?? -99) ||
 const d20 = () => crypto.randomInt(1, 21);
 
 /** Un jugador no ve a los ocultos ni a los que están bajo la niebla; si es su turno, no se dice de quién es. */
-export function combatView(scene, isDM) {
+export function combatView(scene, sees = () => true) {
   const c = scene.combat; if (!c) return null;
-  const by = new Map(scene.tokens.map((t) => [t.id, t])), order = sorted(c.order).filter((o) => by.has(o.id) && (isDM || seen(scene.fog, by.get(o.id)))).map((o) => ({ id: o.id, init: o.init }));
+  const by = new Map(scene.tokens.map((t) => [t.id, t])), order = sorted(c.order).filter((o) => by.has(o.id) && sees(by.get(o.id))).map((o) => ({ id: o.id, init: o.init }));
   return { round: c.round, current: order.some((o) => o.id === c.current) ? c.current : null, order };
 }
 

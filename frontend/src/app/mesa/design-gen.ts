@@ -1,8 +1,8 @@
 import { blank, Design, MapObject, rng, StyleId, VOID } from './design';
 
 export type GenKind = 'mazmorra' | 'cueva' | 'bosque' | 'taberna';
-export const GENERATORS: { id: GenKind; name: string; hint: string }[] = [
-  { id: 'mazmorra', name: 'Mazmorra', hint: 'Salas, pasillos y secretos' }, { id: 'cueva', name: 'Cueva', hint: 'Galerías, agua y cristales' }, { id: 'bosque', name: 'Bosque', hint: 'Camino, río y claros' }, { id: 'taberna', name: 'Taberna', hint: 'Salón, cocina y cuartos' },
+export const GENERATORS: { id: GenKind; name: string; hint: string; /** Empieza a oscuras y con visión por personaje. */ dark?: boolean }[] = [
+  { id: 'mazmorra', name: 'Mazmorra', hint: 'Salas, pasillos y secretos', dark: true }, { id: 'cueva', name: 'Cueva', hint: 'Galerías, agua y cristales', dark: true }, { id: 'bosque', name: 'Bosque', hint: 'Camino, río y claros' }, { id: 'taberna', name: 'Taberna', hint: 'Salón, cocina y cuartos' },
 ];
 type Rnd = () => number;
 interface Room { x: number; y: number; w: number; h: number; }

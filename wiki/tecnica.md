@@ -18,6 +18,11 @@
 - El navegador lo pinta en un canvas (`design-draw.ts`). Cada acabado es una función que tiñe todos los colores.
 - El jugador recibe las puertas secretas como muro, y no recibe los objetos del DM ni las casillas bajo la niebla.
 
+## Visión
+- `backend/src/vision.js` calcula qué fichas ve cada jugador: línea de visión entre muros y puertas cerradas, luces y visión en la oscuridad. Las demás no se envían, ni siquiera al arrastrarlas.
+- El navegador dibuja la oscuridad (`sight.ts`) y recuerda en ese dispositivo lo ya explorado.
+- El trazado del mapa sí llega al navegador; los secretos y los enemigos no.
+
 ## Seguridad
 - Contraseñas con scrypt. La sesión es una cookie `HttpOnly` y `SameSite=Strict`; en la base solo se guarda su hash.
 - Límite de intentos de acceso y comprobación de origen en cada escritura y en el WebSocket.
