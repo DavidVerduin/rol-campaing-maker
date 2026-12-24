@@ -23,7 +23,7 @@ test('la partida en vivo: mover, ocultar, vida y cambio de escenario', async ({ 
   // Vida desde la hoja → tablero del DM
   await P.getByLabel('Cantidad de vida').fill('6'); await P.getByRole('button', { name: 'Daño' }).click();
   await expect(D.locator(`${tk('Lía')} .bt`).first()).toHaveText('12/24');
-  await P.getByRole('tab', { name: 'Dudas' }).click(); await P.getByLabel('Buscar una regla').fill('derrib'); await expect(P.getByText('Solo te arrastras')).toBeVisible(); await shot(P, info, '52-dudas');
+  await P.getByRole('tab', { name: 'Manual' }).click(); await P.getByLabel('Buscar en el manual').fill('derrib'); await P.getByRole('button', { name: 'Derribado' }).click(); await expect(P.getByText('Solo te arrastras')).toBeVisible(); await shot(P, info, '52-dudas');
   // El DM prepara otro escenario sin que se vea y luego lo enseña
   const s2 = await call(dm.api, 'POST', `/campaigns/${c.id}/scenes`, { name: 'Bosque' });
   await expect(D.locator('select option')).toHaveCount(2); await D.getByLabel('Escenario', { exact: true }).first().selectOption(s2.id);

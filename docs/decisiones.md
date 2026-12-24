@@ -32,4 +32,5 @@ Dudas resueltas con la opción más lógica. Si alguna no te encaja, cámbiala a
 | Lo explorado | Se guarda en el navegador de cada jugador, no en el servidor | Es una ayuda visual; si cambia de dispositivo empieza de cero |
 | HTTPS propio | Segundo puerto con certificado autofirmado, creado al arrancar en `/data/https`. Se puede sustituir por uno propio | Los móviles solo dan el sensor de movimiento con HTTPS y no todo el mundo tiene proxy. El navegador avisa la primera vez. Falta probarlo en un iPhone real: Safari es el más estricto con estos certificados; si la mesa no conecta, hace falta uno reconocido |
 | Sacudir | Tira al parar, tras tres cambios de sentido fuertes y seguidos | Caminar o un golpe no tiran. Los dados se oyen mientras se agita, como en un cubilete |
+| Manual | SRD 5.1 con textos propios en español, no el *Manual del Jugador* | El libro oficial tiene derechos de autor y el repo es público. Números de conjuros, armas y armaduras contrastados con un conjunto de datos abierto del SRD |
 | Nombre del repo | Se respeta `rol-campaing-maker` | Renombrarlo es decisión del propietario |
