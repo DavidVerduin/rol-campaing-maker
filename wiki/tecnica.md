@@ -37,6 +37,10 @@
 - Para evitar el aviso del navegador, pon tu certificado en `/data/https/cert.pem` y `/data/https/key.pem`.
 - El detector (`dice/shake.ts`) exige tres cambios de sentido fuertes y seguidos, y tira al parar.
 
+## Manual
+- Los datos están en `frontend/src/app/manual/` y se descargan solo al abrirlo. Proceden del SRD 5.1 (CC-BY-4.0); la cita aparece al pie del manual.
+- Al añadir un conjuro, su primera línea lleva «Tirada: 8d6 fuego». La hoja lee de ahí qué tirar, también en conjuros escritos a mano.
+
 ## Desarrollo
 - `scripts/check.sh` pasa lint, tests, compilación y navegador en móvil, tablet y PC. El host no necesita Node.
 - Las decisiones y sus motivos están en `docs/decisiones.md`; el estado, en `docs/progreso.md`.

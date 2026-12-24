@@ -9,7 +9,7 @@ import { Icon } from './icon';
     @if (back()) { <a class="btn ghost icon" [routerLink]="back()" aria-label="Volver"><ui-icon name="back"/></a> }
     @else { <a routerLink="/" class="brand"><img src="favicon.svg" alt="" width="28" height="28"><span>Mesa de Rol</span></a> }
     <div class="grow ell title">{{ heading() }}</div><ng-content/>
-    @if (!back()) {
+    @if (!back()) { <a class="btn ghost icon" routerLink="/manual" aria-label="Manual" title="Manual de reglas"><ui-icon name="book"/></a>
       @if (s.user()?.role === 'admin') { <a class="btn ghost icon" routerLink="/admin" aria-label="Administración" title="Administración"><ui-icon name="gear"/></a> }
       <a class="btn ghost" routerLink="/cuenta"><ui-icon name="user"/><span class="name ell">{{ s.user()?.displayName }}</span></a>
     }</header>`,
