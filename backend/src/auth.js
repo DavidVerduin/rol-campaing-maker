@@ -10,6 +10,8 @@ const COOKIE = 'rcm_session';
 const sha = (t) => crypto.createHash('sha256').update(t).digest('hex');
 
 export const publicUser = (u) => ({ id: u.id, username: u.username, displayName: u.display_name, role: u.role });
+export const TOURS = ['inicio', 'campana', 'mapa', 'mesa-dm', 'mesa-jugador'];
+const me = (u) => ({ ...publicUser(u), tours: JSON.parse(u.tours) });
 
 export function getSetting(db, key, def) {
   const r = db.get('SELECT value FROM settings WHERE key=?', key);
@@ -72,7 +74,7 @@ export function createAuth(db, config) {
 
   router.get('/session', (req, res) => {
     const u = userOf(req);
-    res.json({ user: u ? publicUser(u) : null, registrationOpen: registrationOpen() });
+    res.json({ user: u ? me(u) : null, registrationOpen: registrationOpen() });
   });
 
   router.post('/register', async (req, res) => {
@@ -88,7 +90,7 @@ export function createAuth(db, config) {
     const id = newId();
     db.run('INSERT INTO users(id,username,display_name,password_hash,created_at) VALUES (?,?,?,?,?)', id, username, displayName, hash, now());
     open(res, id);
-    res.status(201).json({ user: publicUser(db.get('SELECT * FROM users WHERE id=?', id)) });
+    res.status(201).json({ user: me(db.get('SELECT * FROM users WHERE id=?', id)) });
   });
 
   router.post('/login', async (req, res) => {
@@ -104,7 +106,7 @@ export function createAuth(db, config) {
     need(!u.disabled, 'Esta cuenta está desactivada', 403);
     logins.reset(ip); accounts.reset(user);
     open(res, u.id);
-    res.json({ user: publicUser(u) });
+    res.json({ user: me(u) });
   });
 
   router.post('/logout', (req, res) => {
@@ -128,7 +130,11 @@ export function createAuth(db, config) {
       db.run('DELETE FROM sessions WHERE user_id=?', req.user.id); // cierra las demás sesiones
       open(res, req.user.id);
     }
-    res.json({ user: publicUser(db.get('SELECT * FROM users WHERE id=?', req.user.id)) });
+    if (req.body.tours !== undefined) {
+      need(Array.isArray(req.body.tours) && req.body.tours.every((x) => TOURS.includes(x)), 'Tutorial desconocido');
+      db.run('UPDATE users SET tours=? WHERE id=?', JSON.stringify([...new Set(req.body.tours)]), req.user.id);
+    }
+    res.json({ user: me(db.get('SELECT * FROM users WHERE id=?', req.user.id)) });
   });
 
   return { router, requireUser, requireAdmin, userOf, registrationOpen };

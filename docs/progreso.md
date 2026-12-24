@@ -2,7 +2,7 @@
 
 Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar cada feature.
 
-**Siguiente paso:** T01–T12 en `main` y desplegadas. Tercera iteración terminada (T13–T18), pendiente de fusionar: cada rama sale de la anterior y sus PR se fusionan en orden. Después, elegir de la cuarta vuelta en `docs/analisis.md`.
+**Siguiente paso:** T01–T18 en `main` y desplegadas. T19 (tutorial) en revisión. Después, elegir de la cuarta iteración en `docs/analisis.md`.
 
 | Tarea | Qué | Rama | Estado |
 |---|---|---|---|
@@ -18,12 +18,13 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar c
 | T10 | Niebla de guerra | `feat/T10-niebla` | Fusionado |
 | T11 | Iniciativa, turnos y medir | `feat/T11-turnos` | Fusionado |
 | T12 | Enseñar imágenes, ver como jugador, copia de campaña | `feat/T12-dm` | Fusionado |
-| T13 | Creador de mapas | `feat/T13-creador-mapas` | En revisión |
-| T14 | Visión y luces | `feat/T14-vision` | En revisión |
-| T15 | Sacudir para tirar y HTTPS propio | `feat/T15-sacudir` | En revisión |
-| T16 | Manual del SRD | `feat/T16-manual` | En revisión |
-| T17 | Razas y asistente de personaje | `feat/T17-razas` | En revisión |
-| T18 | Paletas, plantillas de área y efectos de sonido | `feat/T18-ambiente` | En revisión |
+| T13 | Creador de mapas | `feat/T13-creador-mapas` | Fusionado |
+| T14 | Visión y luces | `feat/T14-vision` | Fusionado |
+| T15 | Sacudir para tirar y HTTPS propio | `feat/T15-sacudir` | Fusionado |
+| T16 | Manual del SRD | `feat/T16-manual` | Fusionado |
+| T17 | Razas y asistente de personaje | `feat/T17-razas` | Fusionado |
+| T18 | Paletas, plantillas de área y efectos de sonido | `feat/T18-ambiente` | Fusionado |
+| T19 | Tutorial dentro de la aplicación | `feat/T19-tutorial` | En revisión |
 
 ## Cómo continuar
 1. Lee `CLAUDE.md`, este fichero y `docs/decisiones.md`.
@@ -33,7 +34,7 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar c
 5. Análisis y propuestas: `docs/analisis.md`.
 
 ## Despliegue actual
-**Al fusionar T15:** Watchtower no cambia los puertos. Actualiza la carpeta y ejecuta una vez `docker compose up -d` para abrir el 4301 (HTTPS). Si se entra por IP o nombre propio, ponlo en `ROL_HTTPS_HOSTS`.
+Puertos: 4300 (HTTP) y 4301 (HTTPS propio, para sacudir el móvil). Si se entra por IP o nombre propio, ponlo en `ROL_HTTPS_HOSTS`. Falta probar la sacudida en un móvil real.
 
 Despliegue continuo activo: cada fusión en `main` publica la imagen `:latest` en GHCR y Watchtower la instala cada noche a las 4:00. Para no esperar: `docker compose pull && docker compose up -d`.
 

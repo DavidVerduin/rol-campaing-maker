@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { del, get, patch, post } from '../core/api';
@@ -6,6 +6,7 @@ import { Session } from '../core/session';
 import { Look } from '../core/look';
 import { Theme, THEMES } from '../core/themes';
 import { Toast } from '../core/toast';
+import { Tour } from '../tour/tour';
 import { Icon } from '../ui/icon';
 import { ImageField, Library } from '../ui/library';
 import { Topbar } from '../ui/topbar';
@@ -14,8 +15,8 @@ import { ScenesTab } from './scenes-tab';
 
 @Component({
   selector: 'page-campaign', imports: [Topbar, Icon, FormsModule, Library, ImageField, ScenesTab, CharactersTab, RouterLink], changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<ui-topbar back="/" [heading]="c()?.name ?? ''">@if (c()) { <a class="btn primary" [routerLink]="['/mesa', id()]"><ui-icon name="play"/>{{ c().isDM ? 'Abrir mesa' : 'Jugar' }}</a> }</ui-topbar>@if (c(); as c) {
-    <nav role="tablist" aria-label="Secciones de la campaña">@for (t of tabs(); track t.id) { <button role="tab" [attr.aria-selected]="tab() === t.id" (click)="go(t.id)"><ui-icon [name]="t.icon"/>{{ t.label }}</button> }</nav>
+  template: `<ui-topbar back="/" [heading]="c()?.name ?? ''" [tour]="c()?.isDM ? 'campana' : null">@if (c()) { <a class="btn primary" data-tour="mesa" [routerLink]="['/mesa', id()]"><ui-icon name="play"/>{{ c().isDM ? 'Abrir mesa' : 'Jugar' }}</a> }</ui-topbar>@if (c(); as c) {
+    <nav role="tablist" aria-label="Secciones de la campaña">@for (t of tabs(); track t.id) { <button role="tab" [attr.data-tour]="t.id" [attr.aria-selected]="tab() === t.id" (click)="go(t.id)"><ui-icon [name]="t.icon"/>{{ t.label }}</button> }</nav>
     <main class="page">@switch (tab()) {
       @case ('escenarios') { <scenes-tab [cid]="id()"/> }
       @case ('personajes') { <characters-tab [cid]="id()" [dm]="c.isDM"/> }
@@ -45,18 +46,19 @@ import { ScenesTab } from './scenes-tab';
 })
 export class CampaignPage implements OnInit {
   readonly id = input.required<string>(); readonly s = inject(Session); private readonly toast = inject(Toast); private readonly router = inject(Router);
-  private readonly look = inject(Look); readonly themes = THEMES;
+  private readonly look = inject(Look); private readonly tour = inject(Tour); readonly themes = THEMES;
   readonly c = signal<any>(null); name = ''; description = ''; confirmName = '';
   readonly tabs = computed(() => [{ id: 'escenarios', label: 'Escenarios', icon: 'map', dm: true }, { id: 'personajes', label: 'Personajes', icon: 'sheet', dm: false }, { id: 'jugadores', label: 'Jugadores', icon: 'users', dm: false }, { id: 'medios', label: 'Medios', icon: 'image', dm: true }, { id: 'ajustes', label: 'Ajustes', icon: 'gear', dm: true }].filter((t) => !t.dm || this.c()?.isDM));
   private readonly chosen = signal(new URLSearchParams(location.search).get('tab') ?? '');
   readonly tab = computed(() => (this.tabs().find((t) => t.id === this.chosen()) ?? this.tabs()[0]).id);
   go(id: string) { this.chosen.set(id); this.router.navigate([], { queryParams: { tab: id }, replaceUrl: true }); }
   readonly link = computed(() => `${location.origin}/unirse/${this.c()?.inviteCode}`);
+  constructor() { inject(DestroyRef).onDestroy(() => this.tour.leave('campana')); }
   ngOnInit() { this.load(); }
   async load() {
     const c = await this.toast.try(() => get(`/campaigns/${this.id()}`));
     if (!c) { this.router.navigate(['/']); return; }
-    this.c.set(c); this.look.set(c.theme); this.name = c.name; this.description = c.description;
+    this.c.set(c); this.look.set(c.theme); if (c.isDM) this.tour.offer('campana'); this.name = c.name; this.description = c.description;
   }
   async copy() {
     try { await navigator.clipboard.writeText(this.link()); }
