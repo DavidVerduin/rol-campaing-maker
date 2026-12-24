@@ -15,7 +15,7 @@ test('visión: muros, puertas, antorcha y memoria', async ({ browser }, info) =>
   expect(await shade(12, 6)).toBeGreaterThan(240);
   await call(dm.api, 'PUT', `/scenes/${s.id}/design`, { design: { ...design, edges: { ...edges, 'v:10:6': 'open' } } }); await expect(P.locator('svg .tk')).toHaveCount(2); await P.waitForTimeout(300); await shot(P, info, '122-puerta-abierta');
   // Se apaga la antorcha: lo explorado queda en penumbra, también tras recargar
-  await P.getByRole('button', { name: 'Antorcha' }).click(); await expect.poll(() => shade(4, 6)).toBeGreaterThan(110); expect(await shade(4, 6)).toBeLessThan(230); await P.waitForTimeout(900); await P.reload(); await expect(P.locator('canvas.art')).toBeVisible(); await expect.poll(() => shade(4, 6)).toBeLessThan(230); expect(await shade(1, 12)).toBeGreaterThan(200);
+  await P.getByRole('button', { name: 'Antorcha' }).click(); await expect.poll(() => shade(4, 6)).toBeGreaterThan(110); expect(await shade(4, 6)).toBeLessThan(230); await P.waitForTimeout(900); await P.reload(); await expect(P.locator('canvas.art')).toBeVisible(); await expect.poll(() => shade(1, 12)).toBeGreaterThan(200); await expect.poll(() => shade(4, 6)).toBeLessThan(230);
   await D.getByRole('tab', { name: 'Escenario' }).click();
   await D.getByRole('radio', { name: 'Su vista' }).click(); await expect.poll(() => shade(2, 3)).toBeLessThan(20); await expect(P.locator('svg .tk')).toHaveCount(2); await shot(D, info, '123-opciones'); await P.waitForTimeout(200); await shot(P, info, '124-de-dia');
   await D.getByRole('radio', { name: 'Todo' }).click(); await expect.poll(() => shade(19, 13)).toBe(0); expect(dm.errors).toEqual([]); expect(pl.errors).toEqual([]);
