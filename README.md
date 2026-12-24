@@ -9,6 +9,9 @@ docker exec rol-campaing-maker cat /data/admin-password   # contraseña inicial 
 ```
 Abre el puerto 4300. Los ajustes son opcionales y están en `.env.example`. Para abrirlo a Internet, lee antes `docs/analisis.md`.
 
+### Sacudir el móvil para tirar
+Los navegadores solo dan acceso al sensor con HTTPS. El servidor lo ofrece en el puerto 4301 con un certificado propio: la primera vez, el navegador avisa y hay que aceptar. Para evitar el aviso, pon tu certificado en `/data/https/cert.pem` y `/data/https/key.pem`.
+
 ## Desarrollar
 No hace falta Node en el equipo:
 ```bash

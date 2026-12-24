@@ -31,7 +31,7 @@ import { Mesa } from './store';
         @case ('ficha') { @if (me(); as c) { <div class="who">@if (c.portraitId) { <img [src]="'/api/media/' + c.portraitId" alt=""> }<div class="grow">@if (m.mine().length > 1) { <select aria-label="Personaje" (change)="meId.set($any($event.target).value)">@for (x of m.mine(); track x.id) { <option [value]="x.id" [selected]="x.id === c.id">{{ x.name }}</option> }</select> } @else { <h2 class="ell">{{ c.name }}</h2> }</div><a class="btn ghost icon" [routerLink]="['/personaje', c.id]" [queryParams]="{ editar: 1 }" aria-label="Editar ficha" title="Editar ficha"><ui-icon name="edit"/></a></div>
             <sheet-view [c]="c" [canRoll]="true" (roll)="dice.roll($event, c.id)" (changed)="m.saveSheet(c, $event)"/> }
           @else { <div class="empty"><h2>Aún no tienes personaje</h2><p>Créalo a mano o sube tu hoja en PDF.</p><button class="btn primary" (click)="creating.set(true)"><ui-icon name="plus"/>Crear personaje</button></div> } }
-        @case ('dados') { <dice-tray [as]="me()?.id ?? null"/> }
+        @case ('dados') { <dice-tray/> }
         @case ('dudas') { <input type="search" placeholder="Buscar: ventaja, agarrado, esquivar…" aria-label="Buscar una regla" [ngModel]="q()" (ngModelChange)="q.set($event)">@for (g of rules(); track g.group) { <h3 class="muted">{{ g.group }}</h3>@for (i of g.items; track i.n) { <details [open]="q().length > 2"><summary>{{ i.n }}</summary><p>{{ i.d }}</p></details> } } @empty { <p class="muted">Nada con ese nombre. Pregunta a tu DM.</p> } }
       }</div>
       <nav role="tablist">@for (t of tabs; track t.id) { <button role="tab" [attr.aria-selected]="tab() === t.id" (click)="toggle(t.id)"><ui-icon [name]="t.icon"/>{{ t.label }}</button> }</nav></aside>
@@ -52,6 +52,7 @@ export class PlayerView {
   readonly token = computed(() => this.m.scene()?.tokens.find((t) => t.characterId && t.characterId === this.me()?.id) ?? null);
   readonly other = computed(() => { const t = this.m.selected(); return t && !this.owns(t) ? t : null; });
   readonly rules = computed(() => { const n = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), q = n(this.q().trim()); return GLOSSARY.map((g) => ({ ...g, items: g.items.filter((i) => !q || n(i.n + i.d).includes(q)) })).filter((g) => g.items.length); });
+  constructor() { this.dice.as = () => this.me()?.id ?? null; }
   private owns(t: Token) { return !!t.ownerId && this.m.mine().some((c) => c.id === t.characterId); }
   readonly canMove = (t: Token) => this.owns(t);
   toggle(id: string) { this.tab.update((t) => (t === id && !matchMedia('(min-width:1000px)').matches ? '' : id)); }

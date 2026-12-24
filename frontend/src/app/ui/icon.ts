@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 const P: Record<string, string> = {
   brush: 'M20 4L10 14M14 4l6 6-7 6-5-5zM8 13c-3 0-3 4-5 6 3 1 7 0 7-4', wall: 'M3 5h18v14H3zM3 12h18M9 5v7M15 12v7M15 5v3M9 16v3', door: 'M5 21V4h10v17M15 6l4 2v13M3 21h18M12 12v1', undo: 'M8 5L4 9l4 4M4 9h10a6 6 0 010 12h-3', redo: 'M16 5l4 4-4 4M20 9H10a6 6 0 000 12h3',
   text: 'M5 6V4h14v2M12 4v16M9 20h6', eraser: 'M8 20l-5-5L14 4l7 7-9 9zM9 9l7 7M8 20h13', chair: 'M7 3v11h10V3M7 8h10M7 14v7M17 14v7', shuffle: 'M3 7h4l10 10h4M18 14l3 3-3 3M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3', rotate: 'M20 12a8 8 0 11-3-6.200M20 3v5h-5',
+  shake: 'M9 3h6a1 1 0 011 1v16a1 1 0 01-1 1H9a1 1 0 01-1-1V4a1 1 0 011-1zM11 18h2M4 8v8M1.500 10v4M20 8v8M22.500 10v4',
   flame: 'M12 3c1 4 6 6 6 11a6 6 0 01-12 0c0-2 1-3 2-4 0 2 1 3 2 3 1-3-1-6 2-10z',
   back: 'M15 5l-7 7 7 7', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', check: 'M5 12l5 5L20 7',
   user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6', users: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 20c0-4 3-6 7-6s7 2 7 6M16 3.5a4 4 0 010 7M18 14c3 .7 4 3 4 6',

@@ -5,6 +5,10 @@ const bool = (v, d) => (v == null || v === '' ? d : /^(1|true|yes|si)$/i.test(v)
 export function loadConfig(env = process.env) {
   return {
     port: int(env.PORT, 4300),
+    // Segundo puerto con HTTPS propio: sin él, el móvil no deja usar el sensor de movimiento.
+    httpsPort: int(env.HTTPS_PORT, 0),
+    httpsPublicPort: int(env.HTTPS_PUBLIC_PORT, int(env.HTTPS_PORT, 0)),
+    httpsHosts: (env.HTTPS_HOSTS || '').split(',').map((h) => h.trim().toLowerCase()).filter((h) => /^[a-z0-9.:-]+$/.test(h)),
     dataDir: env.DATA_DIR || './data',
     staticDir: env.STATIC_DIR || '../frontend/dist/frontend/browser',
     adminUsername: (env.ADMIN_USERNAME || 'admin').toLowerCase(),

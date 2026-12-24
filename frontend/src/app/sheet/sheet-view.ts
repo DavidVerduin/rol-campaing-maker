@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
+import { Shake } from '../dice/shake';
 import { Icon } from '../ui/icon';
 import { ABILITIES, Ability, abilityRoll, abName, Attack, attackRoll, Character, initiative, initRoll, mod, prof, RollAsk, saveBonus, saveRoll, sg, Sheet, SKILLS, skillBonus, skillRoll, spellAttack, spellDC } from './model';
 
@@ -29,7 +30,7 @@ import { ABILITIES, Ability, abilityRoll, abName, Attack, attackRoll, Character,
     } }
     @if (card(); as k) { <div class="card" role="dialog" [attr.aria-label]="k.ask?.label ?? k.title"><div class="row between"><h3>{{ k.ask?.label ?? k.title }}@if (k.ask?.expr) { <span class="badge brass">{{ k.ask!.expr }}</span> }</h3><button class="btn ghost icon" (click)="card.set(null)" aria-label="Cerrar"><ui-icon name="close"/></button></div>
       @if (k.text) { <p>{{ k.text }}</p> } @if (k.ask?.why?.length) { <p class="muted small">{{ k.ask!.why.join(' · ') }}</p> }
-      @if (canRoll() && k.ask) { <div class="rb">@if (k.ask.expr) { <button class="btn primary" (click)="go(k.ask, '')"><ui-icon name="dice"/>{{ k.ask.damage ? 'Atacar' : 'Tirar' }}</button><button class="btn" (click)="go(k.ask, 'adv')">Ventaja</button><button class="btn" (click)="go(k.ask, 'dis')">Desventaja</button> } @if (k.ask.damage) { <button class="btn" (click)="dmg(k.ask, false)">Daño {{ k.ask.damage }}</button><button class="btn" (click)="dmg(k.ask, true)">Daño crítico</button> }</div> }</div> }`,
+      @if (canRoll() && k.ask) { <div class="rb">@if (k.ask.expr) { <button class="btn primary" (click)="go(k.ask, '')"><ui-icon name="dice"/>{{ k.ask.damage ? 'Atacar' : 'Tirar' }}</button><button class="btn" (click)="go(k.ask, 'adv')">Ventaja</button><button class="btn" (click)="go(k.ask, 'dis')">Desventaja</button> } @if (k.ask.damage) { <button class="btn" (click)="dmg(k.ask, false)">Daño {{ k.ask.damage }}</button><button class="btn" (click)="dmg(k.ask, true)">Daño crítico</button> }</div>@if (shake?.on() && shake!.target(); as t) { <p class="small muted sh"><ui-icon name="shake"/>{{ t.text }}</p> } }</div> }`,
   styles: `:host{display:grid;gap:.9rem;align-content:start} .hp{display:grid;gap:.6rem} .big{font:700 1.7rem var(--serif);line-height:1} .big small{font-size:1rem;color:var(--muted)} .tmp{color:var(--sky)!important} .bar{height:12px;border-radius:9px;background:var(--felt);overflow:hidden} .bar i{display:block;height:100%;background:var(--leaf);transition:width .3s} .bar i.low{background:var(--wine)}
     .q{display:grid;grid-template-columns:1fr 78px 1fr;gap:.4rem} .q input{text-align:center} .res{display:flex;align-items:center;gap:.5rem} .death{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;align-items:center;padding:.7rem;border:1px solid var(--wine);border-radius:10px} .death span{display:flex;align-items:center;gap:.35rem} .pip{width:26px;height:26px;border-radius:50%;border:2px solid var(--muted);background:none;cursor:pointer;padding:0} .pip.on{background:var(--brass);border-color:var(--brass)} .pip.ok.on{background:var(--leaf);border-color:var(--leaf)} .pip.ko.on{background:var(--wine);border-color:var(--wine)}
     .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem} .stats.three{grid-template-columns:repeat(3,1fr)} .stats button{border:1px solid var(--line);border-radius:10px;background:var(--felt);color:var(--muted);font:400 .78rem var(--sans);padding:.45rem .1rem;cursor:pointer;min-width:0;min-height:58px} .stats b{display:block;font:700 1.15rem var(--serif);color:var(--paper);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -37,7 +38,7 @@ import { ABILITIES, Ability, abilityRoll, abName, Attack, attackRoll, Character,
     .abs{display:grid;grid-template-columns:repeat(6,1fr);gap:.35rem} .abs button{display:grid;justify-items:center;padding:.5rem 0;border:1px solid var(--line);border-radius:10px;background:var(--felt-3);color:inherit;font:inherit;cursor:pointer} .abs b{font:700 1.35rem var(--serif);line-height:1.2} .abs small{font-size:.8rem} .ls{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:0 .8rem} .ls button{display:flex;align-items:center;gap:.6rem;min-height:44px;border:0;border-bottom:1px solid #34504a80;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0 .3rem} .ls button:hover,.abs button:hover,.stats button:hover{border-color:var(--brass)}
     .dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--muted);flex:none} .dot.on{background:var(--brass);border-color:var(--brass)} .dot.two{box-shadow:0 0 0 2px var(--felt-2),0 0 0 4px var(--brass)}
     .atk{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .7rem;min-height:52px;padding:.5rem .8rem;border:1px solid var(--line);border-radius:10px;background:var(--felt-3);color:inherit;font:inherit;text-align:left;cursor:pointer} .atk small{flex-basis:100%} .atk:hover{border-color:var(--brass)} .lv{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;margin-top:.3rem} details{border-bottom:1px solid var(--line)} summary{min-height:44px;display:flex;align-items:center;cursor:pointer} details p{padding-bottom:.7rem;white-space:pre-wrap;color:var(--muted)} .txt{white-space:pre-wrap;overflow-wrap:anywhere} .money{display:flex;gap:1rem;flex-wrap:wrap}
-    .card{position:sticky;bottom:0;background:var(--felt-3);border:1px solid var(--brass);border-radius:14px;padding:.6rem .9rem .9rem;display:grid;gap:.5rem;box-shadow:0 -10px 30px #0009;z-index:3} .rb{display:flex;flex-wrap:wrap;gap:.4rem} .rb .btn{flex:1 1 30%}`,
+    .card{position:sticky;bottom:0;background:var(--felt-3);border:1px solid var(--brass);border-radius:14px;padding:.6rem .9rem .9rem;display:grid;gap:.5rem;box-shadow:0 -10px 30px #0009;z-index:3} .rb{display:flex;flex-wrap:wrap;gap:.4rem} .rb .btn{flex:1 1 30%} .sh{display:flex;align-items:center;gap:.4rem}`,
 })
 export class SheetView {
   readonly c = input.required<Character>(); readonly canRoll = input(false);
@@ -48,14 +49,21 @@ export class SheetView {
   readonly texts = [{ k: 'features', n: 'Rasgos y aptitudes' }, { k: 'proficiencies', n: 'Competencias e idiomas' }, { k: 'story', n: 'Personalidad e historia' }, { k: 'notes', n: 'Notas' }];
   readonly tabs = computed(() => { const s = this.s(); return [{ id: 'hab', label: 'Tiradas' }, { id: 'atq', label: 'Combate' }, ...(s && (s.castAbility || s.spells.length) ? [{ id: 'mag', label: 'Magia' }] : []), { id: 'eq', label: 'Equipo' }, { id: 'ras', label: 'Rasgos' }]; });
   readonly spells = computed(() => { const s = this.s(); return s ? Array.from({ length: 10 }, (_, level) => ({ level, slot: level ? s.slots[level - 1] : { max: 0, used: 0 }, items: s.spells.filter((p) => p.level === level) })).filter((g) => g.items.length || g.slot.max) : []; });
+  /** Fuera de la mesa no hay dados ni sacudida. */
+  readonly shake = inject(Shake, { optional: true }); private readonly attacked = signal(false);
+  constructor() {
+    if (!this.shake) return;
+    const s = this.shake; inject(DestroyRef).onDestroy(() => s.target.set(null));
+    effect(() => { const a = this.canRoll() ? this.card()?.ask : null; s.target.set(!a ? null : a.damage && (this.attacked() || !a.expr) ? { text: 'Sacude para tirar el daño', run: () => this.dmg(a, false) } : { text: a.damage ? 'Sacude para atacar' : 'Sacude para tirar', run: () => this.go(a, '') }); });
+  }
   abName(a: Ability | '') { return a ? abName(a) : ''; }
   plus(n: number) { return n < 0 ? `${n}` : `+${n}`; }
   init() { return initRoll(this.s()!); }
   range(n: number) { return Array.from({ length: n }, (_, i) => i + 1); }
   ask(ask: RollAsk, text = '') { this.card.set({ ask, text }); }
   info(title: string, text: string) { this.card.set({ title, text }); }
-  attack(a: Attack) { this.card.set({ ask: attackRoll(a), text: a.damage ? `Si aciertas: ${a.damage}` : '' }); }
-  go(a: RollAsk, mode: '' | 'adv' | 'dis') { this.roll.emit({ label: a.label, expr: a.expr, mode }); if (!a.damage) this.card.set(null); }
+  attack(a: Attack) { this.attacked.set(false); this.card.set({ ask: attackRoll(a), text: a.damage ? `Si aciertas: ${a.damage}` : '' }); }
+  go(a: RollAsk, mode: '' | 'adv' | 'dis') { this.roll.emit({ label: a.label, expr: a.expr, mode }); if (a.damage) this.attacked.set(true); else this.card.set(null); }
   /** Crítico de 5e: se duplican los dados, no los modificadores. */
   dmg(a: RollAsk, crit: boolean) { this.roll.emit({ label: `Daño de ${a.label}${crit ? ' (crítico)' : ''}`, expr: crit ? a.damage!.replace(/(\d*)d(\d+)/gi, (_, n, d) => `${(Number(n) || 1) * 2}d${d}`) : a.damage!, mode: '' }); this.card.set(null); }
   set(p: Partial<Sheet>) { if (this.c().canEdit) this.changed.emit(p); }

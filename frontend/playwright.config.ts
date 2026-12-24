@@ -14,6 +14,6 @@ export default defineConfig({
   webServer: {
     command: 'rm -rf /tmp/rol-e2e && node --disable-warning=ExperimentalWarning ../backend/src/server.js',
     url: `http://127.0.0.1:${PORT}/api/health`, reuseExistingServer: false,
-    env: { PORT: String(PORT), DATA_DIR: '/tmp/rol-e2e', ADMIN_PASSWORD: 'admin-pass-1', LOGIN_MAX_ATTEMPTS: '1000', SIGNUP_MAX_PER_HOUR: '1000', STATIC_DIR: 'dist/frontend/browser' },
+    env: { PORT: String(PORT), HTTPS_PORT: String(PORT + 1), DATA_DIR: '/tmp/rol-e2e', ADMIN_PASSWORD: 'admin-pass-1', LOGIN_MAX_ATTEMPTS: '1000', SIGNUP_MAX_PER_HOUR: '1000', STATIC_DIR: 'dist/frontend/browser' },
   },
 });

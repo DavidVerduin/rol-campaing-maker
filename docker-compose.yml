@@ -6,7 +6,7 @@ services:
     image: ${ROL_IMAGE:-ghcr.io/davidverduin/rol-campaing-maker:latest}
     build: .
     container_name: rol-campaing-maker
-    ports: ["${ROL_PORT:-4300}:4300"]
+    ports: ["${ROL_PORT:-4300}:4300", "${ROL_HTTPS_PORT:-4301}:4301"]
     environment:
       - ADMIN_USERNAME=${ROL_ADMIN_USER:-admin}
       - ADMIN_PASSWORD=${ROL_ADMIN_PASSWORD:-}
@@ -14,6 +14,9 @@ services:
       - MIN_FREE_DISK_MB=${ROL_MIN_FREE_DISK_MB:-2048}
       - COOKIE_SECURE=${ROL_COOKIE_SECURE:-0}
       - TRUST_PROXY=${ROL_TRUST_PROXY:-0}
+      - HTTPS_PORT=4301
+      - HTTPS_PUBLIC_PORT=${ROL_HTTPS_PORT:-4301}
+      - HTTPS_HOSTS=${ROL_HTTPS_HOSTS:-}
       - TZ=${TZ:-Europe/Madrid}
     volumes: ["rol-data:/data"]
     restart: unless-stopped

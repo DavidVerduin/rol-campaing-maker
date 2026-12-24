@@ -55,7 +55,7 @@ export function createApp({ db, config, log = console }) {
 
   const events = new EventEmitter();
   const auth = createAuth(db, { ...config, validInvite: (code) => validInvite(db, code) });
-  app.get('/api/health', (_req, res) => res.json({ status: 'ok', version: VERSION }));
+  app.get('/api/health', (_req, res) => res.json({ status: 'ok', version: VERSION, httpsPort: config.httpsReady ? config.httpsPublicPort : null }));
   app.use('/api/auth', auth.router);
   app.use('/api', auth.requireUser);
   app.use('/api/admin', auth.requireAdmin, createAdminRouter({ db, config, auth, usage: (id) => usage(db, id), onUserChanged: (id) => events.emit('user:revoked', id) }));
