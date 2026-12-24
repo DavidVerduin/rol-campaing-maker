@@ -63,3 +63,10 @@ test('administración: solo admin; desactiva, cambia cuota y cierra el registro'
   await adm.patch('/api/admin/settings', { registrationOpen: false });
   assert.equal((await s.client().post('/api/auth/register', { username: 'beto', password: 'password-1' })).status, 403);
 });
+
+test('los tutoriales vistos se guardan en la cuenta', async (t) => {
+  const s = await start(t), a = await s.user('ana'); assert.deepEqual(a.user.tours, []);
+  assert.deepEqual((await a.patch('/api/auth/me', { tours: ['inicio', 'inicio', 'mapa'] })).body.user.tours, ['inicio', 'mapa']);
+  for (const tours of [['otro'], 'inicio', [null]]) assert.equal((await a.patch('/api/auth/me', { tours })).status, 400);
+  const b = s.client(); await b.post('/api/auth/login', { username: 'ana', password: 'password-1' }); assert.deepEqual((await b.get('/api/auth/session')).body.user.tours, ['inicio', 'mapa']);
+});

@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { get, patch, post } from './api';
 
-export interface User { id: string; username: string; displayName: string; role: 'admin' | 'user'; }
+export interface User { id: string; username: string; displayName: string; role: 'admin' | 'user'; /** Tutoriales vistos o rechazados. */ tours: string[]; }
 
 @Injectable({ providedIn: 'root' })
 export class Session {

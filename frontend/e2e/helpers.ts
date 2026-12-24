@@ -12,12 +12,13 @@ export async function shot(page: Page, info: TestInfo, name: string) {
   expect(gap, `el tablero no llena su zona en ${name}`).toBeLessThanOrEqual(1);
   await page.screenshot({ path: `test-results/shots/${name}-${info.project.name}.png` });
 }
-export async function newUser(browser: Browser, info: TestInfo, name: string) {
+export async function newUser(browser: Browser, info: TestInfo, name: string, tours = false) {
   const u = info.project.use;
   const ctx = await browser.newContext({ baseURL: u.baseURL, viewport: u.viewport, hasTouch: u.hasTouch, isMobile: u.isMobile });
   const username = uniq(name.toLowerCase());
   const r = await ctx.request.post('/api/auth/register', { data: { username, displayName: name, password: 'password-1' } });
   expect(r.status()).toBe(201);
+  if (!tours) expect((await ctx.request.patch('/api/auth/me', { data: { tours: ['inicio', 'campana', 'mapa', 'mesa-dm', 'mesa-jugador'] } })).ok()).toBe(true); // los demás tests van sin tutorial
   const page = await ctx.newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));

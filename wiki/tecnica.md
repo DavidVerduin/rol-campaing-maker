@@ -52,6 +52,10 @@
 - A quién alcanza un área lo calcula cada navegador con las fichas que ya ve: no delata enemigos ocultos.
 - Los efectos se sintetizan en el navegador (`music/effects.ts`), sin ficheros. Usan el volumen y el silencio de la música.
 
+## Tutorial
+- Los pasos son datos (`frontend/src/app/tour/steps.ts`): texto, control que se señala, pestaña que abrir y, si se practica, qué debe cambiar. Un paso cuyo control no está en pantalla se salta.
+- Al cambiar un `aria-label` o un `data-tour`, revisa los pasos: `tour.spec.ts` recorre todos y falla si uno no aparece.
+
 ## Desarrollo
 - `scripts/check.sh` pasa lint, tests, compilación y navegador en móvil, tablet y PC. El host no necesita Node.
 - Las decisiones y sus motivos están en `docs/decisiones.md`; el estado, en `docs/progreso.md`.

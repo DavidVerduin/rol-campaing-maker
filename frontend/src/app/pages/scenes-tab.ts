@@ -13,7 +13,7 @@ import { ImageField } from '../ui/library';
 
 @Component({
   selector: 'scenes-tab', imports: [MapCanvas, Icon, Dialog, ImageField, FormsModule, RouterLink], changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div class="row between"><h2>Escenarios</h2><button class="btn primary" (click)="creating.set(true)"><ui-icon name="plus"/>Nuevo escenario</button></div>
+  template: `<div class="row between"><h2>Escenarios</h2><button class="btn primary" data-tour="nuevo-escenario" (click)="creating.set(true)"><ui-icon name="plus"/>Nuevo escenario</button></div>
     @if (list(); as l) { @if (!l.length) { <div class="empty"><p>Un escenario es un lugar de la aventura: su mapa, su cuadrícula, sus fichas y su música.</p></div> }
     <div class="cards">@for (s of l; track s.id; let i = $index) { <article><a class="th" [routerLink]="['/mesa', cid()]" [queryParams]="{ escena: s.id }" [attr.aria-label]="'Abrir ' + s.name">@if (s.mapId) { <img [src]="'/api/media/' + s.mapId" alt="" loading="lazy"> } @else if (s.design) { <map-canvas [design]="s.design"/> } @else { <ui-icon name="map"/> } @if (s.id === active()) { <span class="badge brass">En la mesa</span> }</a>
       <div class="b"><h3 class="ell">{{ s.name }}</h3><p class="small muted">{{ s.tokens }} {{ s.tokens === 1 ? 'ficha' : 'fichas' }}</p>

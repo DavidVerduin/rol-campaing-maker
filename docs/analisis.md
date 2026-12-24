@@ -31,6 +31,7 @@ Cuarta revisión (2026-12-24), tras hacer T13–T18. Cada vuelta: mirar la mesa 
 | Audios propios como efectos | Un aullido grabado por el grupo | Pequeño |
 
 ## Decisiones de diseño
+- **Se aprende haciendo.** El tutorial (T19) señala los botones de verdad, y mover la ficha, tirar y dibujar se practican. Nunca se impone: pregunta una vez.
 - **Los muros salen solos.** Se pinta suelo y el muro aparece donde el interior toca el vacío o el exterior. Unir dos salas es pintar encima.
 - **El mapa es un dibujo, no una imagen.** Pesa unos KB, no gasta cuota, se edita durante la partida y el servidor puede recortar lo que está bajo la niebla.
 - **También sirve sobre una imagen.** Quien ya tiene un mapa traza encima los muros y las puertas para la visión.

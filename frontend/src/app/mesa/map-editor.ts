@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, output, signal } from '@angular/core';
+import { Tour } from '../tour/tour';
 import { Icon } from '../ui/icon';
 import type { Pen } from './board';
 import { blank, Design, EdgeKind, edgeLine, edgeNear, edgesAlong, flood, MapLabel, MapObject, MAX_SIDE, resize, setCells, STYLES, StyleId, TERRAINS, VOID } from './design';
@@ -20,7 +21,7 @@ const DOORS: { id: EdgeKind; name: string }[] = [{ id: 'door', name: 'Puerta' },
 /** Creador de mapas. Dibuja sobre el escenario abierto; cada trazo se ve al momento y se guarda solo. */
 @Component({
   selector: 'map-editor', imports: [Icon, MapCanvas, LightOptions], changeDetection: ChangeDetectionStrategy.OnPush, host: { '(document:keydown)': 'key($event)' },
-  template: `<div class="hd"><h2 class="grow">Crear mapa</h2><button class="btn icon" [disabled]="!past().length" (click)="undo()" aria-label="Deshacer" title="Deshacer (Ctrl+Z)"><ui-icon name="undo"/></button><button class="btn icon" [disabled]="!future().length" (click)="redo()" aria-label="Rehacer" title="Rehacer (Ctrl+Y)"><ui-icon name="redo"/></button><button class="btn primary" (click)="closed.emit()">Listo</button></div>
+  template: `<div class="hd"><h2 class="grow">Crear mapa</h2><button class="btn icon" [disabled]="!past().length" (click)="undo()" aria-label="Deshacer" title="Deshacer (Ctrl+Z)"><ui-icon name="undo"/></button><button class="btn icon" [disabled]="!future().length" (click)="redo()" aria-label="Rehacer" title="Rehacer (Ctrl+Y)"><ui-icon name="redo"/></button><button class="btn ghost icon" (click)="tour.start('mapa')" aria-label="Ver el tutorial" title="Ver el tutorial"><ui-icon name="help"/></button><button class="btn primary" data-tour="mapa-listo" (click)="closed.emit()">Listo</button></div>
     <div class="tools" role="radiogroup" aria-label="Herramienta">@for (t of tools; track t.id) { <button role="radio" [attr.aria-checked]="tool() === t.id" (click)="use(t.id)"><ui-icon [name]="t.icon"/>{{ t.name }}</button> }</div>
     <p class="small muted">{{ help() }}</p>
     @switch (tool()) {
@@ -46,6 +47,7 @@ const DOORS: { id: EdgeKind; name: string }[] = [{ id: 'door', name: 'Puerta' },
     .looks{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:.4rem} .looks button{display:flex;align-items:center;gap:.6rem;padding:.4rem;border:2px solid var(--line);border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer} .looks button[aria-checked=true]{border-color:var(--brass)} .looks map-canvas{width:42px;height:42px;border-radius:7px;overflow:hidden;flex:none} .looks b,.looks small{display:block;line-height:1.15} .sz{flex-wrap:nowrap;align-items:end} .sz .small{padding-bottom:.7rem} .sel{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;padding:.6rem .8rem;border:1px solid var(--brass);border-radius:12px} .all{flex-basis:100%}`,
 })
 export class MapEditor implements OnDestroy {
+  readonly tour = inject(Tour);
   readonly m = inject(Mesa); readonly closed = output<void>();
   readonly tools = TOOLS; readonly terrains = TERRAINS; readonly styles = STYLES; readonly gens = GENERATORS; readonly doors = DOORS; readonly objects = OBJECTS; readonly groups = GROUPS; readonly max = MAX_SIDE;
   readonly shapes = [{ id: 'rect' as const, name: 'Sala' }, { id: 'brush' as const, name: 'Pincel' }, { id: 'fill' as const, name: 'Rellenar' }];

@@ -12,6 +12,7 @@ test('crear cuenta, salir y volver a entrar', async ({ page }, info) => {
   await page.getByLabel('Contraseña').fill('password-1');
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page.getByRole('heading', { name: 'Mis campañas' })).toBeVisible();
+  await page.getByRole('button', { name: 'Ahora no' }).click();
   await shot(page, info, '02-inicio');
   await page.getByRole('link', { name: 'Ana' }).click();
   await shot(page, info, '03-cuenta');

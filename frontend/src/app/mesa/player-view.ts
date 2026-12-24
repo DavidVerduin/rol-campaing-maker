@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DiceStage } from '../dice/stage';
 import { Dice } from '../dice/store';
@@ -8,6 +8,7 @@ import { NewCharacter } from '../pages/characters-tab';
 import { define } from '../sheet/glossary';
 import { Manual } from '../manual/manual';
 import { SheetView } from '../sheet/sheet-view';
+import { Tour } from '../tour/tour';
 import { Icon } from '../ui/icon';
 import { AreaTools } from './area-tools';
 import { Board } from './board';
@@ -31,16 +32,16 @@ import { Mesa } from './store';
     <aside [class.open]="tab()"><div class="pan">@switch (tab()) {
         @case ('ficha') { @if (me(); as c) { <div class="who">@if (c.portraitId) { <img [src]="'/api/media/' + c.portraitId" alt=""> }<div class="grow">@if (m.mine().length > 1) { <select aria-label="Personaje" (change)="meId.set($any($event.target).value)">@for (x of m.mine(); track x.id) { <option [value]="x.id" [selected]="x.id === c.id">{{ x.name }}</option> }</select> } @else { <h2 class="ell">{{ c.name }}</h2> }</div><a class="btn ghost icon" [routerLink]="['/personaje', c.id]" [queryParams]="{ editar: 1 }" aria-label="Editar ficha" title="Editar ficha"><ui-icon name="edit"/></a></div>
             <sheet-view [c]="c" [canRoll]="true" (roll)="dice.roll($event, c.id)" (changed)="m.saveSheet(c, $event)"/> }
-          @else { <div class="empty"><h2>Aún no tienes personaje</h2><p>Créalo paso a paso o sube tu hoja en PDF.</p><button class="btn primary" (click)="creating.set(true)"><ui-icon name="plus"/>Crear personaje</button></div> } }
+          @else { <div class="empty"><h2>Aún no tienes personaje</h2><p>Créalo paso a paso o sube tu hoja en PDF.</p><button class="btn primary" data-tour="crear-personaje" (click)="creating.set(true)"><ui-icon name="plus"/>Crear personaje</button></div> } }
         @case ('dados') { <dice-tray/> }
-        @case ('dudas') { @defer (on immediate) { <app-manual [sheet]="me()?.canEdit ? me()!.sheet : null" (changed)="m.saveSheet(me()!, $event)"/> } @placeholder { <p class="muted">Abriendo el manual…</p> } }
+        @case ('dudas') { <button class="btn tu" (click)="tour.start('mesa-jugador')"><ui-icon name="help"/>Ver el tutorial de la mesa</button>@defer (on immediate) { <app-manual [sheet]="me()?.canEdit ? me()!.sheet : null" (changed)="m.saveSheet(me()!, $event)"/> } @placeholder { <p class="muted">Abriendo el manual…</p> } }
       }</div>
-      <nav role="tablist">@for (t of tabs; track t.id) { <button role="tab" [attr.aria-selected]="tab() === t.id" (click)="toggle(t.id)"><ui-icon [name]="t.icon"/>{{ t.label }}</button> }</nav></aside>
+      <nav role="tablist">@for (t of tabs; track t.id) { <button role="tab" [attr.data-tour]="t.id" [attr.aria-selected]="tab() === t.id" (click)="toggle(t.id)"><ui-icon [name]="t.icon"/>{{ t.label }}</button> }</nav></aside>
     @if (creating()) { <new-character [cid]="m.campaign().id" (closed)="creating.set(false)" (created)="creating.set(false)"/> }`,
   styles: `:host{display:grid;height:100dvh;overflow:clip;grid-template:auto 1fr auto/minmax(0,1fr)} header{grid-row:1;display:flex;align-items:center;gap:.5rem;padding:.3rem .6rem;background:var(--felt-2);border-bottom:1px solid var(--line);font-family:var(--serif)} .off{color:var(--wine);border-color:var(--wine)} .meas{--lift:8.4rem} .stage{position:relative;display:grid;min-height:0;min-width:0}
     .fl{position:absolute;right:.7rem;top:.7rem;display:grid;gap:.4rem} .wait{position:absolute;place-self:center;text-align:center;padding:1rem 1.3rem;margin:1rem;border-radius:14px;background:color-mix(in srgb,var(--felt-2) 92%,transparent)} .oc{position:absolute;left:.7rem;right:4.2rem;top:.7rem;max-width:340px;background:var(--felt-2);border:1px solid var(--line);border-radius:14px;padding:.7rem;display:grid;gap:.5rem;max-height:70%;overflow:auto} .oc.low{top:8.2rem} .im{width:44px;height:44px;border-radius:50%;border:2px solid;overflow:hidden;display:grid;place-items:center;font:700 1.1rem var(--serif);flex:none} .im img{width:100%;height:100%;object-fit:cover}
     aside{background:var(--felt-2);border-top:1px solid var(--line);display:grid;grid-template-rows:0fr auto;min-height:0;transition:grid-template-rows .2s} aside.open{grid-template-rows:56dvh auto} .pan{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:0 1rem} .open .pan{padding:.8rem 1rem} nav{display:flex;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)} nav button{flex:1;display:grid;justify-items:center;gap:.1rem;padding:.5rem 0;background:none;border:0;border-top:3px solid transparent;color:var(--muted);font:500 .95rem var(--sans);cursor:pointer} nav ui-icon{width:1.6em;height:1.6em} nav button[aria-selected=true]{color:var(--brass);border-color:var(--brass)}
-    .who{display:flex;align-items:center;gap:.7rem;margin-bottom:.7rem} .who img{width:48px;height:48px;border-radius:50%;object-fit:cover}
+    .tu{margin-bottom:.8rem} .who{display:flex;align-items:center;gap:.7rem;margin-bottom:.7rem} .who img{width:48px;height:48px;border-radius:50%;object-fit:cover}
     @media(min-width:1000px){:host{grid-template:auto 1fr/1fr 420px} header{grid-column:1/-1} aside,aside.open{grid-template-rows:1fr;border-top:0;border-left:1px solid var(--line);grid-template-rows:auto 1fr} nav{order:-1;border-top:0;border-bottom:1px solid var(--line)} .pan,.open .pan{padding:1rem}}
     @media(max-height:500px) and (max-width:999px){:host{grid-template:auto 1fr/1fr auto} header{grid-column:1/-1} aside{border-top:0;grid-template-rows:none;grid-template-columns:0 auto} aside.open{grid-template-rows:none;grid-template-columns:min(380px,50vw) auto} aside .pan{padding:0} nav{flex-direction:column;border-top:0;border-left:1px solid var(--line)} nav button{padding:0 .8rem;align-content:center}}`,
 })
@@ -52,7 +53,8 @@ export class PlayerView {
   readonly meId = linkedSignal(() => this.m.mine()[0]?.id ?? ''); readonly me = computed(() => this.m.mine().find((c) => c.id === this.meId()) ?? this.m.mine()[0] ?? null);
   readonly token = computed(() => this.m.scene()?.tokens.find((t) => t.characterId && t.characterId === this.me()?.id) ?? null);
   readonly other = computed(() => { const t = this.m.selected(); return t && !this.owns(t) ? t : null; });
-  constructor() { this.dice.as = () => this.me()?.id ?? null; }
+  readonly tour = inject(Tour);
+  constructor() { this.tour.offer('mesa-jugador'); inject(DestroyRef).onDestroy(() => this.tour.leave('mesa-jugador')); this.dice.as = () => this.me()?.id ?? null; }
   private owns(t: Token) { return !!t.ownerId && this.m.mine().some((c) => c.id === t.characterId); }
   readonly canMove = (t: Token) => this.owns(t);
   toggle(id: string) { this.tab.update((t) => (t === id && !matchMedia('(min-width:1000px)').matches ? '' : id)); }
