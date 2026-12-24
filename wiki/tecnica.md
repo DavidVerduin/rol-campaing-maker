@@ -46,6 +46,12 @@
 - El asistente genera la hoja con `manual/build.ts`. Una prueba crea las 108 combinaciones de raza y clase y comprueba que el servidor las acepta.
 - «Gasta 1 de X» en las notas de un ataque descuenta ese recurso al tirarlo.
 
+## Ambiente
+- Las paletas son datos (`frontend/src/app/core/themes.ts`) y se aplican como variables CSS. Una prueba calcula el contraste de cada texto sobre cada fondo: ninguno baja de 4,5:1 (AA). Al añadir una, incluye su nombre en `THEMES` de `backend/src/campaigns.js`.
+- Las plantillas de área viven en la memoria del servidor (`realtime/ambient.js`): una por persona y escenario. Se pierden al reiniciar o cuando la mesa se queda vacía.
+- A quién alcanza un área lo calcula cada navegador con las fichas que ya ve: no delata enemigos ocultos.
+- Los efectos se sintetizan en el navegador (`music/effects.ts`), sin ficheros. Usan el volumen y el silencio de la música.
+
 ## Desarrollo
 - `scripts/check.sh` pasa lint, tests, compilación y navegador en móvil, tablet y PC. El host no necesita Node.
 - Las decisiones y sus motivos están en `docs/decisiones.md`; el estado, en `docs/progreso.md`.

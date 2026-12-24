@@ -3,6 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { del, get, patch, post } from '../core/api';
 import { Session } from '../core/session';
+import { Look } from '../core/look';
+import { Theme, THEMES } from '../core/themes';
 import { Toast } from '../core/toast';
 import { Icon } from '../ui/icon';
 import { ImageField, Library } from '../ui/library';
@@ -30,16 +32,20 @@ import { ScenesTab } from './scenes-tab';
       @case ('ajustes') { <form class="panel" (ngSubmit)="save()"><h2>Datos de la campaña</h2>
           <label class="field"><span>Nombre</span><input name="n" [(ngModel)]="name" maxlength="80" required></label>
           <label class="field"><span>Descripción (la ven los jugadores)</span><textarea name="d" rows="6" [(ngModel)]="description" maxlength="2000"></textarea></label><ui-image-field label="Portada" [value]="c.coverId" [max]="1280" (changed)="cover($event)"/><div><button class="btn primary">Guardar</button></div></form>
+        <section class="panel"><h2>Paleta</h2><p class="muted">Los colores de la mesa. El cambio llega al momento a todos los jugadores.</p>
+          <div class="pals" role="radiogroup" aria-label="Paleta">@for (t of themes; track t.id) { <button class="pal" role="radio" [attr.aria-checked]="c.theme === t.id" (click)="paint(t)" [style.background]="t.vars['felt-2']" [style.color]="t.vars['paper']" [style.border-color]="c.theme === t.id ? t.vars['brass'] : t.vars['line']"><b>{{ t.name }}</b><span class="small" [style.color]="t.vars['muted']">{{ t.hint }}</span><span class="dots" aria-hidden="true">@for (k of ['brass', 'wine', 'leaf', 'sky', 'violet']; track k) { <i [style.background]="t.vars[k]"></i> }</span></button> }</div></section>
         <section class="panel"><h2>Copia de la campaña</h2><p class="muted">Un fichero con los escenarios, personajes, notas, música e imágenes. Puedes importarlo desde «Mis campañas», aquí o en otro servidor. No incluye los jugadores ni las tiradas.</p><div><a class="btn" [href]="'/api/campaigns/' + id() + '/export'" download><ui-icon name="down"/>Descargar copia</a></div></section>
         <section class="panel"><h2>Borrar campaña</h2><p class="muted">Se borran sus escenarios, personajes y tiradas. Tus imágenes y músicas se conservan. No se puede deshacer.</p>
           <label class="field"><span>Escribe «{{ c.name }}» para confirmar</span><input name="x" [(ngModel)]="confirmName"></label><div><button class="btn danger" [disabled]="confirmName !== c.name" (click)="remove()"><ui-icon name="trash"/>Borrar campaña</button></div></section> }
     }</main>}`,
   styles: `nav{display:flex;gap:.2rem;overflow-x:auto;border-bottom:1px solid var(--line);padding:0 clamp(.4rem,3vw,1.4rem);background:var(--felt-2);scrollbar-width:none}
     nav button{display:flex;align-items:center;gap:.45rem;min-height:48px;padding:0 .9rem;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font:500 1rem var(--sans);cursor:pointer;white-space:nowrap} nav button[aria-selected=true]{color:var(--paper);border-color:var(--brass)}
-    .m{display:flex;align-items:center;gap:.8rem;min-height:48px} .av{width:38px;height:38px;border-radius:50%;background:var(--felt-3);display:grid;place-items:center;font:700 1.1rem var(--serif);color:var(--brass);flex:none}`,
+    .m{display:flex;align-items:center;gap:.8rem;min-height:48px} .av{width:38px;height:38px;border-radius:50%;background:var(--felt-3);display:grid;place-items:center;font:700 1.1rem var(--serif);color:var(--brass);flex:none}
+    .pals{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr))} .pal{display:grid;gap:.25rem;align-content:start;padding:.8rem .9rem;border:2px solid;border-radius:12px;font:inherit;text-align:left;cursor:pointer} .pal b{font:700 1.15rem var(--serif)} .dots{display:flex;gap:.35rem;margin-top:.3rem} .dots i{width:18px;height:18px;border-radius:50%}`,
 })
 export class CampaignPage implements OnInit {
   readonly id = input.required<string>(); readonly s = inject(Session); private readonly toast = inject(Toast); private readonly router = inject(Router);
+  private readonly look = inject(Look); readonly themes = THEMES;
   readonly c = signal<any>(null); name = ''; description = ''; confirmName = '';
   readonly tabs = computed(() => [{ id: 'escenarios', label: 'Escenarios', icon: 'map', dm: true }, { id: 'personajes', label: 'Personajes', icon: 'sheet', dm: false }, { id: 'jugadores', label: 'Jugadores', icon: 'users', dm: false }, { id: 'medios', label: 'Medios', icon: 'image', dm: true }, { id: 'ajustes', label: 'Ajustes', icon: 'gear', dm: true }].filter((t) => !t.dm || this.c()?.isDM));
   private readonly chosen = signal(new URLSearchParams(location.search).get('tab') ?? '');
@@ -50,7 +56,7 @@ export class CampaignPage implements OnInit {
   async load() {
     const c = await this.toast.try(() => get(`/campaigns/${this.id()}`));
     if (!c) { this.router.navigate(['/']); return; }
-    this.c.set(c); this.name = c.name; this.description = c.description;
+    this.c.set(c); this.look.set(c.theme); this.name = c.name; this.description = c.description;
   }
   async copy() {
     try { await navigator.clipboard.writeText(this.link()); }
@@ -62,5 +68,6 @@ export class CampaignPage implements OnInit {
   async leave() { if (confirm('¿Abandonar la campaña?') && await this.toast.try(() => del(`/campaigns/${this.id()}/members/${this.s.user()!.id}`))) this.router.navigate(['/']); }
   async save() { if (await this.toast.try(() => patch(`/campaigns/${this.id()}`, { name: this.name, description: this.description }), 'Cambios guardados')) this.load(); }
   async cover(coverId: string | null) { if (await this.toast.try(() => patch(`/campaigns/${this.id()}`, { coverId }))) this.c.update((c) => ({ ...c, coverId })); }
+  async paint(t: Theme) { if (await this.toast.try(() => patch(`/campaigns/${this.id()}`, { theme: t.id }))) { this.c.update((c) => ({ ...c, theme: t.id })); this.look.set(t.id); } }
   async remove() { if (await this.toast.try(() => del(`/campaigns/${this.id()}`), 'Campaña borrada')) this.router.navigate(['/']); }
 }

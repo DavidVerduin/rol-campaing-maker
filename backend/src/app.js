@@ -9,6 +9,7 @@ import { createCampaignsRouter, createInvitesRouter, newCode, validInvite } from
 import { attachCombat } from './combat.js';
 import { attachDice } from './dice.js';
 import { attachMusic } from './music.js';
+import { attachAmbient } from './realtime/ambient.js';
 import { fail } from './lib/util.js';
 import { createBackupRouter } from './backup.js';
 import { createCharactersRouter } from './characters.js';
@@ -72,6 +73,7 @@ export function createApp({ db, config, log = console }) {
   app.use('/api', combat.router);
   const hub = createHub({ db, auth, events, log });
   attachDice({ db, hub, initiative: combat.rolled });
+  attachAmbient({ hub, events });
   app.use('/api', attachMusic({ db, hub, events, config }));
 
   app.use('/api', () => fail(404, 'No existe'));

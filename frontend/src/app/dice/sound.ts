@@ -2,6 +2,8 @@
 let ctx: AudioContext | undefined, noise: AudioBuffer;
 /** Los navegadores solo dejan sonar tras un gesto de la persona. */
 export function unlock() { try { ctx ??= new AudioContext(); if (ctx.state === 'suspended') void ctx.resume(); } catch { /* sin audio */ } }
+/** Contexto de sonido, solo si el navegador ya deja sonar. */
+export const audio = () => (ctx?.state === 'running' ? ctx : null);
 export function knock(force: number) {
   if (!ctx || ctx.state !== 'running') return;
   if (!noise) { noise = ctx.createBuffer(1, ctx.sampleRate * .08, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 4; }

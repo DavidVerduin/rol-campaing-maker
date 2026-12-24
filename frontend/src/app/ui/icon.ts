@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 const P: Record<string, string> = {
   brush: 'M20 4L10 14M14 4l6 6-7 6-5-5zM8 13c-3 0-3 4-5 6 3 1 7 0 7-4', wall: 'M3 5h18v14H3zM3 12h18M9 5v7M15 12v7M15 5v3M9 16v3', door: 'M5 21V4h10v17M15 6l4 2v13M3 21h18M12 12v1', undo: 'M8 5L4 9l4 4M4 9h10a6 6 0 010 12h-3', redo: 'M16 5l4 4-4 4M20 9H10a6 6 0 000 12h3',
   text: 'M5 6V4h14v2M12 4v16M9 20h6', eraser: 'M8 20l-5-5L14 4l7 7-9 9zM9 9l7 7M8 20h13', chair: 'M7 3v11h10V3M7 8h10M7 14v7M17 14v7', shuffle: 'M3 7h4l10 10h4M18 14l3 3-3 3M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3', rotate: 'M20 12a8 8 0 11-3-6.200M20 3v5h-5',
+  cone: 'M4 12L20 5v14z', sphere: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 12h.01', cube: 'M5 5h14v14H5z', line: 'M3 17L17 3l4 4L7 21z',
   book: 'M4 5c3-1.500 6-1.500 8 0 2-1.500 5-1.500 8 0v14c-3-1.500-6-1.500-8 0-2-1.500-5-1.500-8 0zM12 5v14',
   shake: 'M9 3h6a1 1 0 011 1v16a1 1 0 01-1 1H9a1 1 0 01-1-1V4a1 1 0 011-1zM11 18h2M4 8v8M1.500 10v4M20 8v8M22.500 10v4',
   flame: 'M12 3c1 4 6 6 6 11a6 6 0 01-12 0c0-2 1-3 2-4 0 2 1 3 2 3 1-3-1-6 2-10z',

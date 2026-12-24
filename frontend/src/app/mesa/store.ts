@@ -2,8 +2,10 @@ import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core'
 import { Router } from '@angular/router';
 import { api } from '../core/api';
 import { Session } from '../core/session';
+import { Look } from '../core/look';
 import { Toast } from '../core/toast';
 import { Character, Sheet } from '../sheet/model';
+import type { Area } from './area';
 import type { Design } from './design';
 import { FogOp, Scene, SceneItem, Token } from './model';
 
@@ -12,10 +14,10 @@ export interface Point { id: number; x: number; y: number; name: string; dm: boo
 /** Estado de la mesa. Las escrituras van por HTTP (salvo mover) y los cambios llegan a todos por WebSocket. */
 @Injectable()
 export class Mesa {
-  private readonly toast = inject(Toast); private readonly router = inject(Router); private readonly session = inject(Session);
+  private readonly toast = inject(Toast); private readonly router = inject(Router); private readonly session = inject(Session); private readonly look = inject(Look);
   readonly campaign = signal<any>(null); readonly scenes = signal<SceneItem[]>([]); readonly activeId = signal<string | null>(null); readonly scene = signal<Scene | null>(null);
   readonly characters = signal<Character[]>([]); readonly online = signal<string[]>([]); readonly connected = signal(false); readonly ready = signal(false);
-  readonly remote = signal<Record<string, { x: number; y: number }>>({}); readonly points = signal<Point[]>([]);
+  readonly remote = signal<Record<string, { x: number; y: number }>>({}); readonly points = signal<Point[]>([]); readonly areas = signal<Area[]>([]);
   readonly selectedId = signal<string | null>(null);
   readonly selected = computed(() => this.scene()?.tokens.find((t) => t.id === this.selectedId()) ?? null);
   readonly isDM = computed(() => !!this.campaign()?.isDM);
@@ -26,10 +28,12 @@ export class Mesa {
   /** Otras piezas (dados, música…) reciben aquí sus mensajes. */
   readonly on: Record<string, (m: any) => void> = {
     state: (m) => {
-      this.campaign.set(m.campaign); this.scenes.set(m.scenes); this.activeId.set(m.activeId); this.characters.set(m.characters); this.handout.set(m.handout); this.preview.set(false); this.setScene(m.scene); this.ready.set(true);
+      this.campaign.set(m.campaign); this.scenes.set(m.scenes); this.activeId.set(m.activeId); this.characters.set(m.characters); this.handout.set(m.handout); this.preview.set(false); this.setScene(m.scene); this.areas.set(m.areas ?? []); this.look.set(m.campaign.theme); this.ready.set(true);
       const back = this.want; if (m.campaign.isDM && back && back !== m.scene?.id) this.send({ t: 'view', id: back }); // tras reconectar, el DM sigue donde estaba
     },
     scene: (m) => { this.setScene(m.scene); if (!m.scene && this.isDM() && this.scenes()[0]) this.view(this.scenes()[0].id); },
+    areas: (m) => this.areas.update((l) => (this.holding ? [...m.areas.filter((a: Area) => a.by !== this.myId()), ...l.filter((a) => a.by === this.myId())] : m.areas)), // mientras arrastro, la mía manda
+    theme: (m) => { this.campaign.update((c) => ({ ...c, theme: m.theme })); this.look.set(m.theme); },
     scenes: (m) => { this.scenes.set(m.scenes); this.activeId.set(m.activeId); },
     handout: (m) => this.handout.set(m.handout),
     characters: (m) => this.characters.set(m.characters),
@@ -69,6 +73,15 @@ export class Mesa {
   /** El servidor manda al DM lo mismo que recibiría un jugador. */
   asPlayer(on: boolean) { if (this.send({ t: 'preview', on })) { this.preview.set(on); this.selectedId.set(null); } }
   showImage(imageId: string | null) { return this.write('PUT', `/campaigns/${this.campaign().id}/handout`, { imageId }); }
+  readonly myId = computed(() => this.session.user()?.id ?? ''); private areaAt = 0;
+  /** Mi plantilla de área: se ve al momento y viaja a la mesa como mucho 15 veces por segundo mientras se arrastra. */
+  putArea(b: Pick<Area, 'shape' | 'x' | 'y' | 'a' | 'n'>, done = true) {
+    const { shape, x, y, a, n } = b, me: Area = { shape, x, y, a, n, by: this.myId(), dm: this.isDM(), name: this.session.user()?.displayName ?? '' };
+    this.holding = !done; this.areas.update((l) => [...l.filter((o) => o.by !== me.by), me]);
+    const t = performance.now(); if (done || t - this.areaAt > 66) { this.areaAt = t; this.send({ t: 'area', shape, x, y, a, n }); }
+  }
+  private holding = false;
+  clearArea(all = false) { this.send({ t: 'area', off: all ? 'all' : 'mine' }); }
   view(id: string) { this.want = id; this.send({ t: 'view', id }); }
   write<T = any>(method: string, url: string, body?: unknown): Promise<T | undefined> { return this.toast.try(() => api<T>(method, url, body)); }
   patchScene(b: object) { return this.write('PATCH', `/scenes/${this.scene()!.id}`, b); }

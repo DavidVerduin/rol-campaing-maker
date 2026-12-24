@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 import { once } from 'node:events';
 import { Router } from 'express';
-import { dmAccess } from './campaigns.js';
+import { dmAccess, THEMES } from './campaigns.js';
 import { parseDesign } from './design.js';
 import { parseOp } from './fog.js';
 import { sniff } from './lib/sniff.js';
@@ -29,7 +29,7 @@ export function createBackupRouter({ db, assets, config }) {
       tokens: db.all('SELECT * FROM tokens WHERE scene_id=? ORDER BY created_at', s.id).map((t) => ({ characterId: t.character_id, kind: t.kind, name: t.name, imageId: ref(t.image_id), x: t.x, y: t.y, size: t.size, hidden: !!t.hidden, bars: JSON.parse(t.bars), conditions: JSON.parse(t.conditions), light: t.light })),
     }));
     const tracks = db.all('SELECT * FROM tracks WHERE campaign_id=? ORDER BY created_at', c.id).map((t) => ({ sceneId: t.scene_id, assetId: ref(t.asset_id), uri: t.uri, title: t.title })).filter((t) => t.assetId || t.uri);
-    const doc = { format: 'rol-campaign', version: 1, name: c.name, description: c.description, coverId: ref(c.cover_id), scenes, characters, tracks };
+    const doc = { format: 'rol-campaign', version: 1, name: c.name, description: c.description, theme: c.theme, coverId: ref(c.cover_id), scenes, characters, tracks };
     doc.media = [...media.values()].map((a) => ({ id: a.id, kind: a.kind, name: a.name }));
     const json = Buffer.from(JSON.stringify(doc, null, 1));
     const file = c.name.normalize('NFD').replace(/[^\w -]/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'campana';
@@ -65,7 +65,7 @@ export function createBackupRouter({ db, assets, config }) {
       db.tx(() => {
         room();
         for (const m of medias.values()) db.run('INSERT INTO assets VALUES (?,?,?,?,?,?,?)', m.id, req.user.id, m.kind, m.name, m.mime, m.size, t0);
-        db.run('INSERT INTO campaigns(id,owner_id,name,description,invite_code,cover_id,created_at) VALUES (?,?,?,?,?,?,?)', cid, req.user.id, text(d.name, 'Nombre', { min: 1, max: 80 }), text(d.description, 'Descripción', { max: 2000, def: '' }), assets.newCode(), media(d.coverId, 'image'), t0);
+        db.run('INSERT INTO campaigns(id,owner_id,name,description,invite_code,cover_id,theme,created_at) VALUES (?,?,?,?,?,?,?,?)', cid, req.user.id, text(d.name, 'Nombre', { min: 1, max: 80 }), text(d.description, 'Descripción', { max: 2000, def: '' }), assets.newCode(), media(d.coverId, 'image'), oneOf(d.theme, 'Paleta', THEMES, 'tapete'), t0);
         const chars = new Map(), scenes = new Map(); let n = 0;
         for (const x of list(d.characters, 500, 'Personajes')) { const id = newId(), kind = oneOf(x.kind, 'Tipo', KINDS); chars.set(x.id, { id, kind }); db.run('INSERT INTO characters VALUES (?,?,?,?,?,?,?,?)', id, cid, null, kind, text(x.name, 'Nombre', { min: 1, max: 60 }), media(x.portraitId, 'image'), JSON.stringify(parseSheet(x.sheet ?? {})), t0); }
         for (const s of list(d.scenes, 200, 'Escenarios')) {
