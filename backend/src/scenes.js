@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { ownAsset } from './assets.js';
 import { dmAccess } from './campaigns.js';
 import { need, newId, now, num, oneOf, text } from './lib/util.js';
+import { parseDesign } from './design.js';
 import { changeFog } from './fog.js';
 import { applyBars, sheetBars } from './sheet.js';
 
@@ -40,7 +41,7 @@ export const tokensOf = (db, sceneId) => db.all(`${TOKENS} WHERE t.scene_id=? OR
 export const isLinked = (t) => t.c_kind === 'pc';
 export const tokenView = (t) => ({ id: t.id, sceneId: t.scene_id, characterId: t.character_id, ownerId: t.c_owner ?? null, linked: isLinked(t), kind: t.kind, name: isLinked(t) ? t.c_name : t.name, imageId: isLinked(t) ? t.c_portrait ?? t.image_id : t.image_id, x: t.x, y: t.y, size: t.size, hidden: Boolean(t.hidden), bars: isLinked(t) ? sheetBars(JSON.parse(t.c_sheet)) : JSON.parse(t.bars), conditions: JSON.parse(t.conditions) });
 export const sceneView = (db, s) => ({
-  id: s.id, campaignId: s.campaign_id, name: s.name, notes: s.notes, mapId: s.map_id, width: s.width, height: s.height, grid: JSON.parse(s.grid), fog: JSON.parse(s.fog), combat: s.combat ? JSON.parse(s.combat) : null,
+  id: s.id, campaignId: s.campaign_id, name: s.name, notes: s.notes, mapId: s.map_id, width: s.width, height: s.height, grid: JSON.parse(s.grid), fog: JSON.parse(s.fog), combat: s.combat ? JSON.parse(s.combat) : null, design: s.design ? JSON.parse(s.design) : null,
   tokens: tokensOf(db, s.id).map(tokenView),
 });
 
@@ -55,7 +56,7 @@ export function createScenesRouter({ db, events }) {
     return { t, s };
   };
   const list = (cid) => db.all('SELECT s.*, (SELECT COUNT(*) FROM tokens WHERE scene_id=s.id) AS n FROM scenes s WHERE campaign_id=? ORDER BY sort, created_at', cid)
-    .map((s) => ({ id: s.id, name: s.name, mapId: s.map_id, tokens: s.n }));
+    .map((s) => ({ id: s.id, name: s.name, mapId: s.map_id, tokens: s.n, design: s.design ? JSON.parse(s.design) : null }));
 
   r.get('/campaigns/:id/scenes', (req, res) => { const c = dmAccess(db, req.params.id, req.user); res.json({ activeId: c.active_scene_id, scenes: list(c.id) }); });
 
@@ -104,6 +105,15 @@ export function createScenesRouter({ db, events }) {
     const s = sceneOf(req), fog = changeFog(JSON.parse(s.fog), req.body, s);
     db.run('UPDATE scenes SET fog=? WHERE id=?', JSON.stringify(fog), s.id);
     changed(s); res.json(fog);
+  });
+
+  /** Guarda el mapa dibujado entero. Sin imagen de fondo, el dibujo manda en el tamaño del escenario. */
+  r.put('/scenes/:id/design', (req, res) => {
+    const s = sceneOf(req), d = parseDesign(req.body.design), own = d && !s.map_id;
+    const grid = JSON.parse(s.grid); if (own && !s.design) Object.assign(grid, { size: d.cell, ox: 0, oy: 0 });
+    db.run('UPDATE scenes SET design=?, width=?, height=?, grid=? WHERE id=?', d && JSON.stringify(d), own ? Math.max(200, Math.round(d.cols * d.cell)) : s.width, own ? Math.max(200, Math.round(d.rows * d.cell)) : s.height, JSON.stringify(grid), s.id);
+    if (own) db.run('UPDATE tokens SET x=MIN(x,?), y=MIN(y,?) WHERE scene_id=?', d.cols * d.cell, d.rows * d.cell, s.id);
+    changed(s); res.json({ ok: true });
   });
 
   r.delete('/scenes/:id', (req, res) => {

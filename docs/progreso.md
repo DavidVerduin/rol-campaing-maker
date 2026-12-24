@@ -2,7 +2,7 @@
 
 Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar cada feature.
 
-**Siguiente paso:** T01–T12 fusionadas en `main` y desplegadas (2026-12-24). Elegir la próxima tarea de «Propuestas para más adelante» en `docs/analisis.md`.
+**Siguiente paso:** T01–T12 en `main` y desplegadas. Tercera iteración en marcha (T13–T18, ver `docs/analisis.md`): cada rama sale de la anterior y sus PR se fusionan en orden.
 
 | Tarea | Qué | Rama | Estado |
 |---|---|---|---|
@@ -18,6 +18,7 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar c
 | T10 | Niebla de guerra | `feat/T10-niebla` | Fusionado |
 | T11 | Iniciativa, turnos y medir | `feat/T11-turnos` | Fusionado |
 | T12 | Enseñar imágenes, ver como jugador, copia de campaña | `feat/T12-dm` | Fusionado |
+| T13 | Creador de mapas | `feat/T13-creador-mapas` | En revisión |
 
 ## Cómo continuar
 1. Lee `CLAUDE.md`, este fichero y `docs/decisiones.md`.

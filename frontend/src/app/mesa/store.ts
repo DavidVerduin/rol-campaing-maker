@@ -4,6 +4,7 @@ import { api } from '../core/api';
 import { Session } from '../core/session';
 import { Toast } from '../core/toast';
 import { Character, Sheet } from '../sheet/model';
+import type { Design } from './design';
 import { FogOp, Scene, SceneItem, Token } from './model';
 
 export interface Point { id: number; x: number; y: number; name: string; dm: boolean; }
@@ -44,7 +45,11 @@ export class Mesa {
     inject(DestroyRef).onDestroy(() => { this.dead = true; clearTimeout(this.timer); clearTimeout(this.watch); this.ws?.close(); document.removeEventListener('visibilitychange', wake); removeEventListener('online', wake); });
   }
   open(id: string, sceneId?: string | null) { this.id = id; this.want = sceneId; this.connect(); }
-  private setScene(s: Scene | null) { if (this.scene()?.id !== s?.id) this.selectedId.set(null); this.scene.set(s); this.remote.set({}); if (s && this.isDM() && this.ready()) this.want = s.id; }
+  private setScene(s: Scene | null) {
+    const old = this.scene();
+    // Sin `design` es que no ha cambiado; mientras se dibuja, manda lo que hay en pantalla.
+    if (s && old?.id === s.id && (s.design === undefined || this.unsaved?.id === s.id)) s = { ...s, design: old.design, ...(this.unsaved ? { width: old.width, height: old.height } : {}) };
+    if (old?.id !== s?.id) this.selectedId.set(null); this.scene.set(s); this.remote.set({}); if (s && this.isDM() && this.ready()) this.want = s.id; }
   private connect() {
     if (this.dead || (this.ws && this.ws.readyState < 2)) return;
     const ws = (this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?c=${encodeURIComponent(this.id)}`));
@@ -71,6 +76,17 @@ export class Mesa {
   fog(b: { on?: boolean; add?: FogOp; undo?: true; reset?: 'show' | 'hide' }) {
     if (b.add) this.scene.update((s) => s && { ...s, fog: { ...s.fog, ops: [...s.fog.ops, b.add!] } });
     return this.write('PATCH', `/scenes/${this.scene()!.id}/fog`, b);
+  }
+  private unsaved: { id: string; design: Design | null } | null = null; private drawTimer: any;
+  /** Mapa dibujado: se pinta al momento y se guarda entero cuando la mano descansa. */
+  draw(design: Design | null) {
+    const s = this.scene(); if (!s) return; if (this.unsaved && this.unsaved.id !== s.id) void this.flushDesign();
+    const own = design && !s.mapId; this.scene.set({ ...s, design, ...(own ? { width: Math.max(200, Math.round(design.cols * design.cell)), height: Math.max(200, Math.round(design.rows * design.cell)) } : {}) });
+    this.unsaved = { id: s.id, design }; clearTimeout(this.drawTimer); this.drawTimer = setTimeout(() => this.flushDesign(), 350);
+  }
+  async flushDesign() {
+    clearTimeout(this.drawTimer); const u = this.unsaved; if (!u) return;
+    await this.write('PUT', `/scenes/${u.id}/design`, { design: u.design }); if (this.unsaved === u) this.unsaved = null;
   }
   combat(method: 'POST' | 'PATCH' | 'DELETE', b?: object) { return this.write(method, `/scenes/${this.scene()!.id}/combat`, b); }
   patchToken(id: string, b: Partial<Token>) { this.local(id, b); return this.write('PATCH', `/tokens/${id}`, b); }

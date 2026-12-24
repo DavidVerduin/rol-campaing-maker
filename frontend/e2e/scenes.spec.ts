@@ -10,6 +10,7 @@ test('crear un escenario y colocar enemigos', async ({ browser }, info) => {
   await p.getByLabel('Nombre').fill('Taberna');
   await p.getByRole('button', { name: 'Crear y preparar' }).click();
   await expect(p.getByRole('application')).toBeVisible();
+  await p.getByRole('button', { name: 'Listo' }).click();
   if (info.project.name !== 'pc') await p.getByRole('tab', { name: 'Fichas' }).click();
   await p.getByRole('button', { name: 'Añadir ficha' }).click();
   await p.getByLabel('Nombre').fill('Lobo');

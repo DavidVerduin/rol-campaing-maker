@@ -1,8 +1,19 @@
 import { charactersFor } from '../characters.js';
 import { membersOf } from '../campaigns.js';
 import { combatView } from '../combat.js';
+import { playerDesign } from '../design.js';
 import { seen } from '../fog.js';
 import { sceneRow, sceneView } from '../scenes.js';
+
+/** El recorte por la niebla es igual para todos los jugadores: se calcula una vez por cambio. */
+const cache = new Map();
+function designFor(row, s) {
+  if (!row.design) return null;
+  const c = cache.get(row.id); if (c && c.design === row.design && c.fog === row.fog) return c.out;
+  const out = playerDesign(s.design, s.fog);
+  if (cache.size > 50) cache.clear();
+  cache.set(row.id, { design: row.design, fog: row.fog, out }); return out;
+}
 
 /**
  * Lo que ve cada uno. Todo lo que sale por el WebSocket hacia un jugador pasa por aquí:
@@ -15,7 +26,7 @@ export function sceneFor(db, sceneId, user, isDM) {
   s.combat = combatView(s, isDM);
   if (isDM) return s;
   const { notes: _n, ...pub } = s;
-  return { ...pub, fog: s.fog.on ? s.fog : { on: false, ops: [] }, tokens: s.tokens.filter((t) => t.ownerId === user.id || seen(s.fog, t)).map((t) => ({ ...t, characterId: t.linked ? t.characterId : null, bars: t.bars.filter((b) => b.visible) })) };
+  return { ...pub, design: designFor(row, s), fog: s.fog.on ? s.fog : { on: false, ops: [] }, tokens: s.tokens.filter((t) => t.ownerId === user.id || seen(s.fog, t)).map((t) => ({ ...t, characterId: t.linked ? t.characterId : null, bars: t.bars.filter((b) => b.visible) })) };
 }
 export const sceneList = (db, cid) => db.all('SELECT s.id, s.name, s.map_id AS mapId, (SELECT COUNT(*) FROM tokens WHERE scene_id=s.id) AS tokens FROM scenes s WHERE campaign_id=? ORDER BY sort, created_at', cid);
 

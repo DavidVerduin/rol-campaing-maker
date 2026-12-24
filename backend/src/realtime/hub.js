@@ -19,7 +19,12 @@ export function createHub({ db, auth, events, log = console }) {
   /** El DM ve el escenario que esté preparando; los jugadores, siempre el que está en la mesa. */
   const viewing = (c) => (c.isDM ? c.sceneId : campaignRow(c.cid)?.active_scene_id ?? null);
   /** En vista previa el DM recibe exactamente lo que recibiría un jugador sin personaje. */
-  const pushScene = (c) => send(c, { t: 'scene', scene: c.preview ? sceneFor(db, viewing(c), { id: '' }, false) : sceneFor(db, viewing(c), c.user, c.isDM) });
+  const pushScene = (c) => {
+    const scene = c.preview ? sceneFor(db, viewing(c), { id: '' }, false) : sceneFor(db, viewing(c), c.user, c.isDM);
+    // El mapa dibujado puede pesar decenas de KB: al mover una ficha no se vuelve a enviar.
+    const key = scene && `${scene.id}${JSON.stringify(scene.design)}`, same = scene?.design && key === c.design; c.design = key;
+    send(c, { t: 'scene', scene: same ? { ...scene, design: undefined } : scene });
+  };
   const handout = (cid) => JSON.parse(campaignRow(cid)?.handout ?? 'null');
 
   // Varios cambios en la misma petición se envían una sola vez.
