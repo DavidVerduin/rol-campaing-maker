@@ -32,6 +32,11 @@
 - La política de contenido solo permite scripts propios. El de Spotify va aislado en su página auxiliar.
 - El servidor calcula las tiradas: no se pueden falsear.
 
+## HTTPS propio
+- El navegador solo da acceso al sensor de movimiento con HTTPS. El servidor abre un segundo puerto (4301) con un certificado que crea y renueva solo (`backend/src/lib/cert.js`).
+- Para evitar el aviso del navegador, pon tu certificado en `/data/https/cert.pem` y `/data/https/key.pem`.
+- El detector (`dice/shake.ts`) exige tres cambios de sentido fuertes y seguidos, y tira al parar.
+
 ## Desarrollo
 - `scripts/check.sh` pasa lint, tests, compilación y navegador en móvil, tablet y PC. El host no necesita Node.
 - Las decisiones y sus motivos están en `docs/decisiones.md`; el estado, en `docs/progreso.md`.

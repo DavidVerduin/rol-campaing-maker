@@ -23,6 +23,7 @@ Web para jugar a rol en vivo, hablando. El Dungeon Master prepara la campaña y 
 ## Qué puede hacer el jugador
 - **Mi ficha**: hoja de D&D 5e rellenada a mano o importada de un PDF con campos. Al pulsar un número explica de dónde sale y permite tirarlo.
 - **Dados** 3D con sonido, ventaja y desventaja. Todos ven el mismo resultado.
+- **Sacudir el móvil** tira los dados: la tirada que tengas abierta en la ficha o los de la bandeja. Necesita entrar con conexión segura; en «Dados» hay un botón que lleva a ella.
 - **Dudas**: reglas, acciones y estados explicados en una o dos frases.
 - **Antorcha**: en un escenario a oscuras, el botón de la llama enciende la suya.
 - **Medir** distancias en metros y casillas.

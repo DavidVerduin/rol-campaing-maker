@@ -20,6 +20,7 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar c
 | T12 | Enseñar imágenes, ver como jugador, copia de campaña | `feat/T12-dm` | Fusionado |
 | T13 | Creador de mapas | `feat/T13-creador-mapas` | En revisión |
 | T14 | Visión y luces | `feat/T14-vision` | En revisión |
+| T15 | Sacudir para tirar y HTTPS propio | `feat/T15-sacudir` | En revisión |
 
 ## Cómo continuar
 1. Lee `CLAUDE.md`, este fichero y `docs/decisiones.md`.
@@ -29,6 +30,8 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar c
 5. Análisis y propuestas: `docs/analisis.md`.
 
 ## Despliegue actual
+**Al fusionar T15:** Watchtower no cambia los puertos. Actualiza la carpeta y ejecuta una vez `docker compose up -d` para abrir el 4301 (HTTPS). Si se entra por IP o nombre propio, ponlo en `ROL_HTTPS_HOSTS`.
+
 Despliegue continuo activo: cada fusión en `main` publica la imagen `:latest` en GHCR y Watchtower la instala cada noche a las 4:00. Para no esperar: `docker compose pull && docker compose up -d`.
 
 Para probar una rama en el servidor: `docker build -t rol-campaing-maker:dev .`, añade `ROL_IMAGE=rol-campaing-maker:dev` al `.env` y ejecuta `docker compose up -d`. Quita la línea al terminar.
