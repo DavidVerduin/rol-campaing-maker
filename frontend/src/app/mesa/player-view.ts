@@ -30,7 +30,7 @@ import { Mesa } from './store';
     <aside [class.open]="tab()"><div class="pan">@switch (tab()) {
         @case ('ficha') { @if (me(); as c) { <div class="who">@if (c.portraitId) { <img [src]="'/api/media/' + c.portraitId" alt=""> }<div class="grow">@if (m.mine().length > 1) { <select aria-label="Personaje" (change)="meId.set($any($event.target).value)">@for (x of m.mine(); track x.id) { <option [value]="x.id" [selected]="x.id === c.id">{{ x.name }}</option> }</select> } @else { <h2 class="ell">{{ c.name }}</h2> }</div><a class="btn ghost icon" [routerLink]="['/personaje', c.id]" [queryParams]="{ editar: 1 }" aria-label="Editar ficha" title="Editar ficha"><ui-icon name="edit"/></a></div>
             <sheet-view [c]="c" [canRoll]="true" (roll)="dice.roll($event, c.id)" (changed)="m.saveSheet(c, $event)"/> }
-          @else { <div class="empty"><h2>Aún no tienes personaje</h2><p>Créalo a mano o sube tu hoja en PDF.</p><button class="btn primary" (click)="creating.set(true)"><ui-icon name="plus"/>Crear personaje</button></div> } }
+          @else { <div class="empty"><h2>Aún no tienes personaje</h2><p>Créalo paso a paso o sube tu hoja en PDF.</p><button class="btn primary" (click)="creating.set(true)"><ui-icon name="plus"/>Crear personaje</button></div> } }
         @case ('dados') { <dice-tray/> }
         @case ('dudas') { @defer (on immediate) { <app-manual [sheet]="me()?.canEdit ? me()!.sheet : null" (changed)="m.saveSheet(me()!, $event)"/> } @placeholder { <p class="muted">Abriendo el manual…</p> } }
       }</div>

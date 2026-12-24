@@ -1,11 +1,11 @@
 export type Ability = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
 export interface Attack { name: string; bonus: string; damage: string; notes: string; }
 export interface Spell { level: number; name: string; notes: string; prepared: boolean; }
-export interface Resource { label: string; value: number; max: number; }
+export interface Resource { label: string; value: number; max: number; rest?: 'short'; }
 export interface Sheet {
   className: string; level: number; race: string; background: string; alignment: string; xp: number; cr: string; abilities: Record<Ability, number>; saves: Ability[]; skills: Record<string, number>; profBonus: number | null;
   ac: number; speed: string; darkvision?: number; initBonus: number; hp: { value: number; max: number; temp: number }; hitDice: { value: number; max: number; die: number }; death: { ok: number; ko: number }; inspiration: boolean;
-  resources: Resource[]; attacks: Attack[]; castAbility: Ability | ''; slots: { max: number; used: number }[]; spells: Spell[]; equipment: string; money: Record<string, number>; features: string; proficiencies: string; story: string; notes: string;
+  traits?: string[]; resources: Resource[]; attacks: Attack[]; castAbility: Ability | ''; slots: { max: number; used: number }[]; spells: Spell[]; equipment: string; money: Record<string, number>; features: string; proficiencies: string; story: string; notes: string;
 }
 export interface Character { id: string; campaignId: string; kind: 'pc' | 'npc' | 'enemy'; name: string; portraitId: string | null; ownerId: string | null; ownerName: string | null; canEdit: boolean; summary: { className: string; race: string; level: number; cr: string; hp: { value: number; max: number } }; sheet: Sheet | null; }
 export interface RollAsk { label: string; expr: string; d20: boolean; why: string[]; damage?: string; }
@@ -22,6 +22,8 @@ export const SKILLS: { id: string; name: string; ab: Ability; use: string }[] = 
   { id: 'insight', name: 'Perspicacia', ab: 'wis', use: 'Saber si alguien miente o qué pretende.' }, { id: 'persuasion', name: 'Persuasión', ab: 'cha', use: 'Convencer con buenas maneras.' }, { id: 'religion', name: 'Religión', ab: 'int', use: 'Saber de dioses, ritos, cultos y símbolos sagrados.' },
   { id: 'stealth', name: 'Sigilo', ab: 'dex', use: 'Esconderte y moverte sin que te detecten.' }, { id: 'survival', name: 'Supervivencia', ab: 'wis', use: 'Rastrear, cazar, orientarte y prever el tiempo.' }, { id: 'animal', name: 'Trato con animales', ab: 'wis', use: 'Calmar, entender o controlar a un animal.' },
 ];
+/** Rasgos de raza que el servidor aplica en las tiradas y al perder vida. */
+export const TRAITS = [{ id: 'lucky', name: 'Suerte', use: 'Un 1 en el d20 se repite solo.' }, { id: 'savage', name: 'Ataques salvajes', use: 'Un dado de arma más en los críticos cuerpo a cuerpo.' }, { id: 'relentless', name: 'Aguante incansable', use: 'Al caer a 0 te quedas con 1, si tienes un recurso «Aguante» sin gastar.' }];
 export const abName = (a: Ability) => ABILITIES.find((x) => x.id === a)!.name;
 export const mod = (score: number) => Math.floor((score - 10) / 2);
 export const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);

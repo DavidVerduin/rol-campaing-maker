@@ -3,11 +3,15 @@ import { need, num, oneOf, text } from './lib/util.js';
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 export const SKILLS = ['acrobatics', 'animal', 'arcana', 'athletics', 'deception', 'history', 'insight', 'intimidation', 'investigation', 'medicine', 'nature', 'perception', 'performance', 'persuasion', 'religion', 'sleight', 'stealth', 'survival'];
 
+/** Rasgos que el servidor aplica solo: Suerte (mediano), Ataques salvajes y Aguante incansable (semiorco). */
+export const TRAITS = ['lucky', 'savage', 'relentless'];
+const ENDURE = 'Aguante';
+
 export const emptySheet = () => ({
   className: '', level: 1, race: '', background: '', alignment: '', xp: 0, cr: '',
   abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, saves: [], skills: {}, profBonus: null,
   ac: 10, speed: '9 m', darkvision: 0, initBonus: 0, hp: { value: 10, max: 10, temp: 0 }, hitDice: { value: 1, max: 1, die: 8 }, death: { ok: 0, ko: 0 }, inspiration: false,
-  resources: [], attacks: [], castAbility: '', slots: Array.from({ length: 9 }, () => ({ max: 0, used: 0 })), spells: [],
+  traits: [], resources: [], attacks: [], castAbility: '', slots: Array.from({ length: 9 }, () => ({ max: 0, used: 0 })), spells: [],
   equipment: '', money: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 }, features: '', proficiencies: '', story: '', notes: '',
 });
 
@@ -27,7 +31,8 @@ const FIELDS = {
   hp: (v) => { const max = int(obj(v, 'Vida').max, 'Vida máxima', 0, 9999); return { max, value: Math.min(max, int(v.value, 'Vida', 0, 9999)), temp: int(v.temp, 'Vida temporal', 0, 999, 0) }; },
   hitDice: (v) => ({ value: int(obj(v, 'Dados de golpe').value, 'Dados de golpe', 0, 60), max: int(v.max, 'Dados de golpe', 0, 60), die: oneOf(v.die, 'Dado de golpe', [4, 6, 8, 10, 12, 20]) }),
   death: (v) => ({ ok: int(obj(v, 'Muerte').ok, 'Éxitos', 0, 3), ko: int(v.ko, 'Fallos', 0, 3) }),
-  resources: (v) => list(v, 'Recursos', 4, (r) => { const max = int(r.max, 'Máximo', 0, 9999); return { label: text(r.label, 'Recurso', { min: 1, max: 20 }), max, value: Math.min(max, int(r.value, 'Valor', 0, 9999)) }; }),
+  traits: (v) => { need(Array.isArray(v), 'Rasgos no válidos'); return TRAITS.filter((t) => v.includes(t)); },
+  resources: (v) => list(v, 'Recursos', 4, (r) => { const max = int(r.max, 'Máximo', 0, 9999); return { label: text(r.label, 'Recurso', { min: 1, max: 20 }), max, value: Math.min(max, int(r.value, 'Valor', 0, 9999)), ...(r.rest === 'short' ? { rest: 'short' } : {}) }; }),
   attacks: (v) => list(v, 'Ataques', 30, (a) => ({ name: text(a.name, 'Ataque', { max: 60 }), bonus: text(a.bonus, 'Bono', { max: 12, def: '' }), damage: text(a.damage, 'Daño', { max: 60, def: '' }), notes: text(a.notes, 'Notas', { max: 600, def: '' }) })),
   castAbility: (v) => oneOf(v, 'Aptitud mágica', ['', ...ABILITIES]),
   slots: (v) => { need(Array.isArray(v) && v.length === 9, 'Espacios de conjuro no válidos'); return v.map((s) => { const max = int(obj(s, 'Espacios').max, 'Espacios', 0, 20); return { max, used: Math.min(max, int(s.used, 'Espacios usados', 0, 20)) }; }); },
@@ -42,6 +47,13 @@ export function parseSheet(input, base = emptySheet()) {
   const out = { ...base };
   for (const [k, fn] of Object.entries(FIELDS)) if (input[k] !== undefined) out[k] = fn(input[k]);
   return out;
+}
+
+/** Aguante incansable: al caer a 0 se queda con 1 de vida si le queda el uso, que vuelve con un descanso largo. */
+export function endure(before, after) {
+  const i = (after.resources ?? []).findIndex((r) => r.label === ENDURE && r.value > 0);
+  if (!after.traits?.includes('relentless') || after.hp.value > 0 || before.hp.value <= 0 || after.hp.max < 1 || i < 0) return null;
+  return { ...after, hp: { ...after.hp, value: 1 }, resources: after.resources.map((r, j) => (j === i ? { ...r, value: r.value - 1 } : r)) };
 }
 
 const COLORS = ['#4c8fd0', '#d09a35', '#4fa56b', '#9874d6'];

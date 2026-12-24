@@ -4,7 +4,7 @@ import { access } from './campaigns.js';
 import { createLimiter } from './lib/ratelimit.js';
 import { fail, need, newId, now, oneOf, text } from './lib/util.js';
 import { importPdf } from './pdf/import.js';
-import { parseSheet } from './sheet.js';
+import { endure, parseSheet } from './sheet.js';
 
 /**
  * Ficha según quién mira: DM y dueño, completa; los compañeros, un resumen de los personajes jugadores;
@@ -19,6 +19,13 @@ export function characterFor(c, user, isDM, ownerName) {
 }
 const Q = 'SELECT c.*, u.display_name AS owner_name FROM characters c LEFT JOIN users u ON u.id=c.owner_id';
 export const charactersFor = (db, campaignId, user, isDM) => db.all(`${Q} WHERE c.campaign_id=? ORDER BY c.kind='pc' DESC, c.name COLLATE NOCASE`, campaignId).map((c) => characterFor(c, user, isDM, c.owner_name)).filter(Boolean);
+
+/** Guarda la hoja aplicando los rasgos que reaccionan a perder vida, venga el cambio de la hoja o de la ficha del tablero. */
+export function storeSheet({ db, events }, id, next) {
+  const c = db.get('SELECT campaign_id, name, kind, sheet FROM characters WHERE id=?', id), saved = endure(JSON.parse(c.sheet), next);
+  db.run('UPDATE characters SET sheet=? WHERE id=?', JSON.stringify(saved ?? next), id);
+  if (saved && c.kind === 'pc') events.emit('notice', c.campaign_id, `${c.name} aguanta en pie con 1 de vida`);
+}
 
 export function createCharactersRouter({ db, events }) {
   const r = Router();
@@ -62,10 +69,11 @@ export function createCharactersRouter({ db, events }) {
   r.patch('/characters/:id', (req, res) => {
     const { c, isDM } = load(req, true), b = req.body;
     if (b.ownerId !== undefined) { need(isDM, 'Solo el Dungeon Master asigna personajes', 403); need(c.kind === 'pc', 'Solo se asignan personajes jugadores'); }
-    db.run('UPDATE characters SET name=?, portrait_id=?, owner_id=?, sheet=? WHERE id=?', text(b.name, 'Nombre', { min: 1, max: 60, def: c.name }),
+    const sheet = b.sheet === undefined ? null : parseSheet(b.sheet, JSON.parse(c.sheet)); // antes de escribir nada, por si no es válida
+    db.run('UPDATE characters SET name=?, portrait_id=?, owner_id=? WHERE id=?', text(b.name, 'Nombre', { min: 1, max: 60, def: c.name }),
       b.portraitId === undefined ? c.portrait_id : ownAsset(db, b.portraitId, req.user, 'image'),
-      b.ownerId === undefined ? c.owner_id : owner(db.get('SELECT * FROM campaigns WHERE id=?', c.campaign_id), b.ownerId),
-      b.sheet === undefined ? c.sheet : JSON.stringify(parseSheet(b.sheet, JSON.parse(c.sheet))), c.id);
+      b.ownerId === undefined ? c.owner_id : owner(db.get('SELECT * FROM campaigns WHERE id=?', c.campaign_id), b.ownerId), c.id);
+    if (sheet) storeSheet({ db, events }, c.id, sheet);
     events.emit('character', c.campaign_id, c.id);
     res.json(load(req).v);
   });
