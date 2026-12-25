@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import { X509Certificate } from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
 import https from 'node:https';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import WebSocket, { WebSocketServer } from 'ws';
 import { loadCert, selfSigned } from '../src/lib/cert.js';
+import { createHttpsFront } from '../src/lib/https-front.js';
 
 const tmp = (t) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'rcm-tls-')); t.after(() => fs.rmSync(d, { recursive: true, force: true })); return d; };
 
@@ -33,4 +37,17 @@ test('se conserva entre arranques, se renueva y no toca uno ajeno', (t) => {
   fs.writeFileSync(f, mine); fs.writeFileSync(path.join(dir, 'https/key.pem'), other.key);
   assert.equal(loadCert(dir, ['192.0.2.7']).cert, mine);
   fs.writeFileSync(path.join(dir, 'https/key.pem'), a.key); assert.throws(() => loadCert(dir), /no se corresponden/);
+});
+
+test('el puerto seguro redirige a quien entra sin https y sigue sirviendo el resto', async (t) => {
+  const { cert, key } = selfSigned(['127.0.0.1']), s = createHttpsFront({ cert, key }, (q, r) => { let n = 0; q.on('data', (d) => { n += d.length; }); q.on('end', () => r.end(`${q.socket.remoteAddress} ${n}`)); });
+  const wss = new WebSocketServer({ server: s.secure }); wss.on('connection', (w) => w.send('hola'));
+  await new Promise((r) => s.listen(0, '127.0.0.1', r)); const port = s.address().port, base = { host: '127.0.0.1', port }; t.after(() => { wss.close(); s.close(); s.closeAllConnections(); });
+  const get = (headers = {}, p = '/mesa/x?a=1') => new Promise((ok, ko) => http.get({ ...base, path: p, headers, agent: false }, (r) => { r.resume(); ok([r.statusCode, r.headers.location]); }).on('error', ko));
+  assert.deepEqual(await get(), [302, `https://127.0.0.1:${port}/mesa/x?a=1`]); assert.deepEqual(await get({ host: 'mesa.lan:4301' }), [302, 'https://mesa.lan:4301/mesa/x?a=1']); assert.equal((await get({ host: 'a/b@c' }))[0], 400);
+  const big = Buffer.alloc(3 * 1024 * 1024, 1), sent = await new Promise((ok, ko) => { const q = https.request({ ...base, method: 'POST', ca: cert, agent: false }, (r) => { let b = ''; r.on('data', (d) => { b += d; }); r.on('end', () => ok(b)); }); q.on('error', ko); q.end(big); });
+  assert.equal(sent, `127.0.0.1 ${big.length}`); // la IP real llega: de ella dependen los límites de intentos
+  const w = new WebSocket(`wss://127.0.0.1:${port}`, { ca: cert }); assert.equal(String((await new Promise((ok, ko) => { w.on('message', ok); w.on('error', ko); }))), 'hola'); w.close();
+  // Una conexión muda no bloquea el cierre
+  const mute = net.connect(port, '127.0.0.1'); await new Promise((r) => mute.on('connect', r)); await new Promise((r) => setTimeout(r, 50)); const gone = new Promise((r) => mute.on('close', r)); mute.on('error', () => {}); s.closeAllConnections(); await gone;
 });

@@ -27,3 +27,11 @@ test('crear campaña e invitar a un jugador nuevo', async ({ browser, page }, in
   await shot(dm.page, info, '12-campanas');
   expect(dm.errors).toEqual([]);
 });
+
+test('los campos de un diálogo cogen el foco al tocarlos', async ({ browser }, info) => {
+  const { page: p, errors } = await newUser(browser, info, 'Nora'); await p.goto('/'); await p.getByRole('button', { name: 'Nueva campaña' }).click();
+  const touch = async (l: ReturnType<typeof p.locator>) => { const b = (await l.boundingBox())!, x = b.x + b.width / 2, y = b.y + b.height / 2; if (info.project.use.hasTouch) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); };
+  const name = p.getByLabel('Nombre'), about = p.getByLabel(/Descripción/);
+  await touch(name); await expect(name).toBeFocused(); await p.keyboard.type('La mina'); await touch(about); await expect(about).toBeFocused(); await p.keyboard.type('Enanos'); await expect(name).toHaveValue('La mina'); await expect(about).toHaveValue('Enanos');
+  await p.mouse.click(5, 5); await expect(p.locator('dialog')).toHaveCount(0); expect(errors).toEqual([]); // tocar fuera sigue cerrando
+});

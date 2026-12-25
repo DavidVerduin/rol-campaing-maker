@@ -34,6 +34,7 @@
 
 ## HTTPS propio
 - El navegador solo da acceso al sensor de movimiento con HTTPS. El servidor abre un segundo puerto (4301) con un certificado que crea y renueva solo (`backend/src/lib/cert.js`).
+- El mismo puerto entiende HTTP solo para redirigir a HTTPS (`backend/src/lib/https-front.js`): mira el primer byte de cada conexión.
 - Para evitar el aviso del navegador, pon tu certificado en `/data/https/cert.pem` y `/data/https/key.pem`.
 - El detector (`dice/shake.ts`) exige tres cambios de sentido fuertes y seguidos, y tira al parar.
 
@@ -57,6 +58,7 @@
 - Al cambiar un `aria-label` o un `data-tour`, revisa los pasos: `tour.spec.ts` recorre todos y falla si uno no aparece.
 
 ## Desarrollo
+- Los tests rellenan campos con `fill()`, que no pasa por el toque. Si algo depende de tocar, pruébalo con `touchscreen.tap`.
 - `scripts/check.sh` pasa lint, tests, compilación y navegador en móvil, tablet y PC. El host no necesita Node.
 - Las decisiones y sus motivos están en `docs/decisiones.md`; el estado, en `docs/progreso.md`.
 - `scripts/wiki.py` publica estas páginas, el progreso y el historial en la wiki.

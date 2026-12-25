@@ -1,11 +1,11 @@
 import http from 'node:http';
-import https from 'node:https';
 import path from 'node:path';
 import { createApp } from './app.js';
 import { ensureAdmin } from './auth.js';
 import { loadConfig } from './config.js';
 import { openDb } from './db.js';
 import { loadCert } from './lib/cert.js';
+import { createHttpsFront } from './lib/https-front.js';
 
 const config = loadConfig();
 const db = openDb(path.join(config.dataDir, 'rol.db'));
@@ -17,8 +17,8 @@ server.listen(config.port, () => console.log(`[server] escuchando en el puerto $
 const servers = [server];
 // Si el HTTPS falla (certificado estropeado, puerto ocupado), la web normal sigue funcionando.
 if (config.httpsPort) try {
-  const secure = https.createServer(loadCert(config.dataDir, config.httpsHosts), app);
-  app.locals.attach(secure);
+  const secure = createHttpsFront(loadCert(config.dataDir, config.httpsHosts), app);
+  app.locals.attach(secure.secure);
   secure.on('error', (e) => { config.httpsReady = false; console.error('[https]', e.message); });
   secure.listen(config.httpsPort, () => { config.httpsReady = true; console.log(`[https] escuchando en el puerto ${config.httpsPort}`); });
   servers.push(secure);
