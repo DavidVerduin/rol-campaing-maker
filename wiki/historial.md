@@ -2,6 +2,7 @@
 
 | Fecha | Tarea | Cambio | PR / commit |
 |---|---|---|---|
+| 2026-12-25 | T20 | Los campos de los diálogos vuelven a coger el foco al tocarlos; el puerto 4301 redirige a HTTPS | rama `fix/T20-movil` |
 | 2026-12-24 | T19 | Tutorial dentro de la aplicación, sobre los botones reales, para DM y jugadores | rama `feat/T19-tutorial` |
 | 2026-12-24 | T18 | Siete paletas de color por campaña, plantillas de área que ve toda la mesa y doce efectos de sonido | rama `feat/T18-ambiente` |
 | 2026-12-24 | T17 | Asistente de personaje en cinco pasos y rasgos de raza que actúan en la mesa | rama `feat/T17-razas` |

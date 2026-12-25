@@ -2,7 +2,7 @@
 
 Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar cada feature.
 
-**Siguiente paso:** T01–T18 en `main` y desplegadas. T19 (tutorial) en revisión. Después, elegir de la cuarta iteración en `docs/analisis.md`.
+**Siguiente paso:** T01–T19 en `main` y desplegadas. T20 (fallos en móvil) en revisión. Después, elegir de la cuarta iteración en `docs/analisis.md`.
 
 | Tarea | Qué | Rama | Estado |
 |---|---|---|---|
@@ -24,7 +24,8 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar c
 | T16 | Manual del SRD | `feat/T16-manual` | Fusionado |
 | T17 | Razas y asistente de personaje | `feat/T17-razas` | Fusionado |
 | T18 | Paletas, plantillas de área y efectos de sonido | `feat/T18-ambiente` | Fusionado |
-| T19 | Tutorial dentro de la aplicación | `feat/T19-tutorial` | En revisión |
+| T19 | Tutorial dentro de la aplicación | `feat/T19-tutorial` | Fusionado |
+| T20 | Foco en los diálogos y puerto 4301 en blanco | `fix/T20-movil` | En revisión |
 
 ## Cómo continuar
 1. Lee `CLAUDE.md`, este fichero y `docs/decisiones.md`.
