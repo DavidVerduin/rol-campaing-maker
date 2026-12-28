@@ -6,7 +6,7 @@ services:
     image: ${ROL_IMAGE:-ghcr.io/davidverduin/rol-campaing-maker:latest}
     build: .
     container_name: rol-campaing-maker
-    ports: ["${ROL_PORT:-4300}:4300", "${ROL_HTTPS_PORT:-4301}:4301"]
+    ports: ["0.0.0.0:${ROL_PORT:-4300}:4300", "0.0.0.0:${ROL_HTTPS_PORT:-4301}:4301"] # solo IPv4: en IPv6 no hay router que lo tape
     environment:
       - ADMIN_USERNAME=${ROL_ADMIN_USER:-admin}
       - ADMIN_PASSWORD=${ROL_ADMIN_PASSWORD:-}
@@ -24,6 +24,8 @@ services:
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    pids_limit: 200
 
 volumes:
   rol-data:

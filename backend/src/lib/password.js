@@ -1,7 +1,20 @@
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
+import { HttpError } from './util.js';
 
-const scrypt = promisify(crypto.scrypt);
+/** Cada cálculo cuesta a propósito unos 0,1 s y 32 MB. Van de dos en dos y con cola corta: una avalancha de intentos no deja sin sitio a lo demás. */
+const AT_ONCE = 2, QUEUE = 30;
+let busy = 0;
+const waiting = [];
+async function inTurn(fn) {
+  if (busy < AT_ONCE) busy++;
+  else if (waiting.length >= QUEUE) throw new HttpError(429, 'Hay demasiada gente entrando a la vez. Prueba dentro de unos segundos');
+  else await new Promise((go) => waiting.push(go)); // quien termina cede su sitio
+  try { return await fn(); } finally { const next = waiting.shift(); if (next) next(); else busy--; }
+}
+
+const derive = promisify(crypto.scrypt);
+const scrypt = (...args) => inTurn(() => derive(...args));
 const OPTS = { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 
 export async function hashPassword(plain) {
