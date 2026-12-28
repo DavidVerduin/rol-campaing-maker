@@ -2,6 +2,7 @@
 
 | Fecha | Tarea | Cambio | PR / commit |
 |---|---|---|---|
+| 2026-12-28 | #42 | Seguridad: tope de contraseñas calculadas a la vez, publicación solo en IPv4, límites del contenedor y acciones del CI fijadas | rama `fix/42-seguridad` |
 | 2026-12-25 | T20 | Los campos de los diálogos vuelven a coger el foco al tocarlos; el puerto 4301 redirige a HTTPS | rama `fix/T20-movil` |
 | 2026-12-24 | T19 | Tutorial dentro de la aplicación, sobre los botones reales, para DM y jugadores | rama `feat/T19-tutorial` |
 | 2026-12-24 | T18 | Siete paletas de color por campaña, plantillas de área que ve toda la mesa y doce efectos de sonido | rama `feat/T18-ambiente` |
