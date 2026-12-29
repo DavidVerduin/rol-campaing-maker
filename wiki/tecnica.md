@@ -19,6 +19,10 @@
 - El navegador lo pinta en un canvas (`design-draw.ts`). Cada acabado es una función que tiñe todos los colores.
 - El jugador recibe las puertas secretas como muro, y no recibe los objetos del DM ni las casillas bajo la niebla.
 
+## Contadores de las fichas
+- `mesa/gauges.ts` calcula el anillo y los círculos según el zoom: nunca bajan de un grosor mínimo en pantalla y el número desaparece si no cabe.
+- Va en el anillo el contador que se llame «Vida», «PV», «PG», «HP» o «Salud». Los demás van siempre en círculos, aunque no haya vida.
+
 ## Visión
 - `backend/src/vision.js` calcula qué fichas ve cada jugador: línea de visión entre muros y puertas cerradas, luces y visión en la oscuridad. Las demás no se envían, ni siquiera al arrastrarlas.
 - El navegador dibuja la oscuridad (`sight.ts`) y recuerda en ese dispositivo lo ya explorado.

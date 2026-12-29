@@ -12,7 +12,7 @@ La primera vez, cada pantalla se ofrece a enseñarte cómo funciona. Para repeti
 
 ## Qué puede hacer el DM
 - **Dibujar mapas**: arrastra para crear salas y los muros salen solos. Hay puertas, puertas secretas, 42 objetos, rótulos y cuatro acabados. También se dibuja en plena partida. Pulsa una puerta para abrirla.
-- **Fichas** de jugadores, PNJ y enemigos con imagen, contadores (vida, maná…) y estados. Se pueden ocultar.
+- **Fichas** de jugadores, PNJ y enemigos con imagen, contadores y estados. La vida es el anillo que rodea la ficha; el maná y lo demás, círculos pequeños. Con rayas, solo lo ves tú. Se pueden ocultar.
 - **Bestiario** de 20 criaturas listas para usar. Cada enemigo lleva su propia vida.
 - **Música** subida o de Spotify. Cada escenario puede traer la suya y empieza al mostrarlo.
 - **Efectos de sonido**: trueno, explosión, rugido, puerta vieja… En «Música», suenan para todos sin cortar lo que haya.

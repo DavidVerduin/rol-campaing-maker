@@ -2,6 +2,7 @@
 
 | Fecha | Tarea | Cambio | PR / commit |
 |---|---|---|---|
+| 2026-12-29 | T25 | La vida de cada ficha es un anillo a su alrededor y el maná y los demás recursos, círculos pequeños: se leen también con el mapa alejado | rama `feat/T25-contadores` |
 | 2026-12-29 | T24 | Al borrar medios se puede volver a subir sin recargar y los dos contadores van a la par. Los jugadores borran los suyos en «Mi cuenta» | rama `fix/T24-cuota` |
 | 2026-12-29 | T23 | La lista de jugadores de la campaña se actualiza sola cuando alguien entra o sale | rama `fix/T23-jugadores` |
 | 2026-12-29 | T22 | Elegir una ficha ya no mueve el mapa; para centrarla hay un botón. Al abrir un panel solo se desplaza si taparía la ficha | rama `fix/T22-mapa-quieto` |
