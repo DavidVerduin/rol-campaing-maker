@@ -74,16 +74,16 @@ export class Board {
   readonly ghost = computed(() => { const d = this.drag(), s = this.scene(); if (!d || !s || !s.grid.snap || s.grid.type === 'none') return null; const t = s.tokens.find((x) => x.id === d.id); return t ? { ...snap(s.grid, d.x, d.y, t.size), r: t.size * s.grid.size * 0.46 } : null; });
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly box = signal({ w: 0, h: 0 });
-  private pts = new Map<number, P>(); private start: P | null = null; private last: P = { x: 0, y: 0 }; private hit: Token | null = null; private off: P = { x: 0, y: 0 }; private far = false; private pinch = 0; private auto = true; private hold: any;
+  private pts = new Map<number, P>(); private start: P | null = null; private last: P = { x: 0, y: 0 }; private hit: Token | null = null; private off: P = { x: 0, y: 0 }; private far = false; private pinch = 0; private auto = true; private fitted = { w: 0, h: 0 }; private win = ''; private shifted: { from: { x: number; y: number; k: number }; to: object; box: { w: number; h: number } } | null = null; private hold: any;
   private readonly key = computed(() => { const s = this.scene(); return s && this.box().w ? `${s.id}:${s.width}:${s.height}` : ''; });
 
   constructor() {
-    // Al abrir o cerrar un panel: si no se ha tocado el zoom se reencuadra; si no, se conserva el centro.
+    // Un panel que se abre o se cierra no mueve el mapa; al cambiar la ventana (girar el móvil) se reencuadra o se conserva el centro.
     const ro = new ResizeObserver(() => {
-      const a = this.box(), b = { w: this.el.clientWidth, h: this.el.clientHeight };
-      this.box.set(b);
+      const a = this.box(), b = { w: this.el.clientWidth, h: this.el.clientHeight }, win = `${innerWidth}x${innerHeight}`, panel = win === this.win;
+      this.box.set(b); this.win = win;
       if (!a.w) return;
-      if (this.auto) this.fit(); else this.v.update((v) => ({ ...v, x: v.x + (b.w - a.w) / 2, y: v.y + (b.h - a.h) / 2 }));
+      if (this.auto && (!panel || this.pen() || (b.w >= this.fitted.w && b.h >= this.fitted.h))) this.fit(); else if (panel) this.reveal(a, b); else this.v.update((v) => ({ ...v, x: v.x + (b.w - a.w) / 2, y: v.y + (b.h - a.h) / 2 }));
     });
     ro.observe(this.el); inject(DestroyRef).onDestroy(() => ro.disconnect());
     effect(() => this.drawFog());
@@ -96,14 +96,24 @@ export class Board {
     this.auto = true;
     const s = this.scene(), { w, h } = this.box(); if (!s || !w) return;
     const k = Math.min(w / s.width, h / s.height) * 0.98;
-    this.v.set({ k, x: (w - s.width * k) / 2, y: (h - s.height * k) / 2 });
+    this.fitted = { w, h }; this.v.set({ k, x: (w - s.width * k) / 2, y: (h - s.height * k) / 2 });
+  }
+  /** Si al encoger de `a` a `b` el panel tapa la ficha elegida, desplaza el mapa lo justo para que se siga viendo. Al cerrarse lo devuelve a su sitio, salvo que se haya movido a mano. */
+  private reveal(a: { w: number; h: number }, b: { w: number; h: number }) {
+    const s = this.scene(), t = s?.tokens.find((x) => x.id === this.selected()), v = this.v(), mine = this.shifted?.to === v ? this.shifted : null;
+    if (mine && b.w >= mine.box.w && b.h >= mine.box.h) { this.shifted = null; this.v.set(mine.from); return; }
+    if (!s || !t) return;
+    const x = t.x * v.k + v.x, y = t.y * v.k + v.y, r = (t.size * 0.5 + 0.35) * s.grid.size * v.k + 8; if (x < 0 || y < 0 || x > a.w || y > a.h) return;
+    const dx = Math.min(0, b.w - Math.min(r, b.w / 2) - x), dy = Math.min(0, b.h - Math.min(r, b.h / 2) - y); if (!dx && !dy) return;
+    const to = { ...v, x: v.x + dx, y: v.y + dy }; this.shifted = { from: mine?.from ?? v, box: mine?.box ?? a, to }; this.v.set(to);
   }
   zoom(f: number, at: P = { x: this.box().w / 2, y: this.box().h / 2 }) {
     this.auto = false;
     this.v.update((v) => { const k = Math.min(6, Math.max(0.05, v.k * f)), q = k / v.k; return { k, x: at.x - (at.x - v.x) * q, y: at.y - (at.y - v.y) * q }; });
   }
   center(): P { return this.toMap({ x: this.box().w / 2, y: this.box().h / 2 }); }
-  focus(p: P, close = false) { if (close) { const k = Math.max(this.v().k, 70 / (this.scene()?.grid.size ?? 70)); this.auto = false; this.v.update((v) => ({ ...v, k })); } if (this.auto) return; const { w, h } = this.box(); this.v.update((v) => ({ ...v, x: w / 2 - p.x * v.k, y: h / 2 - p.y * v.k })); }
+  /** Centra un punto y se acerca si hace falta. Solo a petición: elegir una ficha nunca mueve el mapa. */
+  focus(p: P) { const k = Math.max(this.v().k, 70 / (this.scene()?.grid.size ?? 70)); this.auto = false; this.v.update((v) => ({ ...v, k })); const { w, h } = this.box(); this.v.update((v) => ({ ...v, x: w / 2 - p.x * v.k, y: h / 2 - p.y * v.k })); }
   private toMap(p: P): P { const v = this.v(); return { x: (p.x - v.x) / v.k, y: (p.y - v.y) / v.k }; }
   private at(e: MouseEvent): P { const b = this.el.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }
   wheel(e: WheelEvent) { e.preventDefault(); this.zoom(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), this.at(e)); }

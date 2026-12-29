@@ -25,8 +25,8 @@ import { Mesa } from './store';
       @if (!m.scene()) { <div class="wait"><h2>Esperando al Dungeon Master</h2><p class="muted">El escenario aparecerá aquí en cuanto lo ponga en la mesa.</p></div> }
       @if (m.scene()?.light?.on && !m.scene()?.viewers?.length) { <div class="wait"><h2>Todo está oscuro</h2><p class="muted">Tu personaje aún no está en este escenario.</p></div> }
       <div class="fl">@if (token(); as t) { <button class="btn icon" (click)="find(t)" aria-label="Buscar mi ficha" title="Buscar mi ficha"><ui-icon name="user"/></button>@if (m.scene()?.light?.dark) { <button class="btn icon" [class.on]="t.light" [attr.aria-pressed]="!!t.light" (click)="m.send({ t: 'torch', id: t.id, on: !t.light })" aria-label="Antorcha" title="Encender o apagar tu antorcha"><ui-icon name="flame"/></button> } }<button class="btn icon" (click)="board.fit()" aria-label="Ver todo el escenario" title="Ver todo"><ui-icon name="fit"/></button><button class="btn icon" [class.on]="measuring()" [attr.aria-pressed]="measuring()" (click)="measuring.set(!measuring())" aria-label="Medir" title="Medir distancias y marcar áreas"><ui-icon name="ruler"/></button></div>
-      <turn-bar (picked)="board.focus($event)"/>
-      @if (other(); as t) { <div class="oc" [class.low]="m.scene()?.combat" role="dialog" [attr.aria-label]="t.name"><div class="row"><span class="im" [style.border-color]="K[t.kind].color">@if (t.imageId) { <img [src]="'/api/media/' + t.imageId" alt=""> } @else { {{ t.name[0] }} }</span><div class="grow"><h3 class="ell">{{ t.name }}</h3><span class="small muted">{{ K[t.kind].label }}</span></div><button class="btn ghost icon" (click)="m.selectedId.set(null)" aria-label="Cerrar"><ui-icon name="close"/></button></div>
+      <turn-bar (picked)="pick($event)"/>
+      @if (other(); as t) { <div class="oc" [class.low]="m.scene()?.combat" role="dialog" [attr.aria-label]="t.name"><div class="row"><span class="im" [style.border-color]="K[t.kind].color">@if (t.imageId) { <img [src]="'/api/media/' + t.imageId" alt=""> } @else { {{ t.name[0] }} }</span><div class="grow"><h3 class="ell">{{ t.name }}</h3><span class="small muted">{{ K[t.kind].label }}</span></div><button class="btn ghost icon" (click)="board.focus(t)" aria-label="Centrar en el mapa" title="Centrar en el mapa"><ui-icon name="target"/></button><button class="btn ghost icon" (click)="m.selectedId.set(null)" aria-label="Cerrar"><ui-icon name="close"/></button></div>
         @for (b of t.bars; track $index) { <p class="row between"><span>{{ b.label }}</span><b class="num">{{ b.value }} / {{ b.max }}</b></p> } @for (c of t.conditions; track c) { <p><b>{{ c }}.</b> <span class="small">{{ define(c) }}</span></p> }</div> }
       @if (measuring() && m.scene()) { <area-tools/> }<dice-stage/><mesa-handout/></div>
     <aside [class.open]="tab()"><div class="pan">@switch (tab()) {
@@ -59,5 +59,5 @@ export class PlayerView {
   readonly canMove = (t: Token) => this.owns(t);
   toggle(id: string) { this.tab.update((t) => (t === id && !matchMedia('(min-width:1000px)').matches ? '' : id)); }
   pick(t: Token | null) { this.m.selectedId.set(t?.id ?? null); if (t && this.owns(t)) { this.meId.set(t.characterId!); this.tab.set('ficha'); } }
-  find(t: Token) { this.board().focus(t, true); this.m.selectedId.set(t.id); }
+  find(t: Token) { this.board().focus(t); this.m.selectedId.set(t.id); }
 }
