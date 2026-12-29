@@ -1,9 +1,16 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, Injectable, input, output, signal } from '@angular/core';
 import { del, get } from '../core/api';
 import { Toast } from '../core/toast';
 import { Asset, upload } from '../core/upload';
 import { Dialog } from './dialog';
 import { Icon } from './icon';
+
+/** Medios y espacio de la cuenta. Es uno solo: al borrar o subir en una biblioteca, las demás abiertas muestran lo mismo. */
+@Injectable({ providedIn: 'root' })
+export class Media {
+  private readonly toast = inject(Toast); readonly data = signal<any>(null);
+  load() { return this.toast.try(async () => this.data.set(await get('/assets'))); }
+}
 
 /** Biblioteca de medios. Con `pick` cada elemento se puede elegir; sin él sirve para gestionarla. */
 @Component({
@@ -28,12 +35,12 @@ import { Icon } from './icon';
 })
 export class Library {
   readonly kind = input<'image' | 'audio'>('image'); readonly pick = input(false); readonly max = input(4096); readonly picked = output<Asset>();
-  readonly data = signal<any>(null); readonly busy = signal(''); readonly over = signal(false); private readonly toast = inject(Toast);
+  private readonly media = inject(Media); readonly data = this.media.data; readonly busy = signal(''); readonly over = signal(false); private readonly toast = inject(Toast);
   constructor() { this.load(); }
   items() { return (this.data()?.items ?? []).filter((a: Asset) => a.kind === this.kind()); }
   pct() { const d = this.data(); return d.quotaBytes ? Math.min(100, Math.round((d.usedBytes / d.quotaBytes) * 100)) : 100; }
   mb(n: number) { const v = n / 1048576; return v && v < 0.1 ? '<0,1' : v.toLocaleString('es', { maximumFractionDigits: 1 }); }
-  load() { return this.toast.try(async () => this.data.set(await get('/assets'))); }
+  load() { return this.media.load(); }
   async send(files?: FileList | null) {
     const list = [...(files ?? [])]; let last: Asset | undefined;
     for (const f of list) {
@@ -42,9 +49,8 @@ export class Library {
       if (limit && f.size > limit * 1048576) { this.toast.show(`${f.name}: supera el máximo de ${limit} MB`, true); continue; }
       last = (await this.toast.try(() => upload(f, this.kind(), this.max()))) ?? last;
     }
-    this.busy.set('');
-    if (last && this.pick() && list.length === 1) { this.picked.emit(last); return; }
-    this.load();
+    this.busy.set(''); void this.load();
+    if (last && this.pick() && list.length === 1) this.picked.emit(last);
   }
   async remove(a: Asset) { if (confirm(`¿Borrar «${a.name}»? Desaparecerá de donde la estés usando.`)) { await this.toast.try(() => del(`/assets/${a.id}`)); this.load(); } }
 }
