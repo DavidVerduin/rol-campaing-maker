@@ -19,6 +19,9 @@ test('pasar de una pantalla a otra es una transición corta, con sentido, y deja
   // Durante la transición la pantalla nueva ya responde
   await p.goto('/'); const slow = await p.addStyleTag({ content: '::view-transition-old(root),::view-transition-new(root){animation-duration:4s!important}' });
   await p.getByText('La mina perdida').click(); const tab = p.getByRole('tab', { name: 'Jugadores' }); await tab.waitFor(); const b = (await tab.boundingBox())!; await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await expect(p.getByText('Invitar jugadores')).toBeVisible({ timeout: 2500 }); expect(slow).toBeTruthy();
+  // …y si lo primero es un arrastre, tampoco se pierde
+  await p.getByRole('link', { name: 'Abrir mesa' }).click(); const map = p.locator('mesa-board svg.map rect').first(); await map.waitFor(); const spot = () => map.evaluate((e) => e.getBoundingClientRect().x); expect((await log(p)).at(-1)!.nav).toBeTruthy();
+  const x0 = await spot(), m = (await p.locator('mesa-board').boundingBox())!; await p.mouse.move(m.x + m.width / 2, m.y + m.height / 2); await p.mouse.down(); await p.mouse.move(m.x + m.width / 2 + 60, m.y + m.height / 2, { steps: 4 }); await p.mouse.up(); expect(await spot() - x0).toBeCloseTo(60, 0);
   expect(errors).toEqual([]);
 });
 
