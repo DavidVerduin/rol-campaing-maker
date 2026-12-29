@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { del, get, patch, post } from '../core/api';
 import { Session } from '../core/session';
 import { Look } from '../core/look';
+import { watchMembers } from '../core/members';
 import { Theme, THEMES } from '../core/themes';
 import { Toast } from '../core/toast';
 import { Tour } from '../tour/tour';
@@ -53,8 +54,15 @@ export class CampaignPage implements OnInit {
   readonly tab = computed(() => (this.tabs().find((t) => t.id === this.chosen()) ?? this.tabs()[0]).id);
   go(id: string) { this.chosen.set(id); this.router.navigate([], { queryParams: { tab: id }, replaceUrl: true }); }
   readonly link = computed(() => `${location.origin}/unirse/${this.c()?.inviteCode}`);
-  constructor() { inject(DestroyRef).onDestroy(() => this.tour.leave('campana')); }
-  ngOnInit() { this.load(); }
+  private stop?: () => void;
+  constructor() { inject(DestroyRef).onDestroy(() => { this.stop?.(); this.tour.leave('campana'); }); }
+  ngOnInit() {
+    this.load(); this.watch();
+  }
+  /** Solo cambia la lista: lo que se esté escribiendo en «Ajustes» no se toca. */
+  private watch() { this.stop?.(); this.stop = watchMembers(this.id(), (members) => this.c.update((c) => c && { ...c, members }), () => { this.toast.show('Ya no formas parte de esta campaña', true); this.router.navigate(['/']); }); }
+  /** Irse o borrar la campaña cierra el aviso en vivo: sin pararlo antes parecería una expulsión. */
+  private async quit(url: string, done?: string) { this.stop?.(); if (await this.toast.try(() => del(url), done)) this.router.navigate(['/']); else this.watch(); }
   async load() {
     const c = await this.toast.try(() => get(`/campaigns/${this.id()}`));
     if (!c) { this.router.navigate(['/']); return; }
@@ -67,9 +75,9 @@ export class CampaignPage implements OnInit {
   }
   async regen() { if (await this.toast.try(() => post(`/campaigns/${this.id()}/invite`), 'Enlace nuevo creado')) this.load(); }
   async kick(m: any) { if (confirm(`¿Expulsar a ${m.displayName}? El enlace de invitación cambiará para que no pueda volver.`) && await this.toast.try(() => del(`/campaigns/${this.id()}/members/${m.id}`))) this.load(); }
-  async leave() { if (confirm('¿Abandonar la campaña?') && await this.toast.try(() => del(`/campaigns/${this.id()}/members/${this.s.user()!.id}`))) this.router.navigate(['/']); }
+  async leave() { if (confirm('¿Abandonar la campaña?')) await this.quit(`/campaigns/${this.id()}/members/${this.s.user()!.id}`); }
   async save() { if (await this.toast.try(() => patch(`/campaigns/${this.id()}`, { name: this.name, description: this.description }), 'Cambios guardados')) this.load(); }
   async cover(coverId: string | null) { if (await this.toast.try(() => patch(`/campaigns/${this.id()}`, { coverId }))) this.c.update((c) => ({ ...c, coverId })); }
   async paint(t: Theme) { if (await this.toast.try(() => patch(`/campaigns/${this.id()}`, { theme: t.id }))) { this.c.update((c) => ({ ...c, theme: t.id })); this.look.set(t.id); } }
-  async remove() { if (await this.toast.try(() => del(`/campaigns/${this.id()}`), 'Campaña borrada')) this.router.navigate(['/']); }
+  remove() { return this.quit(`/campaigns/${this.id()}`, 'Campaña borrada'); }
 }

@@ -28,7 +28,7 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar c
 | T20 | Foco en los diálogos y puerto 4301 en blanco | `fix/T20-movil` | Fusionado |
 | T21 | Spotify se recarga en bucle al entrar en una mesa que ya suena (#44) | `fix/T21-spotify-bucle` | En revisión |
 | T22 | El mapa se mueve solo al seleccionar una ficha (#45) | `fix/T22-mapa-quieto` | En revisión |
-| T23 | Lista de jugadores al día sin recargar (#46) | `fix/T23-jugadores` | Pendiente |
+| T23 | Lista de jugadores al día sin recargar (#46) | `fix/T23-jugadores` | En revisión |
 | T24 | Poder seguir subiendo medios tras liberar espacio (#47) | `fix/T24-cuota` | Pendiente |
 | T25 | Vida y maná como contador circular (#48) | `feat/T25-contadores` | Pendiente |
 | T26 | Flecha con la distancia al mover una ficha (#49) | `feat/T26-flecha` | Pendiente |
