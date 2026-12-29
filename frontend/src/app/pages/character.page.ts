@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { del, get, patch } from '../core/api';
+import { del, get, now, patch } from '../core/api';
 import { Toast } from '../core/toast';
 import { Character, Sheet, subtitle } from '../sheet/model';
 import { SheetEdit } from '../sheet/sheet-edit';
@@ -25,7 +25,7 @@ export class CharacterPage implements OnInit {
   readonly id = input.required<string>(); readonly editar = input<string>(); private readonly look = inject(Look); private readonly toast = inject(Toast); private readonly router = inject(Router);
   readonly c = signal<Character | null>(null); readonly camp = signal<any>(null); readonly edit = signal(false); readonly subtitle = subtitle; private queue: Promise<unknown> = Promise.resolve();
   async ngOnInit() {
-    const c = await this.toast.try(() => get<Character>(`/characters/${this.id()}`)); if (!c) { this.router.navigate(['/']); return; }
+    const url = `/characters/${this.id()}`, c = now<Character>(url) ?? await this.toast.try(() => get<Character>(url)); if (!c) { this.router.navigate(['/']); return; }
     this.c.set(c); this.edit.set(!!this.editar() && c.canEdit); this.camp.set(await get(`/campaigns/${c.campaignId}`)); this.look.set(this.camp().theme);
   }
   /** Los guardados van en cola para que una respuesta lenta no pise un cambio posterior. */

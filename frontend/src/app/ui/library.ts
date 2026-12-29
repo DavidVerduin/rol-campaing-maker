@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, Injectable, input, output, signal } from '@angular/core';
-import { del, get } from '../core/api';
+import { del, get, now } from '../core/api';
 import { Toast } from '../core/toast';
 import { Asset, upload } from '../core/upload';
 import { Dialog } from './dialog';
@@ -9,7 +9,7 @@ import { Icon } from './icon';
 @Injectable({ providedIn: 'root' })
 export class Media {
   private readonly toast = inject(Toast); readonly data = signal<any>(null);
-  load() { return this.toast.try(async () => this.data.set(await get('/assets'))); }
+  load() { return this.toast.try(async () => this.data.set(now('/assets') ?? await get('/assets'))); }
 }
 
 /** Biblioteca de medios. Con `pick` cada elemento se puede elegir; sin él sirve para gestionarla. */

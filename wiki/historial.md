@@ -2,6 +2,7 @@
 
 | Fecha | Tarea | Cambio | PR / commit |
 |---|---|---|---|
+| 2026-12-29 | T27 | Pasar de una pantalla a otra es una transición corta con sentido, y las páginas ya no aparecen vacías antes de llenarse | rama `feat/T27-transiciones` |
 | 2026-12-29 | T26 | Al mover una ficha se ve una flecha con los metros y las casillas, también en las pantallas de los demás | rama `feat/T26-flecha` |
 | 2026-12-29 | T25 | La vida de cada ficha es un anillo a su alrededor y el maná y los demás recursos, círculos pequeños: se leen también con el mapa alejado | rama `feat/T25-contadores` |
 | 2026-12-29 | T24 | Al borrar medios se puede volver a subir sin recargar y los dos contadores van a la par. Los jugadores borran los suyos en «Mi cuenta» | rama `fix/T24-cuota` |

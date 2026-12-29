@@ -32,7 +32,7 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar c
 | T24 | Poder seguir subiendo medios tras liberar espacio (#47) | `fix/T24-cuota` | En revisión |
 | T25 | Vida y maná como contador circular (#48) | `feat/T25-contadores` | En revisión |
 | T26 | Flecha con la distancia al mover una ficha (#49) | `feat/T26-flecha` | En revisión |
-| T27 | Transiciones suaves entre pantallas (#50) | `feat/T27-transiciones` | Pendiente |
+| T27 | Transiciones suaves entre pantallas (#50) | `feat/T27-transiciones` | En revisión |
 | T28 | Biblioteca de iconos para las fichas (#51) | `feat/T28-iconos` | Pendiente |
 | T29 | Más temas y fondos con patrones combinables (#52) | `feat/T29-temas` | Pendiente |
 | T30 | Ataque automático (#53) | `feat/T30-ataque` | Pendiente |

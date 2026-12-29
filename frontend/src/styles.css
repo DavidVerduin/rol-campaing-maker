@@ -47,4 +47,13 @@ input[type=range] { padding: 0; accent-color: var(--brass); border: 0; backgroun
 .error { color: var(--wine); }
 .av { text-transform: uppercase; }
 .ell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Transiciones. Entre páginas, la nueva entra por la derecha al avanzar y por la izquierda al volver; dentro de una página, lo que aparece se funde. */
+@keyframes appear { from { opacity: 0; } } @keyframes rise { from { opacity: 0; translate: 0 8px; } }
+@keyframes page-in { from { opacity: 0; translate: var(--from, 0) 0; } } @keyframes page-out { to { opacity: 0; translate: var(--to, 0) 0; } }
+::view-transition { background: var(--felt); }
+::view-transition-old(root) { animation: page-out .2s ease-in both; } ::view-transition-new(root) { animation: page-in .24s ease-out both; }
+[data-nav=in] { --from: 28px; --to: -28px; } [data-nav=out] { --from: -28px; --to: 28px; }
+.page > *, .pan > * { animation: rise .2s ease-out; } mesa-dm, mesa-player { animation: appear .24s ease-out; }
+body, header, nav, aside, .panel, .btn { transition: background-color .24s, border-color .24s; }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
