@@ -74,7 +74,7 @@ export class Board {
   readonly ghost = computed(() => { const d = this.drag(), s = this.scene(); if (!d || !s || !s.grid.snap || s.grid.type === 'none') return null; const t = s.tokens.find((x) => x.id === d.id); return t ? { ...snap(s.grid, d.x, d.y, t.size), r: t.size * s.grid.size * 0.46 } : null; });
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly box = signal({ w: 0, h: 0 });
-  private pts = new Map<number, P>(); private start: P | null = null; private last: P = { x: 0, y: 0 }; private hit: Token | null = null; private off: P = { x: 0, y: 0 }; private far = false; private pinch = 0; private auto = true; private fitted = { w: 0, h: 0 }; private win = ''; private shifted: { from: { x: number; y: number; k: number }; to: object; box: { w: number; h: number } } | null = null; private hold: any;
+  private pts = new Map<number, P>(); private start: P | null = null; private last: P = { x: 0, y: 0 }; private hit: Token | null = null; private off: P = { x: 0, y: 0 }; private far = false; private pinch = 0; private auto = true; private fitted = { w: 0, h: 0 }; private win = ''; private aim: { p: P; until: number } | null = null; private shifted: { from: { x: number; y: number; k: number }; to: object; box: { w: number; h: number } } | null = null; private hold: any;
   private readonly key = computed(() => { const s = this.scene(); return s && this.box().w ? `${s.id}:${s.width}:${s.height}` : ''; });
 
   constructor() {
@@ -83,6 +83,7 @@ export class Board {
       const a = this.box(), b = { w: this.el.clientWidth, h: this.el.clientHeight }, win = `${innerWidth}x${innerHeight}`, panel = win === this.win;
       this.box.set(b); this.win = win;
       if (!a.w) return;
+      if (this.aim && performance.now() < this.aim.until) { this.lookAt(this.aim.p); return; } // se pidió centrar mientras el panel aún se abría
       if (this.auto && (!panel || this.pen() || (b.w >= this.fitted.w && b.h >= this.fitted.h))) this.fit(); else if (panel) this.reveal(a, b); else this.v.update((v) => ({ ...v, x: v.x + (b.w - a.w) / 2, y: v.y + (b.h - a.h) / 2 }));
     });
     ro.observe(this.el); inject(DestroyRef).onDestroy(() => ro.disconnect());
@@ -113,13 +114,15 @@ export class Board {
   }
   center(): P { return this.toMap({ x: this.box().w / 2, y: this.box().h / 2 }); }
   /** Centra un punto y se acerca si hace falta. Solo a petición: elegir una ficha nunca mueve el mapa. */
-  focus(p: P) { const k = Math.max(this.v().k, 70 / (this.scene()?.grid.size ?? 70)); this.auto = false; this.v.update((v) => ({ ...v, k })); const { w, h } = this.box(); this.v.update((v) => ({ ...v, x: w / 2 - p.x * v.k, y: h / 2 - p.y * v.k })); }
+  focus(p: P) { const k = Math.max(this.v().k, 70 / (this.scene()?.grid.size ?? 70)); this.auto = false; this.v.update((v) => ({ ...v, k })); this.aim = { p: { x: p.x, y: p.y }, until: performance.now() + 400 }; this.lookAt(p); }
+  private lookAt(p: P) { const { w, h } = this.box(); this.v.update((v) => ({ ...v, x: w / 2 - p.x * v.k, y: h / 2 - p.y * v.k })); }
   private toMap(p: P): P { const v = this.v(); return { x: (p.x - v.x) / v.k, y: (p.y - v.y) / v.k }; }
   private at(e: MouseEvent): P { const b = this.el.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }
   wheel(e: WheelEvent) { e.preventDefault(); this.zoom(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), this.at(e)); }
 
   down(e: PointerEvent) {
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    this.aim = null;
     const p = this.at(e); this.pts.set(e.pointerId, p);
     if (this.pts.size === 2) { clearTimeout(this.hold); if (this.inking) { this.inking = false; this.pen()?.cancel(); } this.drag.set(null); this.draft.set(null); this.from = null; this.hit = null; this.start = null; this.pinch = this.spread(); return; }
     if (this.pen() && e.button === 0) { this.inking = true; this.pen()!.down(this.toMap(p)); return; }
