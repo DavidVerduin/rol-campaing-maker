@@ -1,4 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
+import { around, BACKDROPS, tile } from '../src/app/core/backdrops';
 import { THEMES } from '../src/app/core/themes';
 import { Area, inside, origin, reached, stretch } from '../src/app/mesa/area';
 import { EFFECTS, synth } from '../src/app/music/effects';
@@ -16,6 +17,23 @@ test('todas las paletas cumplen contraste AA', () => {
     for (const text of ['paper', 'muted', 'brass', 'wine', 'leaf', 'sky', 'violet']) for (const bg of ['felt', 'felt-2', 'felt-3']) expect(ratio(t.vars[text], t.vars[bg]), `${t.id}: ${text} sobre ${bg}`).toBeGreaterThanOrEqual(4.5);
     for (const bg of ['brass', 'brass-2']) expect(ratio(t.vars['brass-ink'], t.vars[bg]), `${t.id}: tinta sobre ${bg}`).toBeGreaterThanOrEqual(4.5);
   }
+});
+
+test('cualquier fondo se lee con cualquier paleta', async ({ page }, info) => {
+  test.skip(info.project.name !== 'pc'); expect(THEMES.length).toBeGreaterThanOrEqual(12); expect(BACKDROPS.length).toBeGreaterThanOrEqual(8); await page.goto('/entrar');
+  const jobs = THEMES.flatMap((t) => BACKDROPS.map((b) => ({ id: `${t.id} + ${b.id}`, plain: b.id === 'liso', url: tile(b.id, t.vars['felt-3']), bgs: [t.vars['felt'], t.vars['felt-2']], texts: ['paper', 'muted', 'brass', 'wine', 'leaf', 'sky', 'violet'].map((k) => t.vars[k]) })));
+  // Se pinta cada combinación y se compara cada texto con el píxel más claro y el más oscuro del fondo
+  const out = await page.evaluate(async (jobs) => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 240; const g = cv.getContext('2d', { willReadFrequently: true })!, r: { id: string; min: number; inks: number }[] = [];
+    const f = (v: number) => (v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4), lum = (a: ArrayLike<number>, i = 0) => .2126 * f(a[i] / 255) + .7152 * f(a[i + 1] / 255) + .0722 * f(a[i + 2] / 255), hex = (h: string) => lum([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+    for (const j of jobs) {
+      const im = j.url === 'none' ? null : new Image(); if (im) { im.src = j.url.slice(5, -2); await im.decode(); } let min = 99, inks = 0;
+      for (const bg of j.bgs) { g.fillStyle = bg; g.fillRect(0, 0, 240, 240); if (im) { g.fillStyle = g.createPattern(im, 'repeat')!; g.fillRect(0, 0, 240, 240); } const d = g.getImageData(0, 0, 240, 240).data; let lo = 9, hi = -1; const base = hex(bg); for (let i = 0; i < d.length; i += 4) { const l = lum(d, i); if (l < lo) lo = l; if (l > hi) hi = l; if (Math.abs(l - base) > 1e-4) inks++; } for (const t of j.texts) for (const l of [lo, hi]) { const [x, y] = [hex(t), l].sort((a, b) => b - a); min = Math.min(min, (x + .05) / (y + .05)); } }
+      r.push({ id: j.id, min, inks: inks / (2 * 240 * 240) });
+    } return r;
+  }, jobs);
+  expect(out).toHaveLength(THEMES.length * BACKDROPS.length); for (const [i, r] of out.entries()) { expect(r.min, r.id).toBeGreaterThanOrEqual(4.5); if (jobs[i].plain) expect(r.inks, r.id).toBe(0); else expect(r.inks, r.id).toBeGreaterThan(.01); }
+  await page.setContent(`<body style="margin:0;display:grid;grid-template-columns:repeat(${BACKDROPS.length},1fr);font:13px sans-serif">${THEMES.flatMap((t) => BACKDROPS.map((b) => `<div style='height:112px;padding:6px;color:${t.vars['paper']};background:${t.vars['felt']} ${tile(b.id, t.vars['felt-3'])}'>${t.name}<br>${b.name}</div>`)).join('')}${BACKDROPS.map((b) => `<div style='height:112px;background:#0c1112 ${around(b.id, THEMES[0])}'></div>`).join('')}</body>`); await page.screenshot({ path: 'test-results/shots/154-todas.png', fullPage: true });
 });
 
 test('geometría de las áreas', () => {
@@ -53,6 +71,18 @@ test('paletas: el DM la elige y la mesa cambia sin recargar', async ({ browser }
   await P.getByRole('link', { name: 'Salir de la mesa' }).click(); await expect(P.getByRole('link', { name: 'Jugar' })).toBeVisible(); expect(await css(P, '--felt')).toBe('#f3ead7'); await shot(P, info, '153-campana-clara');
   await P.goto('/'); await expect(P.getByText('La mina perdida')).toBeVisible(); expect(await css(P, '--felt')).toBe('#12201d');
   expect(dm.errors).toEqual([]); expect(pl.errors).toEqual([]);
+});
+
+test('fondos: se combinan con la paleta que haya, llegan a la mesa y no tapan el mapa', async ({ browser }, info) => {
+  const { dm, pl, c } = await table(browser, info), D = dm.page, P = pl.page, back = (p: Page, sel: string) => p.locator(sel).first().evaluate((e) => getComputedStyle(e).backgroundImage);
+  await call(dm.api, 'PATCH', `/campaigns/${c.id}`, { theme: 'pergamino' }); await P.goto(`/mesa/${c.id}`); await expect(P.locator('svg .tk')).toHaveCount(4); expect(await back(P, 'mesa-board')).toBe('none');
+  if (info.project.name !== 'pc') await P.locator('aside nav').last().getByRole('tab', { name: 'Mi ficha' }).click();
+  await D.goto(`/campana/${c.id}?tab=ajustes`); const pick = D.getByRole('radio', { name: 'Escamas' }); await pick.click(); await expect(pick).toBeChecked(); await expect(D.getByRole('radio', { name: /Pergamino/ })).toBeChecked();
+  await expect.poll(() => back(P, 'mesa-board')).toContain('svg'); expect(await back(P, 'aside')).toContain('svg'); expect(await back(D, 'body')).toContain('svg'); expect(await css(P, '--felt')).toBe('#f3ead7'); await D.waitForTimeout(300); await shot(D, info, '155-fondos');
+  // El mapa va encima, con su propio suelo opaco: el patrón solo asoma alrededor
+  expect(await P.locator('mesa-board svg.map rect').first().evaluate((e) => [e.getAttribute('fill'), getComputedStyle(e).opacity])).toEqual([expect.stringMatching(/^#[0-9a-f]{6}$/), '1']);
+  for (const [t, b] of [['oceano', 'olas'], ['corte', 'rombos']]) { await call(dm.api, 'PATCH', `/campaigns/${c.id}`, { theme: t, backdrop: b }); await expect.poll(() => P.evaluate(() => document.documentElement.dataset['theme'])).toBe(t); await P.waitForTimeout(300); await shot(P, info, `156-${t}-${b}`); }
+  await P.goto('/'); await expect(P.getByText('La mina perdida')).toBeVisible(); expect(await back(P, 'body')).toBe('none'); expect(dm.errors).toEqual([]); expect(pl.errors).toEqual([]);
 });
 
 test('áreas: se marcan arrastrando, las ve toda la mesa y dicen a quién alcanzan', async ({ browser }, info) => {

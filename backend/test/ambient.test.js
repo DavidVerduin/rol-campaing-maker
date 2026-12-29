@@ -11,13 +11,15 @@ async function mesa(t) {
   return { s, dm, ana, leo, c, one, two };
 }
 
-test('la paleta la elige el DM, la reciben todos y viaja en la copia', async (t) => {
+test('la paleta y el fondo los elige el DM, los reciben todos y viajan en la copia', async (t) => {
   const { s, dm, ana, leo, c } = await mesa(t), U = `/api/campaigns/${c.id}`; assert.equal(c.theme, 'tapete');
   const A = await s.socket(ana, c.id); assert.equal((await A.next('state')).campaign.theme, 'tapete');
   assert.equal((await ana.patch(U, { theme: 'cripta' })).status, 403); assert.equal((await dm.patch(U, { theme: 'x' })).status, 400);
   assert.equal((await dm.patch(U, { theme: 'cripta' })).body.theme, 'cripta'); assert.equal((await A.next('theme')).theme, 'cripta');
-  await dm.patch(U, { name: 'Y' }); assert.equal((await ana.get(U)).body.theme, 'cripta');
-  const r = await leo.req('POST', '/api/campaigns/import', (await dm.get(`${U}/export`)).buf); assert.equal((await leo.get(`/api/campaigns/${r.body.id}`)).body.theme, 'cripta');
+  assert.equal(c.backdrop, 'liso'); assert.equal((await ana.patch(U, { backdrop: 'runas' })).status, 403); assert.equal((await dm.patch(U, { backdrop: 'x' })).status, 400);
+  assert.equal((await dm.patch(U, { backdrop: 'runas' })).body.theme, 'cripta'); const m = await A.next('theme'); assert.deepEqual([m.theme, m.backdrop], ['cripta', 'runas']);
+  await dm.patch(U, { name: 'Y' }); assert.equal((await ana.get(U)).body.theme, 'cripta'); assert.equal((await ana.get(U)).body.backdrop, 'runas');
+  const r = await leo.req('POST', '/api/campaigns/import', (await dm.get(`${U}/export`)).buf), k = (await leo.get(`/api/campaigns/${r.body.id}`)).body; assert.deepEqual([k.theme, k.backdrop], ['cripta', 'runas']);
 });
 
 test('plantillas de área: una por persona, solo en el escenario que se ve', async (t) => {

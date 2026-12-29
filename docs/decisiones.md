@@ -35,10 +35,11 @@ Dudas resueltas con la opción más lógica. Si alguna no te encaja, cámbiala a
 | Manual | SRD 5.1 con textos propios en español, no el *Manual del Jugador* | El libro oficial tiene derechos de autor y el repo es público. Números de conjuros, armas y armaduras contrastados con un conjunto de datos abierto del SRD |
 | Rasgos de raza | El servidor aplica Suerte, Ataques salvajes y Aguante incansable leyendo la hoja guardada. Los demás se explican en «Rasgos» | Solo se automatiza lo que cambia un dado o la vida. Ventajas contra veneno o miedo dependen de la situación: las decide la mesa |
 | Asistente | Reparto fijo 15, 14, 13, 12, 10, 8 y dos habilidades libres por el pasado | Rápido y justo para todos. El SRD solo trae un trasfondo de ejemplo |
-| Paletas | Siete cerradas, elegidas por el DM. Las fichas y las marcas del mapa no cambian de color | Todas cumplen AA y nadie puede dejar la mesa ilegible. Sobre el mapa importa distinguir, no combinar |
+| Paletas | Trece cerradas, elegidas por el DM. Las fichas y las marcas del mapa no cambian de color | Todas cumplen AA y nadie puede dejar la mesa ilegible. Sobre el mapa importa distinguir, no combinar |
 | Áreas | Un solo botón, «Medir», para la regla y las cuatro formas. El tamaño sale de arrastrar, en casillas enteras | El jugador no gana botones. Todas las áreas de 5e son múltiplos de 1,5 m |
 | Efectos de sonido | Sintetizados con código, no grabados | Sin licencias, descargas ni cuota. Suenan menos realistas que una grabación |
 | Tutorial | Uno por pantalla, sobre los controles reales. Lo ya visto se guarda en la cuenta | Un vídeo o un manual aparte envejecen. En la cuenta no se repite al cambiar de dispositivo ni al pasar a HTTPS |
 | Mapa quieto | Elegir una ficha nunca mueve el mapa. Centrar es un botón aparte y los paneles tapan el mapa en vez de reencuadrarlo | El salto desorienta justo cuando se está mirando algo. Se paga con un toque más para ir a una ficha lejana |
 | Iconos | Dibujos de game-icons.net (CC BY 3.0) recoloreados, uno por clase para los personajes | Propios quedarían peor y más desiguales. La licencia solo pide citar a los autores: se hace donde se eligen |
+| Fondos | Patrones propios dibujados con el tercer color de fondo de cada paleta | Con ese color ya se exige contraste AA, así que las 143 combinaciones se leen sin revisarlas una a una. A cambio son discretos |
 | Nombre del repo | Se respeta `rol-campaing-maker` | Renombrarlo es decisión del propietario |

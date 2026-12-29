@@ -28,12 +28,12 @@ export class Mesa {
   /** Otras piezas (dados, música…) reciben aquí sus mensajes. */
   readonly on: Record<string, (m: any) => void> = {
     state: (m) => {
-      this.campaign.set(m.campaign); this.scenes.set(m.scenes); this.activeId.set(m.activeId); this.characters.set(m.characters); this.handout.set(m.handout); this.preview.set(false); this.setScene(m.scene); this.areas.set(m.areas ?? []); this.look.set(m.campaign.theme); this.ready.set(true);
+      this.campaign.set(m.campaign); this.scenes.set(m.scenes); this.activeId.set(m.activeId); this.characters.set(m.characters); this.handout.set(m.handout); this.preview.set(false); this.setScene(m.scene); this.areas.set(m.areas ?? []); this.look.set(m.campaign.theme, m.campaign.backdrop); this.ready.set(true);
       const back = this.want; if (m.campaign.isDM && back && back !== m.scene?.id) this.send({ t: 'view', id: back }); // tras reconectar, el DM sigue donde estaba
     },
     scene: (m) => { this.setScene(m.scene); if (!m.scene && this.isDM() && this.scenes()[0]) this.view(this.scenes()[0].id); },
     areas: (m) => this.areas.update((l) => (this.holding ? [...m.areas.filter((a: Area) => a.by !== this.myId()), ...l.filter((a) => a.by === this.myId())] : m.areas)), // mientras arrastro, la mía manda
-    theme: (m) => { this.campaign.update((c) => ({ ...c, theme: m.theme })); this.look.set(m.theme); },
+    theme: (m) => { this.campaign.update((c) => ({ ...c, theme: m.theme, backdrop: m.backdrop })); this.look.set(m.theme, m.backdrop); },
     scenes: (m) => { this.scenes.set(m.scenes); this.activeId.set(m.activeId); },
     handout: (m) => this.handout.set(m.handout),
     characters: (m) => this.characters.set(m.characters),
