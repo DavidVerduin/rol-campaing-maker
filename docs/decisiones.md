@@ -40,4 +40,5 @@ Dudas resueltas con la opción más lógica. Si alguna no te encaja, cámbiala a
 | Efectos de sonido | Sintetizados con código, no grabados | Sin licencias, descargas ni cuota. Suenan menos realistas que una grabación |
 | Tutorial | Uno por pantalla, sobre los controles reales. Lo ya visto se guarda en la cuenta | Un vídeo o un manual aparte envejecen. En la cuenta no se repite al cambiar de dispositivo ni al pasar a HTTPS |
 | Mapa quieto | Elegir una ficha nunca mueve el mapa. Centrar es un botón aparte y los paneles tapan el mapa en vez de reencuadrarlo | El salto desorienta justo cuando se está mirando algo. Se paga con un toque más para ir a una ficha lejana |
+| Iconos | Dibujos de game-icons.net (CC BY 3.0) recoloreados, uno por clase para los personajes | Propios quedarían peor y más desiguales. La licencia solo pide citar a los autores: se hace donde se eligen |
 | Nombre del repo | Se respeta `rol-campaing-maker` | Renombrarlo es decisión del propietario |

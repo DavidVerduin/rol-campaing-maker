@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject, Injectable, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, Injectable, input, output, signal } from '@angular/core';
 import { del, get, now } from '../core/api';
 import { Toast } from '../core/toast';
 import { Asset, upload } from '../core/upload';
 import { Dialog } from './dialog';
 import { Icon } from './icon';
+import { ALL_ICONS, GENERIC, PC_ICONS } from './icons';
 
 /** Medios y espacio de la cuenta. Es uno solo: al borrar o subir en una biblioteca, las demás abiertas muestran lo mismo. */
 @Injectable({ providedIn: 'root' })
@@ -55,12 +56,14 @@ export class Library {
   async remove(a: Asset) { if (confirm(`¿Borrar «${a.name}»? Desaparecerá de donde la estés usando.`)) { await this.toast.try(() => del(`/assets/${a.id}`)); this.load(); } }
 }
 
-/** Campo de imagen: miniatura + elegir o quitar. */
+/** Campo de imagen: miniatura + elegir o quitar. Con `icons` ofrece además los de la aplicación: los doce de personaje o todos. */
 @Component({
   selector: 'ui-image-field', imports: [Dialog, Library, Icon], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="row"><button type="button" class="pv" [class.round]="round()" (click)="open.set(true)" [attr.aria-label]="'Elegir ' + label()">@if (value()) { <img [src]="'/api/media/' + value()" alt=""> } @else { <ui-icon name="image"/> }</button>
-    <div><div class="small muted">{{ label() }}</div><button type="button" class="btn ghost" (click)="open.set(true)">{{ value() ? 'Cambiar' : 'Elegir imagen' }}</button>@if (value()) { <button type="button" class="btn ghost" (click)="changed.emit(null)">Quitar</button> }</div></div>
-    @if (open()) { <ui-dialog heading="Elegir imagen" [wide]="true" (closed)="open.set(false)"><ui-library [pick]="true" [max]="max()" (picked)="open.set(false); changed.emit($event.id)"/></ui-dialog> }`,
-  styles: `.pv{width:72px;height:72px;border:1px dashed var(--line);border-radius:12px;background:var(--felt);color:var(--muted);display:grid;place-items:center;padding:0;overflow:hidden;cursor:pointer} .pv.round{border-radius:50%} .pv img{width:100%;height:100%;object-fit:cover}`,
+    <div><div class="small muted">{{ label() }}</div><button type="button" class="btn ghost" (click)="open.set(true)">{{ value() ? 'Cambiar' : 'Elegir imagen' }}</button>@if (value() && value() !== generic) { <button type="button" class="btn ghost" (click)="changed.emit(null)">Quitar</button> }</div></div>
+    @if (open()) { <ui-dialog heading="Elegir imagen" [wide]="true" (closed)="open.set(false)">@if (icons()) { <h3>Iconos</h3><div class="ics">@for (i of set(); track i.id) { <button type="button" [class.on]="i.id === value()" [attr.aria-label]="'Icono ' + i.name" [title]="i.name" (click)="open.set(false); changed.emit(i.id)"><img [src]="'/api/media/' + i.id" alt=""></button> }</div>
+      <p class="small muted">Dibujos de <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> (Lorc, Delapouite, Caro Asercion, Carl Olsen, Skoll y Sparker), con licencia <a href="https://creativecommons.org/licenses/by/3.0/deed.es" target="_blank" rel="noopener">CC BY 3.0</a>, recoloreados.</p><h3>Tus imágenes</h3> }<ui-library [pick]="true" [max]="max()" (picked)="open.set(false); changed.emit($event.id)"/></ui-dialog> }`,
+  styles: `.pv{width:72px;height:72px;border:1px dashed var(--line);border-radius:12px;background:var(--felt);color:var(--muted);display:grid;place-items:center;padding:0;overflow:hidden;cursor:pointer} .pv.round{border-radius:50%} .pv img{width:100%;height:100%;object-fit:cover}
+    .ics{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:.5rem;justify-items:center} .ics button{width:56px;height:56px;padding:0;border:2px solid transparent;border-radius:50%;overflow:hidden;background:none;cursor:pointer} .ics img{width:100%;height:100%;display:block} .ics button:hover{border-color:var(--muted)} .ics .on{border-color:var(--brass)} h3{margin:.2rem 0} p a{color:inherit}`,
 })
-export class ImageField { readonly label = input('Imagen'); readonly value = input<string | null>(null); readonly round = input(false); readonly max = input(4096); readonly changed = output<string | null>(); readonly open = signal(false); }
+export class ImageField { readonly generic = GENERIC; readonly icons = input<'' | 'pc' | 'all'>(''); readonly set = computed(() => (this.icons() === 'pc' ? PC_ICONS : ALL_ICONS)); readonly label = input('Imagen'); readonly value = input<string | null>(null); readonly round = input(false); readonly max = input(4096); readonly changed = output<string | null>(); readonly open = signal(false); }

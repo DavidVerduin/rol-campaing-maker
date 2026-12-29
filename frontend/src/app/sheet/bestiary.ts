@@ -25,5 +25,5 @@ const R: Row[] = [
   ['Zombi', 'No muerto', '1/4', 8, 22, '6 m', [13, 6, 16, 3, 6, 5], [['Golpe', '+3', '1d6+1 contundente']], 'Entereza de no muerto: al caer a 0 PG, salvación de Constitución CD 5 + daño para quedar a 1 PG (salvo daño radiante o crítico).'],
 ];
 export const BESTIARY = R.map(([name, race, cr, ac, hp, speed, ab, atk, features = '', size = 1]) => ({
-  name, size, sheet: { race, cr, ac, speed, features, level: 1, hp: { value: hp, max: hp, temp: 0 }, hitDice: { value: 0, max: 0, die: 8 }, abilities: { str: ab[0], dex: ab[1], con: ab[2], int: ab[3], wis: ab[4], cha: ab[5] }, attacks: atk.map(([n, bonus, damage]) => ({ name: n, bonus, damage, notes: '' })) } as Partial<Sheet>,
+  name, size, icon: `ico:${name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replaceAll(' ', '-')}`, sheet: { race, cr, ac, speed, features, level: 1, hp: { value: hp, max: hp, temp: 0 }, hitDice: { value: 0, max: 0, die: 8 }, abilities: { str: ab[0], dex: ab[1], con: ab[2], int: ab[3], wis: ab[4], cha: ab[5] }, attacks: atk.map(([n, bonus, damage]) => ({ name: n, bonus, damage, notes: '' })) } as Partial<Sheet>,
 }));

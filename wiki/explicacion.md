@@ -13,7 +13,8 @@ La primera vez, cada pantalla se ofrece a enseñarte cómo funciona. Para repeti
 ## Qué puede hacer el DM
 - **Dibujar mapas**: arrastra para crear salas y los muros salen solos. Hay puertas, puertas secretas, 42 objetos, rótulos y cuatro acabados. También se dibuja en plena partida. Pulsa una puerta para abrirla.
 - **Fichas** de jugadores, PNJ y enemigos con imagen, contadores y estados. La vida es el anillo que rodea la ficha; el maná y lo demás, círculos pequeños. Con rayas, solo lo ves tú. Se pueden ocultar.
-- **Bestiario** de 20 criaturas listas para usar. Cada enemigo lleva su propia vida.
+- **Bestiario** de 20 criaturas listas para usar, cada una con su icono. Cada enemigo lleva su propia vida.
+- **Iconos** para cualquier ficha, donde se elige la imagen. No gastan espacio. Lo que no es del bestiario sale con uno genérico.
 - **Música** subida o de Spotify. Cada escenario puede traer la suya y empieza al mostrarlo.
 - **Efectos de sonido**: trueno, explosión, rugido, puerta vieja… En «Música», suenan para todos sin cortar lo que haya.
 - **Paleta** de la campaña, en Ajustes: siete ambientes, uno de ellos claro. Cambia al momento para todos.
@@ -25,7 +26,7 @@ La primera vez, cada pantalla se ofrece a enseñarte cómo funciona. Para repeti
 - **Tiradas en secreto** y notas que nadie más ve.
 
 ## Qué puede hacer el jugador
-- **Crear personaje en cinco pasos**: raza, clase, números, talentos y nombre. Viene todo propuesto; basta con pulsar «Siguiente».
+- **Crear personaje en cinco pasos**: raza, clase, números, talentos y nombre. Viene todo propuesto; basta con pulsar «Siguiente». De retrato, uno de los doce iconos o tu propia imagen.
 - **Tu raza cuenta**: el mediano repite los 1, el semiorco aguanta en pie y pega más en los críticos, el dracónido tiene su aliento.
 - **Mi ficha**: hoja de D&D 5e creada con el asistente, a mano o importada de un PDF con campos. Al pulsar un número explica de dónde sale y permite tirarlo.
 - **Dados** 3D con sonido, ventaja y desventaja. Todos ven el mismo resultado.
