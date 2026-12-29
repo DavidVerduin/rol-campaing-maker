@@ -40,6 +40,15 @@ export function cells(g: Grid, a: { x: number; y: number }, b: { x: number; y: n
   const r = dy / ((1.5 * g.size) / S3);
   return Math.round(r + Math.max(0, dx - r / 2));
 }
+/** Distancia tal y como se dice en la mesa: «4,5 m · 3 casillas». */
+export function far(g: Grid, a: { x: number; y: number }, b: { x: number; y: number }): string {
+  const n = cells(g, a, b), m = `${(n * g.unit).toLocaleString('es', { maximumFractionDigits: 1 })} m`; return g.type === 'none' ? m : `${m} · ${n} ${n === 1 ? 'casilla' : 'casillas'}`;
+}
+/** Flecha de `a` a `b` que se para en el borde de la ficha (radio `r`); `c` es el lado de la casilla. */
+export function arrow(a: { x: number; y: number }, b: { x: number; y: number }, r: number, c: number): { line: string; head: string } {
+  const l = Math.hypot(b.x - a.x, b.y - a.y), u = { x: (b.x - a.x) / l, y: (b.y - a.y) / l }, end = l - Math.min(r, l * 0.35), h = Math.min(c * 0.36, end * 0.6), at = (d: number, s = 0) => `${(a.x + u.x * d - u.y * s).toFixed(1)} ${(a.y + u.y * d + u.x * s).toFixed(1)}`;
+  return { line: `M${at(0)}L${at(end - h * 0.8)}`, head: `M${at(end)}L${at(end - h, h * 0.6)}L${at(end - h, -h * 0.6)}Z` };
+}
 export function gridPattern(g: Grid): { w: number; h: number; d: string } {
   const s = g.size;
   if (g.type !== 'hex') return { w: s, h: s, d: `M0 ${s}V0H${s}` };
