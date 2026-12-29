@@ -1,14 +1,15 @@
 export type Ability = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
-export interface Attack { name: string; bonus: string; damage: string; notes: string; }
+/** `times`: cuántas veces entra en el ataque múltiple de una criatura. */
+export interface Attack { name: string; bonus: string; damage: string; notes: string; times?: number; }
 export interface Spell { level: number; name: string; notes: string; prepared: boolean; }
 export interface Resource { label: string; value: number; max: number; rest?: 'short'; }
 export interface Sheet {
   className: string; level: number; race: string; background: string; alignment: string; xp: number; cr: string; abilities: Record<Ability, number>; saves: Ability[]; skills: Record<string, number>; profBonus: number | null;
   ac: number; speed: string; darkvision?: number; initBonus: number; hp: { value: number; max: number; temp: number }; hitDice: { value: number; max: number; die: number }; death: { ok: number; ko: number }; inspiration: boolean;
-  traits?: string[]; resources: Resource[]; attacks: Attack[]; castAbility: Ability | ''; slots: { max: number; used: number }[]; spells: Spell[]; equipment: string; money: Record<string, number>; features: string; proficiencies: string; story: string; notes: string;
+  traits?: string[]; resources: Resource[]; /** Ataques por acción; las hojas antiguas no lo traen. */ multi?: number; attacks: Attack[]; castAbility: Ability | ''; slots: { max: number; used: number }[]; spells: Spell[]; equipment: string; money: Record<string, number>; features: string; proficiencies: string; story: string; notes: string;
 }
 export interface Character { id: string; campaignId: string; kind: 'pc' | 'npc' | 'enemy'; name: string; portraitId: string | null; ownerId: string | null; ownerName: string | null; canEdit: boolean; summary: { className: string; race: string; level: number; cr: string; hp: { value: number; max: number } }; sheet: Sheet | null; }
-export interface RollAsk { label: string; expr: string; d20: boolean; why: string[]; damage?: string; }
+export interface RollAsk { label: string; expr: string; d20: boolean; why: string[]; damage?: string; /** Posición del ataque en la hoja, si puede ir contra un objetivo. */ nth?: number; }
 
 export const ABILITIES: { id: Ability; name: string; short: string; use: string }[] = [
   { id: 'str', name: 'Fuerza', short: 'FUE', use: 'Levantar, empujar, romper y golpear cuerpo a cuerpo.' }, { id: 'dex', name: 'Destreza', short: 'DES', use: 'Agilidad, reflejos, puntería y equilibrio.' }, { id: 'con', name: 'Constitución', short: 'CON', use: 'Aguante, salud y mantener la concentración.' },
@@ -41,9 +42,18 @@ export function skillRoll(s: Sheet, id: string): RollAsk {
 }
 export const initiative = (s: Sheet) => mod(s.abilities.dex) + s.initBonus;
 export function initRoll(s: Sheet): RollAsk { return { label: 'Iniciativa', d20: true, expr: `1d20${ex(initiative(s))}`, why: [`Destreza ${sg(mod(s.abilities.dex))}`, ...(s.initBonus ? [`Otros ${sg(s.initBonus)}`] : [])] }; }
-/** Primera expresión de dados de un texto como «1d8+3 perforante». */
-export const diceIn = (t: string) => { const m = /\d*d\d+(\s*[+\-−]\s*(\d*d\d+|\d+))*/i.exec(t ?? ''); return m ? m[0].replace(/\s/g, '').replace(/−/g, '-') : ''; };
-export function attackRoll(a: Attack): RollAsk { const b = parseInt(a.bonus.replace(/\s/g, '').replace('−', '-'), 10); return { label: a.name, d20: true, expr: Number.isNaN(b) ? '' : `1d20${ex(b)}`, why: a.notes ? [a.notes] : [], damage: diceIn(a.damage) }; }
+/** Dados de un daño: «1d8+3 perforante + 1d6 fuego» son los dos; «1d8+3 (1d10+3 a dos manos)», solo el primero. Igual que `damageOf` en el servidor. */
+export const diceIn = (t: string) => {
+  const all = (x: string) => [...x.matchAll(/([+\-−]\s*)?\d*d\d+(?:\s*[+\-−]\s*(?:\d*d\d+|\d+))*/gi)], bare = all((t ?? '').replace(/\([^)]*\)/g, ' '));
+  return (bare.length ? bare : all(t ?? '')).filter((m, i) => !i || m[1]).map((m) => m[0]).join('').replace(/\s/g, '').replace(/−/g, '-').replace(/^\+/, '');
+};
+export const bonusOf = (a: Attack) => { const b = parseInt(a.bonus.replace(/\s/g, '').replace('−', '-'), 10); return Number.isNaN(b) ? null : b; };
+/** Los ataques de una acción al usar el `i`: el ataque múltiple de la criatura («un mordisco y dos garras») o el mismo repetido. */
+export function actionOf(s: Sheet, i: number): number[] {
+  const n = s.multi ?? 1, mix = s.attacks.flatMap((a, j) => (bonusOf(a) === null ? [] : Array<number>(a.times ?? 0).fill(j)));
+  return n < 2 || (mix.length && !mix.includes(i)) ? [i] : mix.length ? mix.slice(0, 10) : Array<number>(n).fill(i);
+}
+export function attackRoll(a: Attack, i?: number): RollAsk { const b = bonusOf(a); return { label: a.name, d20: true, nth: b === null ? undefined : i, expr: b === null ? '' : `1d20${ex(b)}`, why: a.notes ? [a.notes] : [], damage: diceIn(a.damage) }; }
 export const spellDC = (s: Sheet) => (s.castAbility ? 8 + prof(s) + mod(s.abilities[s.castAbility]) : null);
 export const spellAttack = (s: Sheet) => (s.castAbility ? prof(s) + mod(s.abilities[s.castAbility]) : null);
 export const subtitle = (c: Character) => { const s = c.summary; return c.kind === 'pc' ? [[s.className, s.level].filter(Boolean).join(' '), s.race].filter(Boolean).join(' · ') : [s.race || s.className, s.cr && `Desafío ${s.cr}`].filter(Boolean).join(' · '); };

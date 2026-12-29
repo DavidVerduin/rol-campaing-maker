@@ -29,6 +29,15 @@ export function sceneFor(db, sceneId, user, isDM) {
   const { notes: _n, ...pub } = s;
   return { ...pub, design: designFor(row, s), fog: s.fog.on ? s.fog : { on: false, ops: [] }, viewers: s.light.on ? viewersOf(s, user.id).map((t) => t.id) : [], tokens: s.tokens.filter((t) => sees(t)).map((t) => ({ ...t, characterId: t.linked ? t.characterId : null, bars: t.bars.filter((b) => b.visible) })) };
 }
+/**
+ * Una tirada, según quién la mira. De un ataque, el jugador sabe si acierta y cuánto daño hace, pero no la CA, ni la vida que se ha restado,
+ * ni a quién iba si entonces no veía al objetivo.
+ */
+export function rollFor(r, user, isDM) {
+  if (isDM) return r;
+  if (r.secret) return null;
+  return r.hits ? { ...r, hits: r.hits.map(({ ac: _a, tid: _t, life: _l, took: _k, skip: _s, asked: _q, seen, who, ...h }) => ({ ...h, who: !seen || seen.includes(user.id) ? who : '' })) } : r;
+}
 export const sceneList = (db, cid) => db.all('SELECT s.id, s.name, s.map_id AS mapId, (SELECT COUNT(*) FROM tokens WHERE scene_id=s.id) AS tokens FROM scenes s WHERE campaign_id=? ORDER BY sort, created_at', cid);
 
 export function stateFor(db, campaign, user, isDM, sceneId) {

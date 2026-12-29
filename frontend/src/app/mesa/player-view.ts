@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Aim } from '../dice/aim';
 import { DiceStage } from '../dice/stage';
 import { Dice } from '../dice/store';
 import { DiceTray } from '../dice/tray';
@@ -21,7 +22,7 @@ import { Mesa } from './store';
 @Component({
   selector: 'mesa-player', imports: [Board, AreaTools, SheetView, Icon, RouterLink, NewCharacter, DiceStage, DiceTray, Manual, MusicControl, TurnBar, Handout], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<header><a class="btn ghost icon" [routerLink]="['/campana', m.campaign().id]" aria-label="Salir de la mesa"><ui-icon name="back"/></a><b class="ell grow">{{ m.scene()?.name ?? m.campaign().name }}</b>@if (!m.connected()) { <span class="badge off" role="status">Reconectando…</span> }<music-control/></header>
-    <div class="stage" [class.meas]="measuring()"><mesa-board #board [scene]="m.scene()" [selected]="m.selectedId()" [canMove]="canMove" [areas]="m.areas()" [pen]="areaUi()?.pen() ?? null" [measure]="areaUi()?.shape() === 'rule'" [who]="me()?.id ?? ''" [remote]="m.remote()" [points]="m.points()" (picked)="pick($event)" (moved)="m.move($event)" (dragging)="m.dragging($event)" (undrag)="m.undrag($event)" (pointed)="m.send({ t: 'point', x: $event.x, y: $event.y })"/>
+    <div class="stage" [class.meas]="measuring()"><mesa-board #board [scene]="m.scene()" [selected]="m.selectedId()" [aimed]="aim.marks()" [canMove]="canMove" [areas]="m.areas()" [pen]="areaUi()?.pen() ?? null" [measure]="areaUi()?.shape() === 'rule'" [who]="me()?.id ?? ''" [remote]="m.remote()" [points]="m.points()" (picked)="pick($event)" (moved)="m.move($event)" (dragging)="m.dragging($event)" (undrag)="m.undrag($event)" (pointed)="m.send({ t: 'point', x: $event.x, y: $event.y })"/>
       @if (!m.scene()) { <div class="wait"><h2>Esperando al Dungeon Master</h2><p class="muted">El escenario aparecerá aquí en cuanto lo ponga en la mesa.</p></div> }
       @if (m.scene()?.light?.on && !m.scene()?.viewers?.length) { <div class="wait"><h2>Todo está oscuro</h2><p class="muted">Tu personaje aún no está en este escenario.</p></div> }
       <div class="fl">@if (token(); as t) { <button class="btn icon" (click)="find(t)" aria-label="Buscar mi ficha" title="Buscar mi ficha"><ui-icon name="user"/></button>@if (m.scene()?.light?.dark) { <button class="btn icon" [class.on]="t.light" [attr.aria-pressed]="!!t.light" (click)="m.send({ t: 'torch', id: t.id, on: !t.light })" aria-label="Antorcha" title="Encender o apagar tu antorcha"><ui-icon name="flame"/></button> } }<button class="btn icon" (click)="board.fit()" aria-label="Ver todo el escenario" title="Ver todo"><ui-icon name="fit"/></button><button class="btn icon" [class.on]="measuring()" [attr.aria-pressed]="measuring()" (click)="measuring.set(!measuring())" aria-label="Medir" title="Medir distancias y marcar áreas"><ui-icon name="ruler"/></button></div>
@@ -46,7 +47,7 @@ import { Mesa } from './store';
     @media(max-height:500px) and (max-width:999px){:host{grid-template:auto 1fr/1fr auto} header{grid-column:1/-1} aside{border-top:0;grid-template-rows:none;grid-template-columns:0 auto} aside.open{grid-template-rows:none;grid-template-columns:min(380px,50vw) auto} aside .pan{padding:0} nav{flex-direction:column;border-top:0;border-left:1px solid var(--line)} nav button{padding:0 .8rem;align-content:center}}`,
 })
 export class PlayerView {
-  readonly m = inject(Mesa); readonly dice = inject(Dice); readonly K = KINDS; readonly define = define; readonly board = viewChild.required(Board);
+  readonly m = inject(Mesa); readonly dice = inject(Dice); readonly aim = inject(Aim); readonly K = KINDS; readonly define = define; readonly board = viewChild.required(Board);
   private readonly wide = matchMedia('(min-width:1000px)').matches;
   readonly tab = signal(this.wide ? 'ficha' : ''); readonly creating = signal(false); readonly measuring = signal(false); readonly areaUi = viewChild(AreaTools);
   readonly tabs = [{ id: 'ficha', label: 'Mi ficha', icon: 'sheet' }, { id: 'dados', label: 'Dados', icon: 'dice' }, { id: 'dudas', label: 'Manual', icon: 'book' }];
@@ -58,6 +59,7 @@ export class PlayerView {
   private owns(t: Token) { return !!t.ownerId && this.m.mine().some((c) => c.id === t.characterId); }
   readonly canMove = (t: Token) => this.owns(t);
   toggle(id: string) { this.tab.update((t) => (t === id && !matchMedia('(min-width:1000px)').matches ? '' : id)); }
-  pick(t: Token | null) { this.m.selectedId.set(t?.id ?? null); if (t && this.owns(t)) { this.meId.set(t.characterId!); this.tab.set('ficha'); } }
+  /** Con un ataque abierto, tocar una ficha ajena es elegir objetivo. */
+  pick(t: Token | null) { if (t && this.aim.open() && !this.owns(t)) return this.aim.pick(t.id); this.m.selectedId.set(t?.id ?? null); if (t && this.owns(t)) { this.meId.set(t.characterId!); this.tab.set('ficha'); } }
   find(t: Token) { this.board().focus(t); this.m.selectedId.set(t.id); }
 }

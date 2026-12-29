@@ -41,5 +41,7 @@ Dudas resueltas con la opción más lógica. Si alguna no te encaja, cámbiala a
 | Tutorial | Uno por pantalla, sobre los controles reales. Lo ya visto se guarda en la cuenta | Un vídeo o un manual aparte envejecen. En la cuenta no se repite al cambiar de dispositivo ni al pasar a HTTPS |
 | Mapa quieto | Elegir una ficha nunca mueve el mapa. Centrar es un botón aparte y los paneles tapan el mapa en vez de reencuadrarlo | El salto desorienta justo cuando se está mirando algo. Se paga con un toque más para ir a una ficha lejana |
 | Iconos | Dibujos de game-icons.net (CC BY 3.0) recoloreados, uno por clase para los personajes | Propios quedarían peor y más desiguales. La licencia solo pide citar a los autores: se hace donde se eligen |
+| Ataque automático | El servidor tira y compara; la vida se resta cuando el DM lo confirma con un toque | Hay reacciones, resistencias y coberturas que la aplicación no conoce. Un toque de más evita tener que corregir |
+| CA del enemigo | El jugador ve si acierta, pero nunca el número. Sin objetivo se tira como antes | Como en una mesa real: se deduce jugando. No obliga a cambiar de costumbre |
 | Fondos | Patrones propios dibujados con el tercer color de fondo de cada paleta | Con ese color ya se exige contraste AA, así que las 143 combinaciones se leen sin revisarlas una a una. A cambio son discretos |
 | Nombre del repo | Se respeta `rol-campaing-maker` | Renombrarlo es decisión del propietario |

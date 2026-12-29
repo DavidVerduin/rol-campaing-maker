@@ -23,6 +23,13 @@
 - `mesa/gauges.ts` calcula el anillo y los círculos según el zoom: nunca bajan de un grosor mínimo en pantalla y el número desaparece si no cabe.
 - Va en el anillo el contador que se llame «Vida», «PV», «PG», «HP» o «Salud». Los demás van siempre en círculos, aunque no haya vida.
 
+## Ataques
+- El navegador solo dice con qué ataque y a quién. `backend/src/attack.js` lee de la base el bono, el daño, los rasgos y la CA, tira todo y lo guarda como una sola tirada con una lista `hits`.
+- `rollFor`, en `view.js`, quita al jugador la CA, la vida restada y, si no veía al objetivo, su nombre. Sigue sabiendo si acierta y con cuánto.
+- El daño queda apuntado en la tirada hasta que el DM lo confirma. Se guarda lo que se quitó de verdad (vida, vida temporal y si gastó Aguante) para deshacerlo tal cual. Repetir la orden no resta dos veces.
+- La hoja tiene `multi` (ataques por acción) y cada ataque `times` (cuántas veces entra en el ataque múltiple de una criatura).
+- Quedan fuera las salvaciones, el daño en área y las resistencias: eso lo sigue decidiendo la mesa.
+
 ## Iconos
 - Están en `backend/src/icons/`, con su autoría en `LICENCIA.md` (game-icons.net, CC BY 3.0). Se sirven por la misma ruta que los medios, con el identificador `ico:nombre`: quien pinta una imagen no nota la diferencia.
 - En la base van en la columna `icon`; `image_id` solo admite medios subidos y, si lo hay, manda.
