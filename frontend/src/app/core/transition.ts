@@ -15,7 +15,11 @@ export function pageTransition({ transition, from, to }: ViewTransitionInfo): vo
 
 /** Mientras dura una transición el navegador no entrega los toques a la página: el toque la termina y se pasa a lo que haya debajo. */
 export function touchThrough(): void {
-  addEventListener('pointerdown', () => { early = !!running; running?.skipTransition(); }, true);
+  addEventListener('pointerdown', (e) => {
+    if (!e.isTrusted) return; early = !!running; if (!running) return; running.skipTransition();
+    // Quien empieza a arrastrar o dibujar nada más llegar no pierde el trazo: el inicio también se pasa
+    if (e.target === document.documentElement) { e.stopImmediatePropagation(); document.elementFromPoint(e.clientX, e.clientY)?.dispatchEvent(new PointerEvent('pointerdown', e)); }
+  }, true);
   addEventListener('click', (e) => {
     if (!early || e.target !== document.documentElement) return; early = false;
     const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('a, button, input, select, textarea, label, summary, [role=button]'); el?.focus(); el?.click();
