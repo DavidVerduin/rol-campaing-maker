@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
+import { openDb } from '../src/db.js';
+import { tarHeader, tarPad } from '../src/lib/tar.js';
 import { start } from './helpers.js';
 
 const cone = { t: 'area', shape: 'cone', x: 100, y: 100, a: 0.5, n: 3 };
@@ -11,15 +17,27 @@ async function mesa(t) {
   return { s, dm, ana, leo, c, one, two };
 }
 
-test('la paleta y el fondo los elige el DM, los reciben todos y viajan en la copia', async (t) => {
-  const { s, dm, ana, leo, c } = await mesa(t), U = `/api/campaigns/${c.id}`; assert.equal(c.theme, 'tapete');
-  const A = await s.socket(ana, c.id); assert.equal((await A.next('state')).campaign.theme, 'tapete');
-  assert.equal((await ana.patch(U, { theme: 'cripta' })).status, 403); assert.equal((await dm.patch(U, { theme: 'x' })).status, 400);
-  assert.equal((await dm.patch(U, { theme: 'cripta' })).body.theme, 'cripta'); assert.equal((await A.next('theme')).theme, 'cripta');
-  assert.equal(c.backdrop, 'liso'); assert.equal((await ana.patch(U, { backdrop: 'runas' })).status, 403); assert.equal((await dm.patch(U, { backdrop: 'x' })).status, 400);
-  assert.equal((await dm.patch(U, { backdrop: 'runas' })).body.theme, 'cripta'); const m = await A.next('theme'); assert.deepEqual([m.theme, m.backdrop], ['cripta', 'runas']);
-  await dm.patch(U, { name: 'Y' }); assert.equal((await ana.get(U)).body.theme, 'cripta'); assert.equal((await ana.get(U)).body.backdrop, 'runas');
-  const r = await leo.req('POST', '/api/campaigns/import', (await dm.get(`${U}/export`)).buf), k = (await leo.get(`/api/campaigns/${r.body.id}`)).body; assert.deepEqual([k.theme, k.backdrop], ['cripta', 'runas']);
+test('la paleta y el fondo son de cada cuenta', async (t) => {
+  const { s, dm, ana, leo, c } = await mesa(t), me = async (u) => { const { theme, backdrop } = (await u.get('/api/auth/session')).body.user; return [theme, backdrop]; };
+  assert.deepEqual(await me(ana), ['tapete', 'liso']); assert.equal((await ana.patch('/api/auth/me', { theme: 'x' })).status, 400); assert.equal((await ana.patch('/api/auth/me', { backdrop: 'x' })).status, 400);
+  assert.equal((await ana.patch('/api/auth/me', { theme: 'cripta' })).body.user.theme, 'cripta'); assert.equal((await ana.patch('/api/auth/me', { backdrop: 'runas' })).body.user.theme, 'cripta');
+  await ana.patch('/api/auth/me', { displayName: 'Ana' }); assert.deepEqual(await me(ana), ['cripta', 'runas']); assert.deepEqual(await me(dm), ['tapete', 'liso']);
+  // La campaña ya no lo lleva: ni al abrirla, ni en la mesa, ni en la copia. Las copias antiguas se importan igual.
+  assert.equal((await dm.patch(`/api/campaigns/${c.id}`, { theme: 'nieve' })).body.theme, undefined); const A = await s.socket(ana, c.id); assert.equal((await A.next('state')).campaign.theme, undefined);
+  const f = (await dm.get(`/api/campaigns/${c.id}/export`)).buf; assert.ok(!f.includes('"theme"'));
+  const json = Buffer.from(JSON.stringify({ format: 'rol-campaign', version: 1, name: 'Vieja', theme: 'cripta', backdrop: 'ya-no-existe' })), old = Buffer.concat([tarHeader('campana.json', json.length), json, tarPad(json.length), Buffer.alloc(1024)]);
+  for (const b of [f, old]) assert.equal((await leo.req('POST', '/api/campaigns/import', b)).status, 201); assert.deepEqual(await me(leo), ['tapete', 'liso']);
+});
+
+test('al actualizar, cada uno conserva el aspecto de su campaña más reciente', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rol-')), file = path.join(dir, 'a.db'), M = new URL('../migrations/', import.meta.url); t.after(() => fs.rmSync(dir, { recursive: true }));
+  const raw = new DatabaseSync(file); raw.exec('CREATE TABLE schema_migrations (version TEXT PRIMARY KEY, applied_at TEXT NOT NULL)');
+  for (const f of fs.readdirSync(M).sort().filter((x) => x < '018')) { raw.exec(fs.readFileSync(new URL(f, M), 'utf8')); raw.prepare('INSERT INTO schema_migrations VALUES (?,?)').run(f, ''); }
+  for (const u of ['dm', 'ana', 'sola']) raw.exec(`INSERT INTO users(id,username,display_name,password_hash,created_at) VALUES ('${u}','${u}','${u}','','')`);
+  raw.exec("INSERT INTO campaigns(id,owner_id,name,invite_code,created_at,theme,backdrop) VALUES ('a','dm','A','a','2026-01-01','cripta','runas'),('b','ana','B','b','2026-01-02','nieve','olas'),('c','dm','C','c','2026-01-03','forja','dados')");
+  raw.exec("INSERT INTO members VALUES ('a','ana','')"); raw.close();
+  const db = openDb(file); t.after(() => db.close());
+  assert.deepEqual(db.all('SELECT id, theme, backdrop FROM users ORDER BY id').map((u) => `${u.id} ${u.theme} ${u.backdrop}`), ['ana nieve olas', 'dm forja dados', 'sola tapete liso']);
 });
 
 test('plantillas de área: una por persona, solo en el escenario que se ve', async (t) => {

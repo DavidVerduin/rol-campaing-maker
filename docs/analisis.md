@@ -1,6 +1,6 @@
 # Análisis y propuestas
 
-Cuarta revisión (2026-12-24), tras hacer T13–T18. Cada vuelta: mirar la mesa como DM y como jugador, elegir lo que más estorba, hacerlo y volver a mirar.
+Cuarta revisión (2026-12-24), tras hacer T13–T18; ampliada el 2026-12-30 con ideas del propietario. Cada vuelta: mirar la mesa como DM y como jugador, elegir lo que más estorba, hacerlo y volver a mirar.
 
 ## Qué resolvió la tercera iteración
 | Problema | Solución |
@@ -21,11 +21,32 @@ Cuarta revisión (2026-12-24), tras hacer T13–T18. Cada vuelta: mirar la mesa 
 | Jugador | Furia, ataque furtivo y resistencias se calculan de cabeza | Errores y pausas en combate |
 | DM | Marca un área y luego resta la vida ficha a ficha | Una bola de fuego para el combate |
 
+## Ideas del propietario (2026-12-30)
+Ocho tareas, por orden: cada una se apoya en las anteriores.
+
+| Tarea | Qué hay hoy | Qué falta | Tamaño |
+|---|---|---|---|
+| T32 Colores y fondo de cada usuario | Son de la campaña y los elige el DM | Pasarlos a la cuenta sin que nadie note el cambio al actualizar | Pequeño |
+| T33 Imagen de detalle | Una imagen por ficha, pequeña. Los iconos incluidos no tienen versión grande | Segunda imagen, y láminas para las 20 criaturas y las doce clases | Mediano |
+| T34 Pantallas de diálogo | Todo escenario es un mapa | Un segundo tipo de escenario, con participantes y quién habla | Grande |
+| T35 Deshacer, rehacer y relanzar | Solo se deshace el daño de un ataque | Historial del combate en el servidor | Grande |
+| T36 Combate fácil: iniciativa | Cada jugador tira la suya | Una tirada para todos, con un sector y un nombre por dado | Mediano |
+| T37 Combate fácil: turno | El objetivo solo lo ve quien ataca y solo el DM pasa turno | Atacante y objetivo en grande, paneles y «Fin del turno» del jugador | Grande |
+| T38 Combate fácil: ataque por pasos | El ataque ya se resuelve entero, pero sale de golpe | Contarlo por pasos sin adelantar el resultado | Mediano |
+| T39 Efectos de los ataques | Venenos y derribos son texto | Salvación, daño añadido y estado en cada ataque | Mediano |
+
+Decisiones tomadas al analizarlas, que se pueden cambiar en cada issue:
+- **El combate fácil es un ajuste de la campaña**, no sustituye al actual. Las campañas que ya existen siguen como están.
+- **En el combate fácil el daño se resta solo.** Se corrige con «Deshacer»; por eso T35 va antes que T38.
+- **Deshacer sirve en cualquier combate** y solo lo usa el DM.
+- **«Añadir rápido» en un diálogo crea un PNJ de la campaña**: así, al sacarlo, sigue en la lista.
+- **Nada delata a un enemigo oculto**: ni su dado de iniciativa, ni su imagen, ni su turno.
+
 ## Cuarta iteración (propuesta, por orden)
 | Idea | Qué aporta | Tamaño |
 |---|---|---|
 | Entrar en la mesa mirando a tu ficha, con la pantalla siempre encendida | Quita dos molestias de cada sesión. Mantener la pantalla necesita HTTPS | Pequeño |
-| Daño a toda un área | El DM escribe el daño, el servidor tira las salvaciones y resta la vida | Mediano |
+| Daño a toda un área | El DM escribe el daño, el servidor tira las salvaciones y resta la vida. T39 cubre los ataques de la hoja; queda el área marcada en el mapa | Mediano |
 | Subir de nivel guiado | Vida, conjuros y rasgos nuevos en tres pasos | Mediano |
 | Furia, ataque furtivo y resistencias automáticas | Menos cuentas de cabeza | Mediano |
 | Audios propios como efectos | Un aullido grabado por el grupo | Pequeño |

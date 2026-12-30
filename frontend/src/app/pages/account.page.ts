@@ -4,13 +4,15 @@ import { Session } from '../core/session';
 import { Toast } from '../core/toast';
 import { Icon } from '../ui/icon';
 import { Library } from '../ui/library';
+import { LookPicker } from '../ui/look-picker';
 import { Topbar } from '../ui/topbar';
 
 @Component({
-  selector: 'page-account', imports: [FormsModule, Topbar, Icon, Library], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'page-account', imports: [FormsModule, Topbar, Icon, Library, LookPicker], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ui-topbar back="/" heading="Mi cuenta"/><main class="page" style="max-width:560px">
     <form class="panel" (ngSubmit)="save()"><h2>Perfil</h2><p class="muted">Usuario: {{ s.user()?.username }}</p>
       <label class="field"><span>Nombre que verán los demás</span><input name="d" [(ngModel)]="name" maxlength="40" required></label><button class="btn primary">Guardar nombre</button></form>
+    <section class="panel"><h2>Aspecto</h2><p class="muted">Combina los colores y el fondo que quieras. Solo cambian para ti, en todas tus campañas y dispositivos.</p><ui-look-picker/></section>
     <form class="panel" (ngSubmit)="change()"><h2>Contraseña</h2>
       <label class="field"><span>Contraseña actual</span><input name="c" type="password" [(ngModel)]="current" autocomplete="current-password" required></label>
       <label class="field"><span>Contraseña nueva (mínimo 8 caracteres)</span><input name="n" type="password" [(ngModel)]="next" autocomplete="new-password" required></label>

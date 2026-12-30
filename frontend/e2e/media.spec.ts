@@ -31,7 +31,7 @@ test('con la cuota llena, borrar deja seguir subiendo y los dos contadores van a
   const song = (n: string, s: number) => ({ name: `${n}.wav`, mimeType: 'audio/wav', buffer: wav(s) }), image = async (n: string) => ({ name: `${n}.png`, mimeType: 'image/png', buffer: Buffer.concat([await map(p, 120, 90), Buffer.alloc(330_000)]) }); // 16 KB por segundo de audio
   await p.goto('/cuenta'); const files = p.locator('input[type=file]'), used = p.locator('.quota .between > span:first-child'); p.on('dialog', (d) => d.accept());
   const same = async (t: RegExp) => { await expect(used.first()).toHaveText(t); await expect(used.last()).toHaveText(t); };
-  await files.last().setInputFiles(song('taberna', 50)); await expect(p.getByText('taberna')).toBeVisible(); await same(/^0,8 de 1 MB/);
+  await files.last().setInputFiles(song('taberna', 50)); await expect(p.getByText('taberna', { exact: true })).toBeVisible(); await same(/^0,8 de 1 MB/);
   // No cabe: lo dice y explica qué hacer
   await files.first().setInputFiles(await image('cripta')); await expect(p.getByText(/No cabe: te quedan 0,2 MB\. Borra algo en «Mi cuenta»/)).toBeVisible(); await shot(p, info, '23-lleno');
   // Al borrar música cabe la imagen, y al borrar la imagen cabe la música

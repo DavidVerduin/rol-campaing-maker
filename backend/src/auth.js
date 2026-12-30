@@ -4,14 +4,17 @@ import path from 'node:path';
 import { Router } from 'express';
 import { hashPassword, verifyPassword } from './lib/password.js';
 import { createLimiter } from './lib/ratelimit.js';
-import { fail, need, newId, now, text } from './lib/util.js';
+import { fail, need, newId, now, oneOf, text } from './lib/util.js';
 
 const COOKIE = 'rcm_session';
 const sha = (t) => crypto.createHash('sha256').update(t).digest('hex');
 
 export const publicUser = (u) => ({ id: u.id, username: u.username, displayName: u.display_name, role: u.role });
 export const TOURS = ['inicio', 'campana', 'mapa', 'mesa-dm', 'mesa-jugador'];
-const me = (u) => ({ ...publicUser(u), tours: JSON.parse(u.tours) });
+/** Paletas de color y fondos. Los valores están en `themes.ts` y `backdrops.ts`, en `frontend/src/app/core/`. */
+export const THEMES = ['tapete', 'taberna', 'cripta', 'feerico', 'infierno', 'abismo', 'pergamino', 'oceano', 'corte', 'forja', 'desierto', 'tinta', 'nieve'];
+export const BACKDROPS = ['liso', 'piedra', 'panal', 'escamas', 'rombos', 'trenza', 'olas', 'madera', 'estrellas', 'runas', 'dados'];
+const me = (u) => ({ ...publicUser(u), tours: JSON.parse(u.tours), theme: u.theme, backdrop: u.backdrop });
 
 export function getSetting(db, key, def) {
   const r = db.get('SELECT value FROM settings WHERE key=?', key);
@@ -134,6 +137,8 @@ export function createAuth(db, config) {
       need(Array.isArray(req.body.tours) && req.body.tours.every((x) => TOURS.includes(x)), 'Tutorial desconocido');
       db.run('UPDATE users SET tours=? WHERE id=?', JSON.stringify([...new Set(req.body.tours)]), req.user.id);
     }
+    if (req.body.theme !== undefined || req.body.backdrop !== undefined)
+      db.run('UPDATE users SET theme=?, backdrop=? WHERE id=?', oneOf(req.body.theme, 'Paleta', THEMES, req.user.theme), oneOf(req.body.backdrop, 'Fondo', BACKDROPS, req.user.backdrop), req.user.id);
     res.json({ user: me(db.get('SELECT * FROM users WHERE id=?', req.user.id)) });
   });
 
