@@ -4,8 +4,8 @@ import { table } from './seed';
 
 const expect = base.configure({ timeout: 15_000 }); // con los dados rodando, este navegador va a tirones
 const view = (p: Page) => p.locator('mesa-board svg.top > g').getAttribute('transform');
-/** Cómo está el mapa cuando deja de moverse: al abrirse un panel se desplaza una vez para que se siga viendo la ficha elegida. */
-const still = async (p: Page) => { for (let was = await view(p); ; ) { await p.waitForTimeout(600); const now = await view(p); if (now === was) return now; was = now; } };
+/** Cómo está el mapa cuando deja de moverse: al abrirse un panel se desplaza para que se siga viendo la ficha elegida. Cuenta fotogramas y no tiempo, porque en una máquina cargada puede pasar más de medio segundo sin pintar ninguno. */
+const still = (p: Page) => p.evaluate(() => new Promise<string>((ok) => { let was = '', n = 0; const f = () => { const b = document.querySelector('mesa-board')!, now = b.querySelector('svg.top > g')!.getAttribute('transform')!, k = `${now} ${b.clientHeight}`; n = k === was ? n + 1 : 0; was = k; if (n > 20) ok(now); else requestAnimationFrame(f); }; f(); }));
 const who = (p: Page) => p.locator('turn-duel .sd:not(.to) .cd:not(.out)'), goal = (p: Page) => p.locator('turn-duel .to .cd:not(.out)');
 const box = async (l: ReturnType<typeof who>) => (await l.boundingBox())!;
 
