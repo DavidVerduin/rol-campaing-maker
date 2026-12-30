@@ -2,7 +2,7 @@
 
 Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar cada feature.
 
-**Siguiente paso:** T34, y después en orden hasta T39. Son ideas del propietario (2026-12-30), ya analizadas en `docs/analisis.md` y sin empezar. T01–T31 están en `main` y desplegadas. Falta que él pruebe en un móvil real la sacudida (en la mesa y en el dado de la entrada) y la fluidez, y Spotify con su cuenta. Los certificados reconocidos quedan aparcados por decisión suya.
+**Siguiente paso:** T35, y después en orden hasta T39. Son ideas del propietario (2026-12-30), ya analizadas en `docs/analisis.md` y sin empezar. T01–T31 están en `main` y desplegadas. Falta que él pruebe en un móvil real la sacudida (en la mesa y en el dado de la entrada) y la fluidez, y Spotify con su cuenta. Los certificados reconocidos quedan aparcados por decisión suya.
 
 | Tarea | Qué | Rama | Estado |
 |---|---|---|---|
@@ -39,7 +39,7 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar c
 | T31 | Dado d20 en la pantalla de entrada (#54) | `feat/T31-dado-entrada` | Fusionado |
 | T32 | Colores y fondo de cada usuario (#66) | `feat/T32-tema-usuario` | Fusionado |
 | T33 | Imagen de detalle para personajes, PNJ y enemigos (#67) | `feat/T33-imagen-detalle` | Fusionado |
-| T34 | Pantallas de diálogo (#68) | `feat/T34-dialogos` | Pendiente |
+| T34 | Pantallas de diálogo (#68) | `feat/T34-dialogos` | Fusionado |
 | T35 | Deshacer, rehacer y relanzar en combate (#69) | `feat/T35-historial` | Pendiente |
 | T36 | Combate fácil: la iniciativa de todos a la vez (#70) | `feat/T36-iniciativa` | Pendiente |
 | T37 | Combate fácil: atacante, objetivo y paneles de turno (#71) | `feat/T37-turno` | Pendiente |

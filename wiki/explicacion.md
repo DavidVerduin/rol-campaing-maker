@@ -18,6 +18,7 @@ El dado del fondo de la entrada es para jugar: tócalo y sale rodando. Si has en
 - **Bestiario** de 20 criaturas listas para usar, cada una con su icono. Cada enemigo lleva su propia vida.
 - **Iconos** para cualquier ficha, donde se elige la imagen. No gastan espacio. Lo que no es del bestiario sale con uno genérico.
 - **Imagen de detalle**: además de la redonda de la ficha, una grande para cada personaje, PNJ o enemigo. Pulsa su imagen para verla. Las criaturas del bestiario y las doce clases ya traen la suya, y puedes subir otra.
+- **Pantallas de diálogo**: al crear un escenario, elige «Diálogo». Los personajes salen en grande y tú los añades con un toque, arrastrándolos o escribiendo un nombre nuevo. Pulsa a uno y se resalta para toda la mesa; con la «x», sale. También puedes tener a alguien oculto hasta que aparezca.
 - **Música** subida o de Spotify. Cada escenario puede traer la suya y empieza al mostrarlo.
 - **Efectos de sonido**: trueno, explosión, rugido, puerta vieja… En «Música», suenan para todos sin cortar lo que haya.
 - **Niebla de guerra**: el mapa empieza a oscuras y se descubre con rectángulo o pincel.

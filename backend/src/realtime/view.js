@@ -25,7 +25,7 @@ export function sceneFor(db, sceneId, user, isDM) {
   const s = sceneView(db, row);
   if (isDM) return { ...s, combat: combatView(s) };
   const sees = sightFor(s, user.id);
-  s.combat = combatView(s, sees);
+  s.combat = combatView(s, sees); if (!s.tokens.some((t) => t.id === s.speakerId && sees(t))) s.speakerId = null; // si habla alguien oculto, no se dice
   const { notes: _n, ...pub } = s;
   return { ...pub, design: designFor(row, s), fog: s.fog.on ? s.fog : { on: false, ops: [] }, viewers: s.light.on ? viewersOf(s, user.id).map((t) => t.id) : [], tokens: s.tokens.filter((t) => sees(t)).map(({ detailSet: _d, ...t }) => ({ ...t, characterId: t.linked ? t.characterId : null, bars: t.bars.filter((b) => b.visible) })) };
 }
@@ -38,7 +38,7 @@ export function rollFor(r, user, isDM) {
   if (r.secret) return null;
   return r.hits ? { ...r, hits: r.hits.map(({ ac: _a, tid: _t, life: _l, took: _k, skip: _s, asked: _q, seen, who, ...h }) => ({ ...h, who: !seen || seen.includes(user.id) ? who : '' })) } : r;
 }
-export const sceneList = (db, cid) => db.all('SELECT s.id, s.name, s.map_id AS mapId, (SELECT COUNT(*) FROM tokens WHERE scene_id=s.id) AS tokens FROM scenes s WHERE campaign_id=? ORDER BY sort, created_at', cid);
+export const sceneList = (db, cid) => db.all('SELECT s.id, s.kind, s.name, s.map_id AS mapId, (SELECT COUNT(*) FROM tokens WHERE scene_id=s.id) AS tokens FROM scenes s WHERE campaign_id=? ORDER BY sort, created_at', cid);
 
 export function stateFor(db, campaign, user, isDM, sceneId) {
   return {

@@ -36,9 +36,16 @@
 - Añadir uno: el SVG en esa carpeta, su fila en `LICENCIA.md` y su nombre en `frontend/src/app/ui/icons.ts`. El de una criatura del bestiario se llama como ella, sin tildes y con guiones.
 
 ## Imagen de detalle
-- Cada icono tiene su lámina en `backend/src/icons/detalle/`, con el identificador `det:nombre`. Son dibujos propios: los genera `scripts/laminas.mjs` y se guardan ya generados.
+- Cada icono tiene su lámina en `backend/src/icons/detalle/`, con el identificador `det:nombre`. Son dibujos propios: los genera `scripts/laminas.mjs` y se guardan ya convertidos a WebP, porque en SVG el navegador se atascaba con varios en pantalla.
 - `detailRef`, en `icons.js`, decide cuál toca: la elegida; si no, la imagen de la ficha; si tampoco hay, la lámina de su icono, la de su clase o la genérica. Nunca falta. En la base solo se guarda la elegida (`detail_id` o `detail_icon`).
 - Una ficha de PNJ o enemigo usa la de su hoja mientras tenga la misma imagen que ella. Si el DM le cambia la imagen, es un disfraz y la de la hoja no se envía.
+
+## Diálogos
+- Un diálogo es un escenario con `kind = 'talk'`. Las fichas son los participantes, `map_id` es el fondo y `speaker`, la ficha que habla. Así comparte lista, orden, notas, música, duplicado y copia con los mapas.
+- El servidor rechaza en un diálogo la niebla, el dibujo y el combate. Cada personaje entra una vez y caben doce.
+- Aquí la ficha sigue a la hoja también en los PNJ y enemigos: si cambia el nombre o la imagen, cambia en la conversación.
+- Si habla alguien oculto, el jugador recibe `speakerId` vacío.
+- `talk-fit.ts` calcula las columnas que dejan los retratos lo más grandes posible sin salirse.
 
 ## Visión
 - `backend/src/vision.js` calcula qué fichas ve cada jugador: línea de visión entre muros y puertas cerradas, luces y visión en la oscuridad. Las demás no se envían, ni siquiera al arrastrarlas.

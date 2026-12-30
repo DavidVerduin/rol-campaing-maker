@@ -126,7 +126,7 @@ test('imagen de detalle: siempre hay una, se elige y no delata a nadie', async (
   await dm.patch(`/api/tokens/${l.id}`, { hidden: true, detailId: big }); const A = await s.socket(ana, c.id), st = await A.next('state'); assert.ok(!JSON.stringify(st).includes(big)); assert.deepEqual(st.scene.tokens.map((x) => [x.detailId, x.detailSet]), [['det:mago', undefined]]);
   // Al duplicar el escenario se conserva; las láminas existen, pesan poco y no gastan cuota
   const dup = (await dm.post(`/api/scenes/${sc.id}/duplicate`)).body; assert.deepEqual(dup.tokens.map((x) => x.detailId).sort(), [big, 'det:mago'].sort());
-  for (const i of ICONS) { const r = await ana.get(`/api/media/det:${i}`); assert.equal(r.status, 200, i); assert.match(r.headers.get('content-type'), /svg/); assert.ok(r.buf.length < 100 * 1024, i); }
+  for (const i of ICONS) { const r = await ana.get(`/api/media/det:${i}`); assert.equal(r.status, 200, i); assert.match(r.headers.get('content-type'), /webp/); assert.ok(r.buf.length < 100 * 1024, i); }
   assert.equal(ICONS.size, 33); assert.equal((await ana.get(`/api/media/${encodeURIComponent('det:../lobo')}`)).status, 404); assert.equal((await ana.get('/api/assets')).body.usedBytes, png.length);
 });
 
