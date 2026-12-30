@@ -9,8 +9,8 @@ export async function image(page: Page, name: string, data: Buffer): Promise<str
 }
 export const hp = (value: number, max: number, visible = false) => ({ label: 'Vida', value, max, color: '#d9534a', visible });
 /** Campaña con un escenario con mapa y varias fichas. */
-export async function seedScene(page: Page, grid: object = {}) {
-  const c = await call(page.request, 'POST', '/campaigns', { name: 'La mina perdida' });
+export async function seedScene(page: Page, grid: object = {}, easy = false) {
+  const c = await call(page.request, 'POST', '/campaigns', { name: 'La mina perdida', easy });
   const mapId = await image(page, 'cripta', await map(page, 1400, 980));
   const s = await call(page.request, 'POST', `/campaigns/${c.id}/scenes`, { name: 'La cripta', mapId, width: 1400, height: 980, grid });
   const goblin = await image(page, 'goblin', await face(page, 100));
@@ -32,9 +32,9 @@ export async function dragToken(page: Page, name: string, dx: number, dy: number
   await page.mouse.up();
 }
 
-export async function table(browser: Browser, info: TestInfo) {
+export async function table(browser: Browser, info: TestInfo, easy = false) {
   const dm = await newUser(browser, info, 'Marta'), pl = await newUser(browser, info, 'Luis');
-  const seed = await seedScene(dm.page);
+  const seed = await seedScene(dm.page, {}, easy);
   const inv = (await call(dm.api, 'GET', `/campaigns/${seed.c.id}`)).inviteCode;
   await call(pl.api, 'POST', `/invites/${inv}`);
   const portraitId = await image(pl.page, 'lia', await face(pl.page, 210));

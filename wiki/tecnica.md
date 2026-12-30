@@ -47,6 +47,13 @@
 - Relanzar repite la orden original en nombre de quien la dio. Las tiradas deshechas llevan `undone` y no se les puede restar daño.
 - El historial solo le llega al DM y se borra al terminar el combate.
 
+## Combate fácil
+- Es el campo `easy` de la campaña. Se copia al combate al empezarlo, así que cambiar el ajuste no altera un combate a medias.
+- Al empezar, `wait` indica que falta la iniciativa. `PATCH /scenes/:id/combat {roll: true}` tira la de todos con el bono y los rasgos de cada hoja, y avisa con el mensaje `initiative`.
+- `initiativeFor` quita los dados de quienes el jugador no ve: contarlos delataría a los ocultos. El mensaje sale antes que el escenario ya ordenado, y el navegador guarda el orden anterior (`Mesa.hold`) hasta que paran los dados.
+- Los dados siguen sin física. En `sector.ts` cada uno recorre una línea recta que se dobla en las paredes de su sector y termina en el centro, así que no puede salirse.
+- En el móvil salen 12 dados y en PC, 20; el resto va directo a la barra.
+
 ## Diálogos
 - Un diálogo es un escenario con `kind = 'talk'`. Las fichas son los participantes, `map_id` es el fondo y `speaker`, la ficha que habla. Así comparte lista, orden, notas, música, duplicado y copia con los mapas.
 - El servidor rechaza en un diálogo la niebla, el dibujo y el combate. Cada personaje entra una vez y caben doce.

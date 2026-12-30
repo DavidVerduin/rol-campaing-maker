@@ -5,7 +5,7 @@ import { start } from './helpers.js';
 const bar = (value) => ({ label: 'Vida', value, max: 50, color: '#d9534a', visible: false }), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Mesa en combate: Lía (de Ana), un ogro con hoja, una rata con contador y un acechador oculto. */
 async function table(t) {
-  const s = await start(t), [dm, ana] = [await s.user('dmaster'), await s.user('ana')], c = (await dm.post('/api/campaigns', { name: 'X' })).body; await ana.post(`/api/invites/${c.inviteCode}`);
+  const s = await start(t), [dm, ana] = [await s.user('dmaster'), await s.user('ana')], c = (await dm.post('/api/campaigns', { name: 'X', easy: false })).body; await ana.post(`/api/invites/${c.inviteCode}`);
   const sure = { bonus: '+90', damage: '1d6+2 cortante', notes: '' };
   const pc = (await ana.post(`/api/campaigns/${c.id}/characters`, { name: 'Lía', sheet: { ac: 14, hp: { value: 12, max: 20, temp: 3 }, attacks: [{ name: 'Daga', ...sure }] } })).body;
   const ogre = (await dm.post(`/api/campaigns/${c.id}/characters`, { kind: 'npc', name: 'Ogro', sheet: { ac: 11, hp: { value: 30, max: 30 }, attacks: [{ name: 'Garrote', ...sure, damage: '6d6+4 contundente' }] } })).body;

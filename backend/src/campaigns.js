@@ -26,7 +26,7 @@ export const validInvite = (db, code) => typeof code === 'string' && Boolean(db.
 export function createCampaignsRouter({ db, events }) {
   const r = Router();
   const detail = (c, isDM) => ({
-    id: c.id, name: c.name, description: c.description, isDM, coverId: c.cover_id,
+    id: c.id, name: c.name, description: c.description, isDM, coverId: c.cover_id, easy: !!c.easy,
     dm: db.get('SELECT id, display_name AS displayName FROM users WHERE id=?', c.owner_id),
     members: membersOf(db, c.id),
     ...(isDM ? { inviteCode: c.invite_code } : {}),
@@ -42,8 +42,8 @@ export function createCampaignsRouter({ db, events }) {
   r.post('/', (req, res) => {
     need(db.get('SELECT COUNT(*) AS n FROM campaigns WHERE owner_id=?', req.user.id).n < 50, 'Has llegado al máximo de 50 campañas');
     const id = newId();
-    db.run('INSERT INTO campaigns(id,owner_id,name,description,invite_code,created_at) VALUES (?,?,?,?,?,?)', id, req.user.id,
-      text(req.body.name, 'Nombre', { min: 1, max: 80 }), text(req.body.description, 'Descripción', { max: 2000, def: '' }), newCode(), now());
+    db.run('INSERT INTO campaigns(id,owner_id,name,description,invite_code,created_at,easy) VALUES (?,?,?,?,?,?,?)', id, req.user.id,
+      text(req.body.name, 'Nombre', { min: 1, max: 80 }), text(req.body.description, 'Descripción', { max: 2000, def: '' }), newCode(), now(), req.body.easy === false ? 0 : 1);
     res.status(201).json(detail(db.get('SELECT * FROM campaigns WHERE id=?', id), true));
   });
 
@@ -51,9 +51,10 @@ export function createCampaignsRouter({ db, events }) {
 
   r.patch('/:id', (req, res) => {
     const c = dmAccess(db, req.params.id, req.user);
-    db.run('UPDATE campaigns SET name=?, description=?, cover_id=? WHERE id=?', text(req.body.name, 'Nombre', { min: 1, max: 80, def: c.name }),
+    db.run('UPDATE campaigns SET name=?, description=?, cover_id=?, easy=? WHERE id=?', text(req.body.name, 'Nombre', { min: 1, max: 80, def: c.name }),
       text(req.body.description, 'Descripción', { max: 2000, def: c.description }),
-      req.body.coverId === undefined ? c.cover_id : ownAsset(db, req.body.coverId, req.user, 'image'), c.id);
+      req.body.coverId === undefined ? c.cover_id : ownAsset(db, req.body.coverId, req.user, 'image'),
+      typeof req.body.easy === 'boolean' ? Number(req.body.easy) : c.easy, c.id);
     res.json(detail(db.get('SELECT * FROM campaigns WHERE id=?', c.id), true));
   });
 

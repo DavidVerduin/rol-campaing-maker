@@ -1,5 +1,6 @@
 import { AmbientLight, BoxGeometry, BufferGeometry, CanvasTexture, CircleGeometry, DirectionalLight, DodecahedronGeometry, Float32BufferAttribute, Group, IcosahedronGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry, PerspectiveCamera, Quaternion, Scene, SRGBColorSpace, TetrahedronGeometry, Vector3, WebGLRenderer } from 'three';
 import type { Die } from './model';
+import { bounce } from './sector';
 
 /** Dados 3D. No hay física: el servidor ya ha decidido el resultado y cada dado rueda hasta enseñar esa cara. */
 interface Face { n: Vector3; c: Vector3; up: Vector3; right: Vector3; pts: [number, number][]; rad: number; }
@@ -52,7 +53,7 @@ export function texture(m: Model, kind: Kind, hue: number, sat: number) {
   const t = new CanvasTexture(cv); t.colorSpace = SRGBColorSpace; t.anisotropy = 4; return t;
 }
 const out = (x: number) => 1 - (1 - x) ** 3;
-interface Moving { o: Mesh; sh: Mesh; mat: MeshStandardMaterial; from: Vector3; to: Vector3; q: Quaternion; axis: Vector3; turns: number; t0: number; dur: number; drop: boolean; hits: number[]; }
+interface Moving { o: Mesh; sh: Mesh; mat: MeshStandardMaterial; from: Vector3; to: Vector3; q: Quaternion; axis: Vector3; turns: number; t0: number; dur: number; drop: boolean; hits: number[]; /** Recorrido propio, en vez de la recta de `from` a `to`. */ path?: (e: number) => { x: number; y: number }; }
 
 export class DiceScene {
   private readonly r: WebGLRenderer; private readonly scene = new Scene(); private readonly cam = new PerspectiveCamera(30, 1, 1, 60); private readonly stage = new Group();
@@ -73,21 +74,41 @@ export class DiceScene {
     this.stage.scale.setScalar(k); this.stage.position.y = (H * (1 - free)) / 2; // deja sitio abajo para el resultado
     const rows = Math.ceil(items.length / cols), now = performance.now(), side = Math.random() < .5 ? -1 : 1; let max = 0;
     items.forEach((it, i) => {
-      let m = this.models.get(it.kind); if (!m) this.models.set(it.kind, (m = model(it.kind)));
-      const tk = `${it.kind}:${color.hue}:${color.sat}`; let t = this.tex.get(tk); if (!t) this.tex.set(tk, (t = texture(m, it.kind, color.hue, color.sat)));
-      const mat = new MeshStandardMaterial({ map: t, roughness: .38, metalness: .12, transparent: true }), o = new Mesh(m.geo, mat), sh = new Mesh(this.shadow, new MeshBasicMaterial({ map: this.blob, transparent: true, depthWrite: false }));
-      const f = m.faces[Math.max(0, m.labels.indexOf(it.label))], q = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(f.right, f.up, f.n)).invert().premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), (Math.random() - .5) * .7)).premultiply(new Quaternion().setFromAxisAngle(new Vector3(1, .6, 0).normalize(), -.16));
       const row = Math.floor(i / cols), inRow = Math.min(cols, items.length - row * cols), to = new Vector3(((i % cols) - (inRow - 1) / 2) * gap, ((rows - 1) / 2 - row) * gap, 0), from = new Vector3((side * W * .65) / k, (-H * (.35 + Math.random() * .4)) / k, 0);
       const dur = 1050 + Math.random() * 350 + Math.min(300, i * 25), axis = new Vector3(Math.random() - .5, side + (Math.random() - .5), Math.random() - .5).normalize(); max = Math.max(max, dur);
-      this.stage.add(sh, o); this.list.push({ o, sh, mat, from, to, q, axis, turns: 9 + Math.random() * 7, t0: now, dur, drop: it.drop, hits: [.35, .62, .82].map((x) => x + (Math.random() - .5) * .04) });
+      this.list.push({ ...this.die(it.kind, it.label, color), from, to, axis, turns: 9 + Math.random() * 7, t0: now, dur, drop: it.drop });
     });
+    this.play(hit, [4.5, 2.4, .9, .25]); return max;
+  }
+  /** Un d20 por sector: rueda y rebota en las paredes del suyo, que no se ven. Centros y medidas, en píxeles del lienzo. */
+  apart(dice: { v: number; hue: number; sat: number; x: number; y: number }[], cell: { a: number; b: number; size: number }, hit: (force: number) => void) {
+    this.clear();
+    const w = this.canvas.clientWidth || 1, h = this.canvas.clientHeight || 1; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
+    const px = (2 * 24 * Math.tan(Math.PI / 12)) / h, k = Math.min(1.3, (cell.size * .27 * px) / 1.45), u = px / k, a = (cell.a * u) / 2 - 1.55, b = (cell.b * u) / 2 - 1.55, now = performance.now(); let max = 0;
+    this.stage.scale.setScalar(k); this.stage.position.y = 0;
+    for (const d of dice) {
+      const at = new Vector3(d.x * u, d.y * u, 0), angle = Math.random() * Math.PI * 2, dist = 5 + Math.random() * 3 + (a + b) * 2.5, dur = 1350 + Math.random() * 450, axis = new Vector3(-Math.sin(angle), Math.cos(angle), Math.random() - .5).normalize(); max = Math.max(max, dur);
+      this.list.push({ ...this.die('20', `${d.v}`, d), from: at, to: at, axis, turns: 8 + Math.random() * 5, t0: now, dur, drop: false, path: (e) => { const p = bounce(e, a, b, angle, dist); return { x: at.x + p.x, y: at.y + p.y }; } });
+    }
+    this.play(hit, [1.5, .8, .3, .1]); return max;
+  }
+  private die(kind: Kind, label: string, color: { hue: number; sat: number }) {
+    let m = this.models.get(kind); if (!m) this.models.set(kind, (m = model(kind)));
+    const tk = `${kind}:${color.hue}:${color.sat}`; let t = this.tex.get(tk); if (!t) this.tex.set(tk, (t = texture(m, kind, color.hue, color.sat)));
+    const mat = new MeshStandardMaterial({ map: t, roughness: .38, metalness: .12, transparent: true }), o = new Mesh(m.geo, mat), sh = new Mesh(this.shadow, new MeshBasicMaterial({ map: this.blob, transparent: true, depthWrite: false }));
+    const f = m.faces[Math.max(0, m.labels.indexOf(label))], q = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(f.right, f.up, f.n)).invert().premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), (Math.random() - .5) * .7)).premultiply(new Quaternion().setFromAxisAngle(new Vector3(1, .6, 0).normalize(), -.16));
+    this.stage.add(sh, o); return { o, sh, mat, q, hits: [.35, .62, .82].map((x) => x + (Math.random() - .5) * .04) };
+  }
+  /** Anima lo que haya en la lista. `jump` es la altura de cada bote. */
+  private play(hit: (force: number) => void, jump: number[]) {
     const tick = () => {
       const t = performance.now(); let busy = false;
       for (const d of this.list) {
         const x = Math.min(1, (t - d.t0) / d.dur), e = out(x); if (x < 1 || t - d.t0 < d.dur + 250) busy = true;
         // Cada bote es una parábola más baja que la anterior.
-        const cuts = [0, ...d.hits, 1]; let z = 0; for (let j = 0; j < 4; j++) if (x >= cuts[j] && x < cuts[j + 1]) { const u = (x - cuts[j]) / (cuts[j + 1] - cuts[j]); z = 4 * u * (1 - u) * [4.5, 2.4, .9, .25][j]; if (j === 0) z += (1 - u) * 1.5; }
-        d.o.position.lerpVectors(d.from, d.to, e); d.o.position.z = z; d.o.quaternion.copy(d.q).premultiply(new Quaternion().setFromAxisAngle(d.axis, (1 - e) * d.turns));
+        const cuts = [0, ...d.hits, 1]; let z = 0; for (let j = 0; j < 4; j++) if (x >= cuts[j] && x < cuts[j + 1]) { const u = (x - cuts[j]) / (cuts[j + 1] - cuts[j]); z = 4 * u * (1 - u) * jump[j]; if (j === 0) z += (1 - u) * jump[0] / 3; }
+        if (d.path) { const p = d.path(e), s = 1 - (z * this.stage.scale.x) / 24; d.o.position.set(p.x * s, p.y * s, z); } else { d.o.position.lerpVectors(d.from, d.to, e); d.o.position.z = z; } // `s` compensa la perspectiva: al botar no se sale de su sector
+         d.o.quaternion.copy(d.q).premultiply(new Quaternion().setFromAxisAngle(d.axis, (1 - e) * d.turns));
         d.sh.position.set(d.o.position.x + .25 + z * .15, d.o.position.y - .3 - z * .2, -1.6); (d.sh.material as MeshBasicMaterial).opacity = 1 - z * .14; d.sh.scale.setScalar(1.15 + z * .12);
         if (d.drop && x === 1) d.mat.opacity = Math.max(.28, 1 - (t - d.t0 - d.dur) / 250);
       }
@@ -95,7 +116,6 @@ export class DiceScene {
     };
     tick();
     this.list.slice(0, 8).forEach((d) => d.hits.forEach((x, j) => this.timers.push(setTimeout(() => hit([1, .6, .3][j]), x * d.dur))));
-    return max;
   }
   private timers: any[] = [];
   clear() { cancelAnimationFrame(this.raf); this.timers.forEach(clearTimeout); this.timers = []; for (const d of this.list) { this.stage.remove(d.o, d.sh); d.mat.dispose(); (d.sh.material as MeshBasicMaterial).dispose(); } this.list = []; }

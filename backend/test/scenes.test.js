@@ -4,7 +4,7 @@ import { start } from './helpers.js';
 
 async function setup(t) {
   const s = await start(t); const dm = await s.user('dmaster'), ana = await s.user('ana');
-  const c = (await dm.post('/api/campaigns', { name: 'X' })).body;
+  const c = (await dm.post('/api/campaigns', { name: 'X', easy: false })).body;
   await ana.post(`/api/invites/${c.inviteCode}`);
   const sc = (await dm.post(`/api/campaigns/${c.id}/scenes`, { name: 'Taberna' })).body;
   return { s, dm, ana, c, sc };

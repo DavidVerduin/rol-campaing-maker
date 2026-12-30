@@ -6,7 +6,7 @@ import { Toast } from '../core/toast';
 import { Character, Sheet } from '../sheet/model';
 import type { Area } from './area';
 import type { Design } from './design';
-import { FogOp, Scene, SceneItem, Token } from './model';
+import { Combat, FogOp, Scene, SceneItem, Token } from './model';
 
 export interface Point { id: number; x: number; y: number; name: string; dm: boolean; }
 
@@ -19,6 +19,8 @@ export class Mesa {
   readonly remote = signal<Record<string, { x: number; y: number }>>({}); readonly points = signal<Point[]>([]); readonly areas = signal<Area[]>([]);
   readonly selectedId = signal<string | null>(null);
   readonly selected = computed(() => this.scene()?.tokens.find((t) => t.id === this.selectedId()) ?? null);
+  /** Orden de turnos que se enseña mientras ruedan los dados de iniciativa: el de antes, para no adelantar el resultado. */
+  readonly hold = signal<Combat | null>(null); readonly fight = computed(() => this.hold() ?? this.scene()?.combat ?? null);
   readonly isDM = computed(() => !!this.campaign()?.isDM);
   readonly mine = computed(() => this.characters().filter((c) => c.kind === 'pc' && c.ownerId === this.session.user()?.id));
 
@@ -52,7 +54,7 @@ export class Mesa {
     const old = this.scene();
     // Sin `design` es que no ha cambiado; mientras se dibuja, manda lo que hay en pantalla.
     if (s && old?.id === s.id && (s.design === undefined || this.unsaved?.id === s.id)) s = { ...s, design: old.design, ...(this.unsaved ? { width: old.width, height: old.height } : {}) };
-    if (old?.id !== s?.id) this.selectedId.set(null); this.scene.set(s); this.remote.set({}); if (s && this.isDM() && this.ready()) this.want = s.id; }
+    if (old?.id !== s?.id) { this.selectedId.set(null); this.hold.set(null); } this.scene.set(s); this.remote.set({}); if (s && this.isDM() && this.ready()) this.want = s.id; }
   private connect() {
     if (this.dead || (this.ws && this.ws.readyState < 2)) return;
     const ws = (this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?c=${encodeURIComponent(this.id)}`));

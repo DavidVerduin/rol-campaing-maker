@@ -32,6 +32,7 @@ import { ScenesTab } from './scenes-tab';
       @case ('ajustes') { <form class="panel" (ngSubmit)="save()"><h2>Datos de la campaña</h2>
           <label class="field"><span>Nombre</span><input name="n" [(ngModel)]="name" maxlength="80" required></label>
           <label class="field"><span>Descripción (la ven los jugadores)</span><textarea name="d" rows="6" [(ngModel)]="description" maxlength="2000"></textarea></label><ui-image-field label="Portada" [value]="c.coverId" [max]="1280" (changed)="cover($event)"/><div><button class="btn primary">Guardar</button></div></form>
+        <section class="panel"><h2>Combate</h2><label class="check"><input type="checkbox" [checked]="c.easy" (change)="easy($any($event.target).checked)">Combate fácil</label><p class="muted">Menos pasos y más espectáculo: tiras la iniciativa de todos a la vez y toda la mesa ve rodar los dados. Se aplica desde el siguiente combate que empieces.</p></section>
         <section class="panel"><h2>Copia de la campaña</h2><p class="muted">Un fichero con los escenarios, personajes, notas, música e imágenes. Puedes importarlo desde «Mis campañas», aquí o en otro servidor. No incluye los jugadores ni las tiradas.</p><div><a class="btn" [href]="'/api/campaigns/' + id() + '/export'" download><ui-icon name="down"/>Descargar copia</a></div></section>
         <section class="panel"><h2>Borrar campaña</h2><p class="muted">Se borran sus escenarios, personajes y tiradas. Tus imágenes y músicas se conservan. No se puede deshacer.</p>
           <label class="field"><span>Escribe «{{ c.name }}» para confirmar</span><input name="x" [(ngModel)]="confirmName"></label><div><button class="btn danger" [disabled]="confirmName !== c.name" (click)="remove()"><ui-icon name="trash"/>Borrar campaña</button></div></section> }
@@ -73,5 +74,6 @@ export class CampaignPage implements OnInit {
   async leave() { if (confirm('¿Abandonar la campaña?')) await this.quit(`/campaigns/${this.id()}/members/${this.s.user()!.id}`); }
   async save() { if (await this.toast.try(() => patch(`/campaigns/${this.id()}`, { name: this.name, description: this.description }), 'Cambios guardados')) this.load(); }
   async cover(coverId: string | null) { if (await this.toast.try(() => patch(`/campaigns/${this.id()}`, { coverId }))) this.c.update((c) => ({ ...c, coverId })); }
+  async easy(easy: boolean) { if (await this.toast.try(() => patch(`/campaigns/${this.id()}`, { easy }), easy ? 'Combate fácil activado' : 'Combate fácil desactivado')) this.c.update((c) => ({ ...c, easy })); }
   remove() { return this.quit(`/campaigns/${this.id()}`, 'Campaña borrada'); }
 }
