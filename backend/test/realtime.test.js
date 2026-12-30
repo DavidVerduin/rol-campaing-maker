@@ -91,3 +91,11 @@ test('la página de la campaña recibe quién entra y quién sale, sin contar co
   D.send({ t: 'move', id: 'x', x: 1, y: 1 }); await assert.rejects(s.socket(ana, `${c.id}&lista`), /404/); // solo escucha, y solo quien es de la campaña
   assert.ok(D.seen.every((m) => ['members', 'hb'].includes(m.t)));
 });
+
+test('abandonar un arrastre, o perder la conexión a mitad, devuelve la ficha a su sitio para quien la veía', async (t) => {
+  const { s, dm, ana, luis, c, lia, esp } = await setup(t); const [A, D, L] = await Promise.all([ana, dm, luis].map((u) => s.socket(u, c.id))); for (const x of [A, D, L]) await x.next('state');
+  L.send({ t: 'undrag', id: lia.id }); A.send({ t: 'move', id: lia.id, x: 300, y: 200, drag: true }); await L.next('drag'); A.send({ t: 'undrag' }); assert.equal((await L.next('undrag')).id, lia.id); assert.equal((await D.next('undrag')).id, lia.id);
+  D.send({ t: 'move', id: esp.id, x: 5, y: 5, drag: true }); D.send({ t: 'undrag' }); // lo oculto tampoco se delata al cancelar
+  A.send({ t: 'move', id: lia.id, x: 320, y: 200, drag: true }); await L.next('drag'); A.ws.close(); assert.equal((await L.next('undrag')).id, lia.id); assert.ok(!L.seen.some((m) => m.t === 'undrag'));
+  assert.equal((await dm.get(`/api/scenes/${lia.sceneId}`)).body.tokens.find((k) => k.id === lia.id).x, 100);
+});

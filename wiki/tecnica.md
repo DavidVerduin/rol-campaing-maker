@@ -10,7 +10,7 @@
 ## Cómo funciona el tiempo real
 - Los cambios se guardan por HTTP. El servidor emite un evento y el WebSocket envía **a cada persona su versión**.
 - `backend/src/realtime/view.js` decide qué ve cada uno. Notas, fichas ocultas o bajo la niebla y hojas de enemigos no salen del servidor hacia un jugador.
-- Mover fichas, señalar y tirar dados van directos por WebSocket.
+- Mover fichas, señalar y tirar dados van directos por WebSocket. Si un arrastre se abandona o se corta la conexión, el servidor avisa (`undrag`) para que nadie vea la ficha a medio camino.
 - La página de la campaña abre otro WebSocket (`/ws?lista`) que solo recibe la lista de jugadores. Quien la mira no figura como conectado en la mesa.
 - Si se corta la conexión, el navegador se reconecta y recibe el estado completo.
 

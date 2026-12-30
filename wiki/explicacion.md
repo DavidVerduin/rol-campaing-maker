@@ -33,7 +33,7 @@ La primera vez, cada pantalla se ofrece a enseñarte cómo funciona. Para repeti
 - **Manual**: reglas, 319 conjuros, razas, clases y equipo, con buscador. Un conjuro o un arma se añade a tu ficha con un toque, y desde ella se tira. También se abre desde la página de inicio.
 - **Antorcha**: en un escenario a oscuras, el botón de la llama enciende la suya.
 - **Medir** distancias en metros y casillas, y **marcar áreas**: cono, esfera, cubo o línea. Toda la mesa las ve y la barra dice a quién alcanzan.
-- Mover su ficha y señalar un punto del mapa manteniendo pulsado.
+- **Mover su ficha**: una flecha indica los metros y las casillas mientras se arrastra, y la mesa también la ve. Manteniendo pulsado se señala un punto del mapa.
 
 ## Límites
 - Cada usuario tiene espacio para sus medios: 200 MB por defecto. El administrador puede cambiarlo. Para liberar sitio, borra medios en **Mi cuenta** (el DM también en **Medios**).

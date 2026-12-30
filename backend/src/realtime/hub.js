@@ -68,9 +68,16 @@ export function createHub({ db, auth, events, log = console }) {
       const s = sceneRow(db, t.scene_id);
       if (s.campaign_id !== c.cid || !(c.isDM || (t.c_owner === c.user.id && t.c_kind === 'pc' && viewing(c) === s.id))) return;
       const x = Math.min(s.width, Math.max(0, m.x)), y = Math.min(s.height, Math.max(0, m.y));
-      if (m.drag) { const v = sceneView(db, s), k = v.tokens.find((q) => q.id === t.id); each(c.cid, (o) => { if (o !== c && viewing(o) === s.id && (o.isDM ? !o.preview : sightFor(v, o.user.id)(k, x, y))) send(o, { t: 'drag', id: t.id, x, y }); }); return; }
+      if (m.drag) { const v = sceneView(db, s), k = v.tokens.find((q) => q.id === t.id); each(c.cid, (o) => { if (o !== c && viewing(o) === s.id && (o.isDM ? !o.preview : sightFor(v, o.user.id)(k, x, y))) send(o, { t: 'drag', id: t.id, x, y }); }); c.drag = t.id; return; }
+      c.drag = null;
       db.run('UPDATE tokens SET x=?, y=? WHERE id=?', x, y, t.id);
       events.emit('scene', c.cid, s.id);
+    },
+    /** Arrastre abandonado (o cortado al perder la conexión): quien lo veía devuelve la ficha a su sitio. */
+    undrag(c) {
+      const t = c.drag && tokenById(db, c.drag); c.drag = null; if (!t) return;
+      const s = sceneRow(db, t.scene_id), v = sceneView(db, s), k = v.tokens.find((q) => q.id === t.id);
+      each(c.cid, (o) => { if (o !== c && viewing(o) === s.id && (o.isDM || sightFor(v, o.user.id)(k))) send(o, { t: 'undrag', id: t.id }); });
     },
     /** Encender o apagar la antorcha de la propia ficha. */
     torch(c, m) {
@@ -96,7 +103,7 @@ export function createHub({ db, auth, events, log = console }) {
     const c = { ws, user, req, cid, isDM, sceneId: isDM ? campaignRow(cid).active_scene_id ?? sceneList(db, cid)[0]?.id ?? null : null, count: 0, at: 0 };
     if (!rooms.has(cid)) rooms.set(cid, new Set());
     room(cid).add(c);
-    ws.on('close', () => { room(cid).delete(c); if (!room(cid).size) { rooms.delete(cid); hub.onEmpty?.(cid); } else presence(cid); });
+    ws.on('close', () => { try { handlers.undrag(c); } catch (e) { log.error('[ws]', e); } room(cid).delete(c); if (!room(cid).size) { rooms.delete(cid); hub.onEmpty?.(cid); } else presence(cid); });
     ws.on('error', () => ws.terminate());
     ws.on('message', (data) => {
       const sec = Math.floor(Date.now() / 1000);

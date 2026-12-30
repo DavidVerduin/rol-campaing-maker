@@ -39,6 +39,7 @@ export class Mesa {
     characters: (m) => this.characters.set(m.characters),
     presence: (m) => { this.online.set(m.online); this.campaign.update((c) => ({ ...c, members: m.members })); },
     drag: (m) => this.remote.update((r) => ({ ...r, [m.id]: { x: m.x, y: m.y } })),
+    undrag: (m) => this.remote.update(({ [m.id]: _, ...r }) => r),
     point: (m) => { const p = { ...m, id: ++this.n }; this.points.update((l) => [...l.slice(-5), p]); setTimeout(() => this.points.update((l) => l.filter((x) => x !== p)), 2600); },
   };
   /** Añade un oyente para un tipo de mensaje sin quitar los que ya haya. */
@@ -104,10 +105,11 @@ export class Mesa {
   combat(method: 'POST' | 'PATCH' | 'DELETE', b?: object) { return this.write(method, `/scenes/${this.scene()!.id}/combat`, b); }
   patchToken(id: string, b: Partial<Token>) { this.local(id, b); return this.write('PATCH', `/tokens/${id}`, b); }
   private local(id: string, b: Partial<Token>) { this.scene.update((s) => s && { ...s, tokens: s.tokens.map((t) => (t.id === id ? { ...t, ...b } : t)) }); }
-  move(e: { id: string; x: number; y: number }) { if (this.send({ t: 'move', ...e })) this.local(e.id, { x: e.x, y: e.y }); else this.toast.show('Sin conexión: no se ha movido', true); }
-  private sent = 0;
-  /** Posición mientras se arrastra: como mucho 20 veces por segundo. */
-  dragging(e: { id: string; x: number; y: number }) { const t = performance.now(); if (t - this.sent > 50) { this.sent = t; this.send({ t: 'move', ...e, drag: true }); } }
+  move(e: { id: string; x: number; y: number }) { clearTimeout(this.tail); if (this.send({ t: 'move', ...e })) this.local(e.id, { x: e.x, y: e.y }); else this.toast.show('Sin conexión: no se ha movido', true); }
+  private sent = 0; private tail: any;
+  /** Posición mientras se arrastra: como mucho 20 veces por segundo, y siempre la última al parar la mano. */
+  dragging(e: { id: string; x: number; y: number }) { clearTimeout(this.tail); const go = () => { this.sent = performance.now(); this.send({ t: 'move', ...e, drag: true }); }, left = 50 - (performance.now() - this.sent); if (left <= 0) go(); else this.tail = setTimeout(go, left); }
+  undrag(id: string) { clearTimeout(this.tail); this.send({ t: 'undrag', id }); }
   activate(id: string) { return this.write('PUT', `/campaigns/${this.campaign().id}/active-scene`, { id }); }
   private queue: Promise<unknown> = Promise.resolve();
   saveSheet(c: Character, sheet: Partial<Sheet>) {
