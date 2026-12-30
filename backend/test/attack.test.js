@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
-import { bonusOf, strike } from '../src/attack.js';
+import { bonusOf, burst, strike } from '../src/attack.js';
 import { damageOf } from '../src/dice.js';
 import { start } from './helpers.js';
 
@@ -121,4 +121,59 @@ test('combate fácil: el daño se resta solo, la tirada sale antes que la vida y
   start = wire.length; const [v, w] = await hit(D, { as: spy.id, list: [{ i: 0, attack: 'Garras', target: tk.pc.id }] }); assert.equal(v.name, 'VAMPIRO'); assert.equal(v.from, st.id); assert.equal(w.name, 'Alguien que no ves'); assert.equal(w.from, undefined); assert.equal(w.hits[0].tid, tk.pc.id); const out = wire.slice(start).join() + JSON.stringify((await state(luis)).rolls); assert.ok(!out.includes('VAMPIRO') && !out.includes(st.id));
   // En el modo de siempre, el daño espera al DM
   await dm.delete(C); await dm.patch(`/api/campaigns/${c.id}`, { easy: false }); await dm.post(C); const n = (await hit(A, { as: pc.id, list: [{ i: 0, attack: 'Daga', target: tk.ogre.id }] }))[0]; assert.equal(n.steps, undefined); assert.equal(n.hits[0].took, undefined); void ana;
+});
+
+test('efectos: salvación con la hoja del objetivo, mitad, crítico y estado', () => {
+  const foe = { sheet: { level: 5, profBonus: null, abilities: { str: 10, dex: 14, con: 8 }, saves: ['dex'] } }, fx = { save: 'con', dc: 11, damage: '2d8 veneno', half: true, state: 'Envenenado' }, a = { name: 'Mordisco', bonus: '+5', damage: '1d8+3', notes: '', fx }, go = (b, ...l) => strike({ ...a, ...b }, { ac: 14, foe, rand: seq(...l) });
+  const h = go({}, 10, 4, 6, 7, 11); assert.equal(h.dmg.total, 7); assert.equal(h.more.dmg.total, 13); assert.deepEqual([h.save.mod, h.save.total, h.save.ok, h.save.dc], [-1, 10, false, 11]); assert.equal(go({}, 10, 4, 6, 7, 12).save.ok, true);
+  assert.equal(go({ fx: { ...fx, save: 'dex' } }, 10, 4, 1, 1, 6).save.total, 11); // +2 de Destreza y +3 de competencia a nivel 5
+  // El crítico dobla el daño añadido solo si no depende de una salvación
+  assert.equal(go({}, 20, 1, 1, 1, 1, 5).more.dmg.dice.length, 2); const c = go({ fx: { ...fx, save: '' } }, 20, 1, 1, 1, 1, 1, 1); assert.equal(c.more.dmg.dice.length, 4); assert.equal(c.save, undefined); assert.equal(c.more.half, undefined);
+  const f = go({}, 2); assert.equal(f.hit, false); assert.equal(f.save, undefined); assert.equal(f.more, undefined); assert.equal(strike(a, { ac: 5, rand: seq(12, 1, 1, 1) }).save.ok, null);
+  // Sin bono no se tira contra la CA: todo su daño depende de la salvación y es el mismo para todos
+  const b = { name: 'Aliento', bonus: '', damage: '2d6 fuego', notes: '', fx: { ...fx, save: 'dex', dc: 17, damage: '1d4' } }, dmg = burst(b, { rand: seq(3, 4, 2) }); assert.equal(dmg.total, 9);
+  const x = strike(b, { ac: 60, foe, dmg, rand: seq(12) }); assert.deepEqual([x.hit, x.area, x.dmg, x.save.ok, x.more.dmg.total], [true, true, undefined, true, 9]); assert.throws(() => strike({ ...b, fx: { ...fx, save: '' } }, {}), { status: 400 });
+});
+
+const FX = { save: 'con', dc: 11, damage: '', half: false, state: '' };
+test('efectos en la mesa: el DM confirma daño y estado de una vez, y el jugador no recibe el bono del enemigo', async (t) => {
+  const { dm, ana, c, sc, pc, ogre, tk, D, A, hit, bars, sheet, pay } = await table(t), tok = async (id) => (await dm.get(`/api/scenes/${sc.id}`)).body.tokens.find((x) => x.id === id), put = (at) => ana.patch(`/api/characters/${pc.id}`, { sheet: { attacks: at } }), sure = { bonus: '+90', damage: '1d6+2', notes: '' };
+  const bad = await put([{ name: 'X', fx: { save: 'xxx' } }]); assert.equal(bad.status, 400); assert.equal((await put([{ name: 'X', fx: { ...FX, dc: 99 } }])).status, 400); assert.equal((await put([{ name: 'X' }])).body.sheet.attacks[0].fx, undefined);
+  // Falla seguro (CD 40): daño, añadido y estado
+  await put([{ name: 'Daga', ...sure, fx: { ...FX, dc: 40, damage: '1d4 veneno', state: 'Envenenado' } }, { name: 'Ola', bonus: '', damage: '2d6', notes: '', fx: { ...FX, save: 'dex', dc: 40, half: true, state: 'Derribado' } }, { name: 'Roce', ...sure, fx: { ...FX, dc: 1, damage: '1d4', state: 'Asustado' } }]);
+  const go = (list) => hit(A, { as: pc.id, list }), [d, a] = await go([{ i: 0, attack: 'Daga', target: tk.ogre.id }]), h = d.hits[0]; assert.equal(h.save.ok, false); assert.equal(d.total, h.dmg.total + h.more.dmg.total);
+  assert.deepEqual(Object.keys(a.hits[0].save).sort(), ['ab', 'dice', 'ok']); assert.equal(a.hits[0].more.state, 'Envenenado'); assert.deepEqual((await tok(tk.ogre.id)).conditions, []);
+  const y = await pay({ list: [{ roll: d.id, i: 0 }] }); assert.deepEqual(y.hits[0].took, { hp: d.total, state: 'Envenenado' }); assert.deepEqual((await tok(tk.ogre.id)).conditions, ['Envenenado']); assert.equal((await bars(tk.ogre.id))[0].value, 30 - d.total);
+  await pay({ list: [{ roll: d.id, i: 0 }], undo: true }); assert.deepEqual((await tok(tk.ogre.id)).conditions, []); assert.equal((await bars(tk.ogre.id))[0].value, 30);
+  // La supera seguro (CD 1): ni añadido ni estado
+  const [k] = await go([{ i: 2, attack: 'Roce', target: tk.ogre.id }]); assert.equal(k.hits[0].save.ok, true); assert.equal(k.total, k.hits[0].dmg.total); assert.deepEqual((await pay({ list: [{ roll: k.id, i: 0 }] })).hits[0].took, { hp: k.total }); assert.deepEqual((await tok(tk.ogre.id)).conditions, []);
+  // Varios objetivos: un daño para todos y una salvación por cada uno. Sin hoja decide el DM, y al superarla recibe la mitad
+  const [w, v] = await go([tk.ogre, tk.loose, tk.bare].map((x) => ({ i: 1, attack: 'Ola', target: x.id }))); assert.ok(w.hits.every((x) => x.area && x.hit && x.dice.length === 0 && x.more.dmg.total === w.hits[0].more.dmg.total)); assert.deepEqual(w.hits.map((x) => x.save.ok), [false, null, null]); assert.equal(w.total, w.hits[0].more.dmg.total); assert.equal(v.hits[1].save.dice, undefined); assert.equal(w.label, 'Ola');
+  D.send({ t: 'damage', list: [{ roll: w.id, i: 1 }] }); const l = await pay({ list: [{ roll: w.id, i: 1 }], save: true }); assert.equal(l.hits[1].save.ok, true); assert.equal(l.hits[1].took.hp, Math.min(4, Math.floor(w.hits[0].more.dmg.total / 2))); assert.equal(l.hits[1].took.state, undefined);
+  const z = await pay({ list: [{ roll: w.id, i: 2 }], save: false }); assert.deepEqual(z.hits[2].took, { hp: 0, state: 'Derribado' }); assert.deepEqual((await tok(tk.bare.id)).conditions, ['Derribado']); const u = await pay({ list: [{ roll: w.id, i: 2 }], undo: true }); assert.equal(u.hits[2].save.ok, null); assert.deepEqual((await tok(tk.bare.id)).conditions, []);
+  // Sin CA ni hoja, el DM decide dos veces: si acierta y si se salva. Hasta la segunda no se aplica nada, y deshacer vuelve al principio
+  let n; do { await dm.patch(`/api/tokens/${tk.loose.id}`, { bars: [bar(40)], conditions: [] }); [n] = await hit(A, { as: pc.id, list: [{ i: 0, attack: 'Daga', target: tk.loose.id }] }, () => true); } while (n.hits[0].nat);
+  const n1 = await pay({ list: [{ roll: n.id, i: 0 }] }); assert.deepEqual([n1.hits[0].hit, n1.hits[0].save.ok, n1.hits[0].took], [true, null, undefined]); assert.equal((await bars(tk.loose.id))[0].value, 40);
+  const n2 = await pay({ list: [{ roll: n.id, i: 0 }], save: false }); assert.deepEqual(n2.hits[0].took, { hp: n.hits[0].dmg.total + n.hits[0].more.dmg.total, state: 'Envenenado' }); assert.equal((await bars(tk.loose.id))[0].value, 40 - n2.hits[0].took.hp); const n3 = await pay({ list: [{ roll: n.id, i: 0 }], undo: true }); assert.deepEqual([n3.hits[0].hit, n3.hits[0].save.ok, (await bars(tk.loose.id))[0].value], [null, null, 40]);
+  // De un personaje sí se ve el total: su hoja no es secreta
+  await dm.patch(`/api/characters/${ogre.id}`, { sheet: { attacks: [{ name: 'Garrote', ...sure, fx: { ...FX, dc: 40, state: 'Derribado' } }] } }); const [, s] = await hit(D, { as: ogre.id, list: [{ i: 0, attack: 'Garrote', target: tk.pc.id }] }); assert.equal(s.hits[0].save.total, s.hits[0].save.dice[0].v); assert.equal(s.hits[0].save.dc, undefined); void c; void sheet;
+});
+
+test('efectos en el combate fácil: se aplican solos y Deshacer revierte daño y estado', async (t) => {
+  const { dm, c, pc, ana, ogre, sc, tk, D, A, hit, sheet, bars, pay } = await table(t), C = `/api/scenes/${sc.id}/combat`, cond = async (id) => (await dm.get(`/api/scenes/${sc.id}`)).body.tokens.find((x) => x.id === id).conditions, op = async (o) => { await new Promise((r) => setTimeout(r, 160)); D.send({ t: 'history', op: o }); await D.next(o === 'again' ? 'roll' : 'rolled'); };
+  await dm.patch(`/api/characters/${ogre.id}`, { sheet: { attacks: [{ name: 'Garrote', bonus: '+90', damage: '1d4', notes: '', fx: { ...FX, dc: 40, damage: '1d4 veneno', state: 'Envenenado' } }] } }); await dm.patch(`/api/campaigns/${c.id}`, { easy: true }); await dm.post(C); await dm.patch(C, { roll: true });
+  const life = async () => { const { hp } = await sheet(); return hp.value + hp.temp; }, was = await life(), [d] = await hit(D, { as: ogre.id, list: [{ i: 0, attack: 'Garrote', target: tk.pc.id }] }), h = d.hits[0]; assert.equal(h.took.hp + (h.took.temp ?? 0), h.dmg.total + h.more.dmg.total); assert.equal(h.took.state, 'Envenenado'); assert.equal(await life(), was - d.total); assert.deepEqual(await cond(tk.pc.id), ['Envenenado']);
+  await op('undo'); assert.equal(await life(), was); assert.deepEqual(await cond(tk.pc.id), []); await op('redo'); assert.equal(await life(), was - d.total); assert.deepEqual(await cond(tk.pc.id), ['Envenenado']); await op('undo');
+  // Lo que decide el DM se une al ataque: un solo paso atrás lo deshace todo
+  await ana.patch(`/api/characters/${pc.id}`, { sheet: { attacks: [{ name: 'Ola', bonus: '', damage: '1d4', notes: '', fx: { ...FX, dc: 40, state: 'Derribado' } }] } }); const [w] = await hit(A, { as: pc.id, list: [tk.ogre, tk.loose].map((x) => ({ i: 0, attack: 'Ola', target: x.id })) }); assert.ok(w.hits[0].took.hp > 0); assert.equal(w.hits[1].took, undefined);
+  await pay({ list: [{ roll: w.id, i: 1 }], save: false }); assert.deepEqual(await cond(tk.loose.id), ['Derribado']); assert.ok((await bars(tk.loose.id))[0].value < 4); await op('undo'); assert.deepEqual([await cond(tk.loose.id), await cond(tk.ogre.id)], [[], []]); assert.equal((await bars(tk.loose.id))[0].value, 4); assert.equal((await bars(tk.ogre.id))[0].value, 30);
+});
+
+test('al actualizar, las criaturas sin tocar del bestiario reciben sus efectos', () => {
+  const db = new DatabaseSync(':memory:'); db.exec('CREATE TABLE characters (id INTEGER, kind TEXT, name TEXT, sheet TEXT)'); const put = (id, kind, name, ...l) => db.prepare('INSERT INTO characters VALUES (?,?,?,?)').run(id, kind, name, JSON.stringify({ attacks: l.map(([n, bonus, damage]) => ({ name: n, bonus, damage, notes: '' })) }));
+  put(1, 'enemy', 'Araña gigante', ['Mordisco', '+5', '1d8+3 perforante'], ['Telaraña', '+5', '']); put(2, 'enemy', 'Dragón rojo joven', ['Mordisco', '+10', '2d10+6 perforante'], ['Garra', '+10', '2d6+6 cortante'], ['Aliento de fuego', '', '16d6 fuego']); put(3, 'npc', 'Lobo', ['Mordisco', '+4', '2d4+2 perforante']); put(4, 'enemy', 'Lobo', ['Mordisco', '+6', '2d4+2 perforante']);
+  put(5, 'enemy', 'Minotauro', ['Gran hacha', '+6', '2d12+4 cortante'], ['Cornada', '+6', '2d8+4 perforante']); put(6, 'enemy', 'Necrófago', ['Mordisco', '+2', '2d6+2 perforante'], ['Garras', '+4', '2d4+2 cortante']); put(7, 'pc', 'Lobo', ['Mordisco', '+4', '2d4+2 perforante']);
+  db.exec(fs.readFileSync(new URL('../migrations/023_attack_effects.sql', import.meta.url), 'utf8')); const g = (id) => JSON.parse(db.prepare('SELECT sheet FROM characters WHERE id=?').get(id).sheet).attacks, fx = (id) => g(id).map((x) => x.fx && [x.fx.save, x.fx.dc, x.fx.damage, x.fx.half, x.fx.state]);
+  assert.deepEqual(fx(1), [['con', 11, '2d8 veneno', true, ''], ['', 10, '', false, 'Apresado']]); assert.deepEqual(fx(2), [undefined, undefined, ['dex', 17, '', true, '']]); assert.deepEqual(fx(3), [['str', 11, '', false, 'Derribado']]); assert.deepEqual([fx(4), fx(7)], [[undefined], [undefined]]);
+  assert.deepEqual(fx(5), [undefined, undefined, ['str', 14, '', false, 'Derribado']]); assert.equal(g(5)[2].damage, '4d8+4 perforante'); assert.deepEqual(fx(6), [undefined, ['con', 10, '', false, 'Paralizado']]);
 });

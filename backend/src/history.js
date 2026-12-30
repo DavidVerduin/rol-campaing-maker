@@ -16,6 +16,8 @@ const counts = (t) => {
   const s = J(t.c_sheet); return [['hp', 'vida', s.hp.value], ['temp', 'vida temporal', s.hp.temp], ...s.resources.map((r) => [`r:${r.label}`, r.label.toLowerCase(), r.value])];
 };
 const add = (a, b) => { for (const [k, v] of Object.entries(b)) if (!(a[k] = (a[k] ?? 0) + v)) delete a[k]; return a; };
+/** Suma dos cambios de estados: lo que uno pone y el otro quita no cuenta. */
+const marks = ([p, q], [r, s]) => { const less = (a, b) => a.filter((c) => !b.includes(c)); return [[...new Set([...less(p, s), ...less(r, q)])], [...new Set([...less(q, r), ...less(s, p)])]]; };
 const list = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l.at(-1)}` : l[0]);
 
 /**
@@ -46,7 +48,7 @@ export function createHistory({ db, events }) {
   /** El daño que el DM confirma después forma parte del ataque que lo causó. */
   function merge(e, d) {
     const data = J(e.data);
-    for (const [id, o] of Object.entries(d.t)) { const p = (data.d.t[id] ??= {}); if (o.n) p.n = add(p.n ?? {}, o.n); }
+    for (const [id, o] of Object.entries(d.t)) { const p = (data.d.t[id] ??= {}); if (o.n) p.n = add(p.n ?? {}, o.n); if (o.cond) p.cond = marks(p.cond ?? [[], []], o.cond); }
     db.run('UPDATE history SET data=? WHERE id=?', JSON.stringify(data), e.id);
   }
   const push = (sid, label, data) => {

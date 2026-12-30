@@ -2,6 +2,7 @@
 
 | Fecha | Tarea | Cambio | PR / commit |
 |---|---|---|---|
+| 2026-12-30 | T39 | Efectos de los ataques: salvación, daño añadido y estado; alientos contra varios objetivos a la vez | rama `feat/T39-efectos` |
 | 2026-12-30 | T38 | Combate fácil: cada ataque se cuenta por pasos en todas las pantallas y el daño se resta solo | rama `feat/T38-secuencia` |
 | 2026-12-30 | T37 | Combate fácil: atacante y objetivo en grande, panel de combatientes para el DM y panel sencillo con «Fin del turno» para el jugador | rama `feat/T37-turno` |
 | 2026-12-30 | T36 | Combate fácil: el DM tira la iniciativa de todos a la vez, con un dado y un nombre por combatiente | rama `feat/T36-iniciativa` |

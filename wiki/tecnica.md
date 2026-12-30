@@ -28,7 +28,12 @@
 - `rollFor`, en `view.js`, quita al jugador la CA, la vida restada y, si no veía al objetivo, su nombre. Sigue sabiendo si acierta y con cuánto.
 - El daño queda apuntado en la tirada hasta que el DM lo confirma. Se guarda lo que se quitó de verdad (vida, vida temporal y si gastó Aguante) para deshacerlo tal cual. Repetir la orden no resta dos veces.
 - La hoja tiene `multi` (ataques por acción) y cada ataque `times` (cuántas veces entra en el ataque múltiple de una criatura).
-- Quedan fuera las salvaciones, el daño en área y las resistencias: eso lo sigue decidiendo la mesa.
+- `fx`, en un ataque, es su efecto: `save` (característica, o vacío), `dc`, `damage`, `half` y `state`. Al acertar, el servidor tira la salvación con la hoja del objetivo y lo guarda en el golpe: `save` (con `ok`) y `more` (lo añadido). En un crítico, el daño añadido se dobla solo si no depende de una salvación.
+- Un ataque sin bono pero con salvación (`area`) admite hasta 20 objetivos. El daño se tira una vez y va igual en todos los golpes; de la salvación de cada uno depende si lo recibe entero, a la mitad o nada.
+- Sin hoja, `save.ok` queda en `null` y el DM responde con el mensaje `damage` y `save: true` o `false`. Hasta entonces no se aplica nada de ese golpe, y al responder se aplica todo a la vez.
+- Al jugador le llegan el dado y el resultado. El total, solo si el objetivo es un personaje; la CD, nunca.
+- La migración `023` pone los efectos en las criaturas del bestiario que siguen como vinieron. Si se cambia uno en `bestiary.ts`, las ya creadas necesitan otra migración.
+- Quedan fuera las resistencias, los efectos de varios turnos y los conjuros: eso lo sigue decidiendo la mesa.
 
 ## Iconos
 - Están en `backend/src/icons/`, con su autoría en `LICENCIA.md` (game-icons.net, CC BY 3.0). Se sirven por la misma ruta que los medios, con el identificador `ico:nombre`: quien pinta una imagen no nota la diferencia.
@@ -43,7 +48,7 @@
 ## Historial del combate
 - `backend/src/history.js`. Las acciones no se apuntan a mano: `act` mira el estado del escenario antes y después, y guarda la diferencia en la tabla `history`. Por eso sirve igual para un ataque, un turno o un cambio de vida.
 - Se guardan diferencias y no copias: al deshacer se suma o se resta lo que cambió, sin pisar lo que el jugador haya tocado en su hoja mientras tanto. Lo que un jugador cambia en su propia hoja no se apunta.
-- El daño que el DM confirma después se añade al ataque que lo causó: atacar y restar es un solo paso.
+- El daño y los estados que el DM confirma después se añaden al ataque que los causó: atacar y aplicar es un solo paso.
 - Relanzar repite la orden original en nombre de quien la dio. Las tiradas deshechas llevan `undone` y no se les puede restar daño.
 - El historial solo le llega al DM y se borra al terminar el combate.
 
@@ -58,6 +63,7 @@
 - `turn-duel` enseña a los dos y no recoge toques. El panel del DM (`mesa-fighters`) usa la ficha seleccionada como hoja abierta; el del jugador es la misma `sheet-view` con `simple`.
 - Un ataque llega con `steps`: el servidor lo resuelve y resta el daño de una vez, y `strike-stage` lo cuenta por pasos. La tirada sale antes que la vida ya restada; `Mesa.veil` guarda lo que se estaba enseñando de cada objetivo y `Mesa.unveil` lo baja golpe a golpe. El registro espera a que termine.
 - Con `steps`, `rollFor` deja pasar la ficha del objetivo y la de quien ataca solo a quien las ve; si no ve al atacante, el nombre se cambia por «Alguien que no ves».
+- Tras el golpe, la secuencia sigue con la salvación y lo que añada el ataque. `Mesa.wound` baja la vida de la primera parte sin dar el golpe por contado. En un área, el daño rueda una vez y después se cuenta cada objetivo.
 - Sin CA conocida la secuencia se para hasta que el DM responde con el mensaje `damage` de siempre.
 
 ## Diálogos

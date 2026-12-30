@@ -2,7 +2,7 @@ import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { lifeOf } from '../mesa/gauges';
 import { Kind, Token } from '../mesa/model';
 import { Mesa } from '../mesa/store';
-import { actionOf } from '../sheet/model';
+import { actionOf, bonusOf } from '../sheet/model';
 import { Dice } from './store';
 
 /** Un ataque de la acción: cuál de la hoja (−1, no se usa) y a quién, si no es al objetivo elegido. */
@@ -26,8 +26,11 @@ export class Aim {
     return (this.m.scene()?.tokens ?? []).filter((t) => t !== me).sort((a, b) => rank(a) - rank(b));
   });
   readonly target = computed(() => { const to = this.main()[this.id() ?? '']; return this.list().find((t) => t.id === to) ?? null; });
-  readonly ready = computed(() => !!this.target() && this.plan().length > 0);
-  private readonly plan = computed(() => { const t = this.target(), on = new Set(this.list().map((x) => x.id)); return t ? this.blows().filter((b) => b.i >= 0).map((b) => ({ i: b.i, attack: this.attacks()[b.i]?.name, target: b.to && on.has(b.to) ? b.to : t.id })) : []; });
+  /** Sin tirada de ataque, solo salvación: se elige a todos los que alcanza. */
+  readonly area = computed(() => { const l = this.blows(), a = l.length === 1 && this.attacks()[l[0].i]; return !!a && bonusOf(a) === null; }); private readonly picks = signal<string[]>([]);
+  readonly chosen = computed(() => (this.area() ? this.list().filter((t) => this.picks().includes(t.id)) : this.target() ? [this.target()!] : []));
+  readonly ready = computed(() => this.plan().length > 0);
+  private readonly plan = computed(() => { if (this.area()) { const { i } = this.blows()[0], attack = this.attacks()[i].name; return this.chosen().map((x) => ({ i, attack, target: x.id })); } const t = this.target(), on = new Set(this.list().map((x) => x.id)); return t ? this.blows().filter((b) => b.i >= 0).map((b) => ({ i: b.i, attack: this.attacks()[b.i]?.name, target: b.to && on.has(b.to) ? b.to : t.id })) : []; });
   /** Fichas que se marcan en el tablero. */
   readonly marks = computed(() => [...new Set(this.plan().map((b) => b.target))]);
   readonly open = computed(() => !!this.id());
@@ -42,10 +45,10 @@ export class Aim {
     });
   }
 
-  aim(id: string, i: number) { this.id.set(id); this.split.set(false); const s = this.who()?.sheet; this.blows.set(s ? actionOf(s, i).map((k) => ({ i: k, to: null })) : []); }
+  aim(id: string, i: number) { this.id.set(id); this.split.set(false); this.picks.set([this.main()[id] ?? '']); const s = this.who()?.sheet; this.blows.set(s ? actionOf(s, i).map((k) => ({ i: k, to: null })) : []); }
   close() { this.id.set(null); this.blows.set([]); }
   /** Tocar otra vez al elegido lo suelta: entonces se tira como siempre, sin objetivo. */
-  pick(to: string) { const id = this.id(); if (id && this.list().some((t) => t.id === to)) this.main.update((l) => ({ ...l, [id]: l[id] === to ? '' : to })); }
+  pick(to: string) { const id = this.id(); if (this.area()) this.picks.update((l) => (l.includes(to) ? l.filter((x) => x !== to) : [...l, to].slice(-20))); else if (id && this.list().some((t) => t.id === to)) this.main.update((l) => ({ ...l, [id]: l[id] === to ? '' : to })); }
   edit(n: number, b: Partial<Blow>) { this.blows.update((l) => l.map((x, j) => (j === n ? { ...x, ...b } : x))); }
   fire(mode: '' | 'adv' | 'dis') { this.dice.attack(this.id()!, this.plan(), mode); }
 }

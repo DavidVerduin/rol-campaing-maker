@@ -1,0 +1,14 @@
+-- Efectos de los ataques en las criaturas del bestiario que ya estaban en una campaña. Solo si el ataque sigue tal y como vino.
+UPDATE characters SET sheet = json_set(sheet, '$.attacks[0].fx', json('{"save":"con","dc":11,"damage":"2d8 veneno","half":true,"state":""}'))
+  WHERE kind <> 'pc' AND name = 'Araña gigante' AND json_extract(sheet, '$.attacks[0].name') = 'Mordisco' AND json_extract(sheet, '$.attacks[0].bonus') = '+5' AND json_extract(sheet, '$.attacks[0].damage') = '1d8+3 perforante' AND json_extract(sheet, '$.attacks[0].fx') IS NULL;
+UPDATE characters SET sheet = json_set(sheet, '$.attacks[1].fx', json('{"save":"","dc":10,"damage":"","half":false,"state":"Apresado"}'))
+  WHERE kind <> 'pc' AND name = 'Araña gigante' AND json_extract(sheet, '$.attacks[1].name') = 'Telaraña' AND json_extract(sheet, '$.attacks[1].bonus') = '+5' AND json_extract(sheet, '$.attacks[1].damage') = '' AND json_extract(sheet, '$.attacks[1].fx') IS NULL;
+UPDATE characters SET sheet = json_set(sheet, '$.attacks[2].fx', json('{"save":"dex","dc":17,"damage":"","half":true,"state":""}'))
+  WHERE kind <> 'pc' AND name = 'Dragón rojo joven' AND json_extract(sheet, '$.attacks[2].name') = 'Aliento de fuego' AND json_extract(sheet, '$.attacks[2].bonus') = '' AND json_extract(sheet, '$.attacks[2].damage') = '16d6 fuego' AND json_extract(sheet, '$.attacks[2].fx') IS NULL;
+UPDATE characters SET sheet = json_set(sheet, '$.attacks[0].fx', json('{"save":"str","dc":11,"damage":"","half":false,"state":"Derribado"}'))
+  WHERE kind <> 'pc' AND name = 'Lobo' AND json_extract(sheet, '$.attacks[0].name') = 'Mordisco' AND json_extract(sheet, '$.attacks[0].bonus') = '+4' AND json_extract(sheet, '$.attacks[0].damage') = '2d4+2 perforante' AND json_extract(sheet, '$.attacks[0].fx') IS NULL;
+UPDATE characters SET sheet = json_set(sheet, '$.attacks[1].fx', json('{"save":"con","dc":10,"damage":"","half":false,"state":"Paralizado"}'))
+  WHERE kind <> 'pc' AND name = 'Necrófago' AND json_extract(sheet, '$.attacks[1].name') = 'Garras' AND json_extract(sheet, '$.attacks[1].bonus') = '+4' AND json_extract(sheet, '$.attacks[1].damage') = '2d4+2 cortante' AND json_extract(sheet, '$.attacks[1].fx') IS NULL;
+-- La carga del minotauro es otro ataque: la cornada normal ni suma dados ni derriba.
+UPDATE characters SET sheet = json_insert(sheet, '$.attacks[#]', json('{"name":"Cornada en carga","bonus":"+6","damage":"4d8+4 perforante","notes":"Tras avanzar 3 m en línea recta.","fx":{"save":"str","dc":14,"damage":"","half":false,"state":"Derribado"}}'))
+  WHERE kind <> 'pc' AND name = 'Minotauro' AND json_array_length(sheet, '$.attacks') = 2 AND json_extract(sheet, '$.attacks[1].name') = 'Cornada' AND json_extract(sheet, '$.attacks[1].bonus') = '+6' AND json_extract(sheet, '$.attacks[1].damage') = '2d8+4 perforante';
