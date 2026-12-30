@@ -51,6 +51,7 @@
 - Las paletas son datos (`frontend/src/app/core/themes.ts`) y se aplican como variables CSS. Una prueba calcula el contraste de cada texto sobre cada fondo: ninguno baja de 4,5:1 (AA). Al añadir una, incluye su nombre en `THEMES` de `backend/src/campaigns.js`.
 - Las plantillas de área viven en la memoria del servidor (`realtime/ambient.js`): una por persona y escenario. Se pierden al reiniciar o cuando la mesa se queda vacía.
 - A quién alcanza un área lo calcula cada navegador con las fichas que ya ve: no delata enemigos ocultos.
+- Spotify avisa `ready` cada vez que recarga su marco, también tras `loadEntity`. `frontend/public/spotify.js` solo carga al cambiar de canción o para colocarla una vez: llamarlo en cada aviso crea un bucle.
 - Los efectos se sintetizan en el navegador (`music/effects.ts`), sin ficheros. Usan el volumen y el silencio de la música.
 
 ## Tutorial
