@@ -3,10 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { del, get, now, patch, post } from '../core/api';
 import { Session } from '../core/session';
-import { Look } from '../core/look';
 import { watchMembers } from '../core/members';
-import { BACKDROPS, tile } from '../core/backdrops';
-import { THEMES } from '../core/themes';
 import { Toast } from '../core/toast';
 import { Tour } from '../tour/tour';
 import { Icon } from '../ui/icon';
@@ -35,21 +32,17 @@ import { ScenesTab } from './scenes-tab';
       @case ('ajustes') { <form class="panel" (ngSubmit)="save()"><h2>Datos de la campaña</h2>
           <label class="field"><span>Nombre</span><input name="n" [(ngModel)]="name" maxlength="80" required></label>
           <label class="field"><span>Descripción (la ven los jugadores)</span><textarea name="d" rows="6" [(ngModel)]="description" maxlength="2000"></textarea></label><ui-image-field label="Portada" [value]="c.coverId" [max]="1280" (changed)="cover($event)"/><div><button class="btn primary">Guardar</button></div></form>
-        <section class="panel"><h2>Aspecto</h2><p class="muted">Combina los colores y el fondo que quieras. Cada muestra enseña cómo quedaría: tócala y cambia al momento para toda la mesa.</p>
-          <h3>Colores</h3><div class="pals" role="radiogroup" aria-label="Paleta">@for (t of themes; track t.id) { <button class="pal" role="radio" [attr.aria-checked]="c.theme === t.id" (click)="paint({ theme: t.id })" [style.background-color]="t.vars['felt']" [style.background-image]="tile(c.backdrop, t.vars['felt-3'])" [style.color]="t.vars['paper']" [style.border-color]="c.theme === t.id ? t.vars['brass'] : t.vars['line']"><b>{{ t.name }}</b><span class="small" [style.color]="t.vars['muted']">{{ t.hint }}</span><span class="dots" aria-hidden="true">@for (k of ['brass', 'wine', 'leaf', 'sky', 'violet']; track k) { <i [style.background]="t.vars[k]"></i> }</span></button> }</div>
-          <h3>Fondo</h3><div class="pals bk" role="radiogroup" aria-label="Fondo">@for (b of backdrops; track b.id) { <button class="pal" role="radio" [attr.aria-checked]="c.backdrop === b.id" (click)="paint({ backdrop: b.id })" [style.background-image]="tile(b.id, ink())"><b>{{ b.name }}</b></button> }</div></section>
         <section class="panel"><h2>Copia de la campaña</h2><p class="muted">Un fichero con los escenarios, personajes, notas, música e imágenes. Puedes importarlo desde «Mis campañas», aquí o en otro servidor. No incluye los jugadores ni las tiradas.</p><div><a class="btn" [href]="'/api/campaigns/' + id() + '/export'" download><ui-icon name="down"/>Descargar copia</a></div></section>
         <section class="panel"><h2>Borrar campaña</h2><p class="muted">Se borran sus escenarios, personajes y tiradas. Tus imágenes y músicas se conservan. No se puede deshacer.</p>
           <label class="field"><span>Escribe «{{ c.name }}» para confirmar</span><input name="x" [(ngModel)]="confirmName"></label><div><button class="btn danger" [disabled]="confirmName !== c.name" (click)="remove()"><ui-icon name="trash"/>Borrar campaña</button></div></section> }
     }</main>}`,
   styles: `nav{display:flex;gap:.2rem;overflow-x:auto;border-bottom:1px solid var(--line);padding:0 clamp(.4rem,3vw,1.4rem);background:var(--felt-2);scrollbar-width:none}
     nav button{display:flex;align-items:center;gap:.45rem;min-height:48px;padding:0 .9rem;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font:500 1rem var(--sans);cursor:pointer;white-space:nowrap} nav button[aria-selected=true]{color:var(--paper);border-color:var(--brass)}
-    .m{display:flex;align-items:center;gap:.8rem;min-height:48px} .av{width:38px;height:38px;border-radius:50%;background:var(--felt-3);display:grid;place-items:center;font:700 1.1rem var(--serif);color:var(--brass);flex:none}
-    .pals{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr))} .pal{display:grid;gap:.25rem;align-content:start;padding:.8rem .9rem;border:2px solid;border-radius:12px;font:inherit;text-align:left;cursor:pointer} .pal b{font:700 1.15rem var(--serif)} .bk{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))} .bk .pal{min-height:96px;align-content:end;background-color:var(--felt);border-color:var(--line);color:var(--paper)} .bk .pal[aria-checked=true]{border-color:var(--brass)} .dots{display:flex;gap:.35rem;margin-top:.3rem} .dots i{width:18px;height:18px;border-radius:50%}`,
+    .m{display:flex;align-items:center;gap:.8rem;min-height:48px} .av{width:38px;height:38px;border-radius:50%;background:var(--felt-3);display:grid;place-items:center;font:700 1.1rem var(--serif);color:var(--brass);flex:none}`,
 })
 export class CampaignPage implements OnInit {
   readonly id = input.required<string>(); readonly s = inject(Session); private readonly toast = inject(Toast); private readonly router = inject(Router);
-  private readonly look = inject(Look); private readonly tour = inject(Tour); readonly themes = THEMES; readonly backdrops = BACKDROPS; readonly tile = tile; readonly ink = computed(() => (THEMES.find((t) => t.id === this.c()?.theme) ?? THEMES[0]).vars['felt-3']);
+  private readonly tour = inject(Tour);
   readonly c = signal<any>(null); name = ''; description = ''; confirmName = '';
   readonly tabs = computed(() => [{ id: 'escenarios', label: 'Escenarios', icon: 'map', dm: true }, { id: 'personajes', label: 'Personajes', icon: 'sheet', dm: false }, { id: 'jugadores', label: 'Jugadores', icon: 'users', dm: false }, { id: 'medios', label: 'Medios', icon: 'image', dm: true }, { id: 'ajustes', label: 'Ajustes', icon: 'gear', dm: true }].filter((t) => !t.dm || this.c()?.isDM));
   private readonly chosen = signal(new URLSearchParams(location.search).get('tab') ?? '');
@@ -68,7 +61,7 @@ export class CampaignPage implements OnInit {
   async load() {
     const url = `/campaigns/${this.id()}`, c = now(url) ?? await this.toast.try(() => get(url));
     if (!c) { this.router.navigate(['/']); return; }
-    this.c.set(c); this.look.set(c.theme, c.backdrop); if (c.isDM) this.tour.offer('campana'); this.name = c.name; this.description = c.description;
+    this.c.set(c); if (c.isDM) this.tour.offer('campana'); this.name = c.name; this.description = c.description;
   }
   async copy() {
     try { await navigator.clipboard.writeText(this.link()); }
@@ -80,6 +73,5 @@ export class CampaignPage implements OnInit {
   async leave() { if (confirm('¿Abandonar la campaña?')) await this.quit(`/campaigns/${this.id()}/members/${this.s.user()!.id}`); }
   async save() { if (await this.toast.try(() => patch(`/campaigns/${this.id()}`, { name: this.name, description: this.description }), 'Cambios guardados')) this.load(); }
   async cover(coverId: string | null) { if (await this.toast.try(() => patch(`/campaigns/${this.id()}`, { coverId }))) this.c.update((c) => ({ ...c, coverId })); }
-  async paint(p: { theme?: string; backdrop?: string }) { if (await this.toast.try(() => patch(`/campaigns/${this.id()}`, p))) { this.c.update((c) => ({ ...c, ...p })); this.look.set(this.c().theme, this.c().backdrop); } }
   remove() { return this.quit(`/campaigns/${this.id()}`, 'Campaña borrada'); }
 }

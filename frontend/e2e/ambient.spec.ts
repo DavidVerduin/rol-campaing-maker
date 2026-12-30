@@ -58,31 +58,31 @@ test('cada efecto se oye y no satura', async ({ page }) => {
   for (const [id, [peak, end]] of Object.entries(out)) { expect(peak, id).toBeGreaterThan(.15); expect(peak, id).toBeLessThanOrEqual(1); expect(end, id).toBeGreaterThan(.3); expect(end, id).toBeLessThan(5); }
 });
 
-test('paletas: el DM la elige y la mesa cambia sin recargar', async ({ browser }, info) => {
-  const { dm, pl, c } = await table(browser, info), D = dm.page, P = pl.page;
-  await P.goto(`/mesa/${c.id}`); await expect(P.locator('svg .tk')).toHaveCount(4); expect(await css(P, '--felt')).toBe('#12201d');
-  await D.goto(`/campana/${c.id}?tab=ajustes`); await D.getByRole('radio', { name: /Cripta/ }).click(); await expect(D.getByRole('radio', { name: /Cripta/ })).toBeChecked();
-  await expect.poll(() => css(P, '--felt')).toBe('#14181f'); await D.getByRole('radio', { name: /Cripta/ }).scrollIntoViewIfNeeded(); await shot(D, info, '150-paletas');
+test('paletas: cada uno la suya, en todas las pantallas y dispositivos', async ({ browser }, info) => {
+  const { dm, pl, c, pc } = await table(browser, info), D = dm.page, P = pl.page, look = (p: Page) => p.evaluate(() => document.documentElement.dataset['theme']);
+  await D.goto(`/mesa/${c.id}`); await expect(D.locator('svg .tk')).toHaveCount(5); expect(await css(D, '--felt')).toBe('#12201d');
+  await P.goto('/cuenta'); const pick = P.getByRole('radio', { name: /Cripta/ }); await pick.click(); await expect(pick).toBeChecked(); await expect.poll(() => css(P, '--felt')).toBe('#14181f'); await pick.scrollIntoViewIfNeeded(); await shot(P, info, '150-paletas');
+  // Vale en todas partes y al volver a entrar; el DM sigue con la suya
+  for (const [url, seen] of [['/', 'La mina perdida'], [`/campana/${c.id}`, 'Jugar'], [`/personaje/${pc.id}`, 'Pícara'], [`/mesa/${c.id}`, 'Mi ficha']]) { await P.goto(url); await expect(P.getByText(seen).first()).toBeVisible(); expect(await look(P), url).toBe('cripta'); }
+  await D.reload(); await expect(D.locator('svg .tk')).toHaveCount(5); expect(await look(D)).toBe('tapete');
   const tab = (n: string) => P.locator('aside nav').last().getByRole('tab', { name: n }).click();
-  if (info.project.name !== 'pc') await tab('Mi ficha'); await P.waitForTimeout(300);
-  for (const t of ['taberna', 'feerico', 'infierno', 'abismo', 'pergamino']) { await call(dm.api, 'PATCH', `/campaigns/${c.id}`, { theme: t }); await expect.poll(() => P.evaluate(() => document.documentElement.dataset['theme'])).toBe(t); await P.waitForTimeout(150); await shot(P, info, `151-${t}`); }
-  await D.goto(`/mesa/${c.id}`); await expect(D.locator('svg .tk')).toHaveCount(5); await shot(D, info, '152-dm-pergamino');
-  // Fuera de la campaña vuelven los colores de fábrica
-  await P.getByRole('link', { name: 'Salir de la mesa' }).click(); await expect(P.getByRole('link', { name: 'Jugar' })).toBeVisible(); expect(await css(P, '--felt')).toBe('#f3ead7'); await shot(P, info, '153-campana-clara');
-  await P.goto('/'); await expect(P.getByText('La mina perdida')).toBeVisible(); expect(await css(P, '--felt')).toBe('#12201d');
+  for (const t of ['taberna', 'feerico', 'infierno', 'abismo', 'pergamino']) { await call(pl.api, 'PATCH', '/auth/me', { theme: t }); await P.reload(); await expect(P.locator('svg .tk')).toHaveCount(4); expect(await look(P)).toBe(t); if (info.project.name !== 'pc') await tab('Mi ficha'); await P.waitForTimeout(300); await shot(P, info, `151-${t}`); }
+  await call(dm.api, 'PATCH', '/auth/me', { theme: 'pergamino' }); await D.reload(); await expect(D.locator('svg .tk')).toHaveCount(5); await shot(D, info, '152-dm-pergamino');
+  // Sin sesión, los colores de fábrica
+  await P.goto('/cuenta'); await P.getByRole('button', { name: 'Cerrar sesión' }).click(); await expect(P.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible(); expect(await css(P, '--felt')).toBe('#12201d');
   expect(dm.errors).toEqual([]); expect(pl.errors).toEqual([]);
 });
 
 test('fondos: se combinan con la paleta que haya, llegan a la mesa y no tapan el mapa', async ({ browser }, info) => {
-  const { dm, pl, c } = await table(browser, info), D = dm.page, P = pl.page, back = (p: Page, sel: string) => p.locator(sel).first().evaluate((e) => getComputedStyle(e).backgroundImage);
-  await call(dm.api, 'PATCH', `/campaigns/${c.id}`, { theme: 'pergamino' }); await P.goto(`/mesa/${c.id}`); await expect(P.locator('svg .tk')).toHaveCount(4); expect(await back(P, 'mesa-board')).toBe('none');
-  if (info.project.name !== 'pc') await P.locator('aside nav').last().getByRole('tab', { name: 'Mi ficha' }).click();
-  await D.goto(`/campana/${c.id}?tab=ajustes`); const pick = D.getByRole('radio', { name: 'Escamas' }); await pick.click(); await expect(pick).toBeChecked(); await expect(D.getByRole('radio', { name: /Pergamino/ })).toBeChecked();
-  await expect.poll(() => back(P, 'mesa-board')).toContain('svg'); expect(await back(P, 'aside')).toContain('svg'); expect(await back(D, 'body')).toContain('svg'); expect(await css(P, '--felt')).toBe('#f3ead7'); await D.waitForTimeout(300); await shot(D, info, '155-fondos');
+  const { dm, pl, c } = await table(browser, info), P = pl.page, back = (p: Page, sel: string) => p.locator(sel).first().evaluate((e) => getComputedStyle(e).backgroundImage);
+  const mesa = async () => { await P.goto(`/mesa/${c.id}`); await expect(P.locator('svg .tk')).toHaveCount(4); if (info.project.name !== 'pc') await P.locator('aside nav').last().getByRole('tab', { name: 'Mi ficha' }).click(); await P.waitForTimeout(300); };
+  await call(pl.api, 'PATCH', '/auth/me', { theme: 'pergamino' }); await mesa(); expect(await back(P, 'mesa-board')).toBe('none');
+  await P.goto('/cuenta'); const pick = P.getByRole('radio', { name: 'Escamas' }); await pick.click(); await expect(pick).toBeChecked(); await expect(P.getByRole('radio', { name: /Pergamino/ })).toBeChecked(); await expect.poll(() => back(P, 'body')).toContain('svg'); await shot(P, info, '155-fondos');
+  await mesa(); expect(await back(P, 'mesa-board')).toContain('svg'); expect(await back(P, 'aside')).toContain('svg'); expect(await css(P, '--felt')).toBe('#f3ead7');
   // El mapa va encima, con su propio suelo opaco: el patrón solo asoma alrededor
   expect(await P.locator('mesa-board svg.map rect').first().evaluate((e) => [e.getAttribute('fill'), getComputedStyle(e).opacity])).toEqual([expect.stringMatching(/^#[0-9a-f]{6}$/), '1']);
-  for (const [t, b] of [['oceano', 'olas'], ['corte', 'rombos']]) { await call(dm.api, 'PATCH', `/campaigns/${c.id}`, { theme: t, backdrop: b }); await expect.poll(() => P.evaluate(() => document.documentElement.dataset['theme'])).toBe(t); await P.waitForTimeout(300); await shot(P, info, `156-${t}-${b}`); }
-  await P.goto('/'); await expect(P.getByText('La mina perdida')).toBeVisible(); expect(await back(P, 'body')).toBe('none'); expect(dm.errors).toEqual([]); expect(pl.errors).toEqual([]);
+  for (const [t, b] of [['oceano', 'olas'], ['corte', 'rombos']]) { await call(pl.api, 'PATCH', '/auth/me', { theme: t, backdrop: b }); await mesa(); await shot(P, info, `156-${t}-${b}`); }
+  expect(dm.errors).toEqual([]); expect(pl.errors).toEqual([]);
 });
 
 test('áreas: se marcan arrastrando, las ve toda la mesa y dicen a quién alcanzan', async ({ browser }, info) => {

@@ -3,7 +3,7 @@ const T = (id: string, name: string, hint: string, v: string, light = false): Th
   const k = ['felt', 'felt-2', 'felt-3', 'line', 'paper', 'muted', 'brass', 'brass-2', 'brass-ink', 'wine', 'leaf', 'sky', 'violet'], c = v.split(' ');
   return { id, name, hint, light, vars: Object.fromEntries(k.map((n, i) => [n, `#${c[i]}`])) };
 };
-/** Paletas de campaña: fondo ×3, línea, texto, texto tenue, acento ×2, tinta sobre acento y cuatro de aviso. Todas cumplen contraste AA (lo comprueba `ambient.spec.ts`). */
+/** Paletas que elige cada usuario: fondo ×3, línea, texto, texto tenue, acento ×2, tinta sobre acento y cuatro de aviso. Todas cumplen contraste AA (lo comprueba `ambient.spec.ts`). */
 export const THEMES: Theme[] = [
   T('tapete', 'Tapete', 'Verde de mesa y latón', '12201d 192b27 213832 34504a f1e9d8 a9bab0 dfab48 ecbc60 1d1605 e87f6b 6dbb85 6fb0d8 b195e0'),
   T('taberna', 'Taberna', 'Madera, cerveza y chimenea', '21160f 2d1f16 3b2a1e 5c4433 f6e8d3 c9b19a f0a045 f9b568 241403 f08a72 93c078 86b9d6 c6a3e0'),

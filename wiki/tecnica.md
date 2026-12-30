@@ -65,8 +65,8 @@
 - «Gasta 1 de X» en las notas de un ataque descuenta ese recurso al tirarlo.
 
 ## Ambiente
-- Las paletas son datos (`frontend/src/app/core/themes.ts`) y se aplican como variables CSS. Una prueba calcula el contraste de cada texto sobre cada fondo: ninguno baja de 4,5:1 (AA). Al añadir una, incluye su nombre en `THEMES` de `backend/src/campaigns.js`.
-- Los fondos (`core/backdrops.ts`) son un trazo SVG que se tiñe con `felt-3` de la paleta y se aplica como imagen de fondo a la página, a los paneles y al hueco alrededor del mapa. La prueba pinta las 143 combinaciones y mide el píxel más claro y el más oscuro. Uno nuevo va también en `BACKDROPS` de `backend/src/campaigns.js`.
+- Las paletas son datos (`frontend/src/app/core/themes.ts`) y se aplican como variables CSS. Una prueba calcula el contraste de cada texto sobre cada fondo: ninguno baja de 4,5:1 (AA). Al añadir una, incluye su nombre en `THEMES` de `backend/src/auth.js`. La elección se guarda en la cuenta y la aplica `app.ts` en cuanto se conoce la sesión.
+- Los fondos (`core/backdrops.ts`) son un trazo SVG que se tiñe con `felt-3` de la paleta y se aplica como imagen de fondo a la página, a los paneles y al hueco alrededor del mapa. La prueba pinta las 143 combinaciones y mide el píxel más claro y el más oscuro. Uno nuevo va también en `BACKDROPS` de `backend/src/auth.js`.
 - Las plantillas de área viven en la memoria del servidor (`realtime/ambient.js`): una por persona y escenario. Se pierden al reiniciar o cuando la mesa se queda vacía.
 - A quién alcanza un área lo calcula cada navegador con las fichas que ya ve: no delata enemigos ocultos.
 - Spotify avisa `ready` cada vez que recarga su marco, también tras `loadEntity`. `frontend/public/spotify.js` solo carga al cambiar de canción o para colocarla una vez: llamarlo en cada aviso crea un bucle.

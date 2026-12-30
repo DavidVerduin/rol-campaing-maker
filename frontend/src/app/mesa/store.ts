@@ -2,7 +2,6 @@ import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core'
 import { Router } from '@angular/router';
 import { api } from '../core/api';
 import { Session } from '../core/session';
-import { Look } from '../core/look';
 import { Toast } from '../core/toast';
 import { Character, Sheet } from '../sheet/model';
 import type { Area } from './area';
@@ -14,7 +13,7 @@ export interface Point { id: number; x: number; y: number; name: string; dm: boo
 /** Estado de la mesa. Las escrituras van por HTTP (salvo mover) y los cambios llegan a todos por WebSocket. */
 @Injectable()
 export class Mesa {
-  private readonly toast = inject(Toast); private readonly router = inject(Router); private readonly session = inject(Session); private readonly look = inject(Look);
+  private readonly toast = inject(Toast); private readonly router = inject(Router); private readonly session = inject(Session);
   readonly campaign = signal<any>(null); readonly scenes = signal<SceneItem[]>([]); readonly activeId = signal<string | null>(null); readonly scene = signal<Scene | null>(null);
   readonly characters = signal<Character[]>([]); readonly online = signal<string[]>([]); readonly connected = signal(false); readonly ready = signal(false);
   readonly remote = signal<Record<string, { x: number; y: number }>>({}); readonly points = signal<Point[]>([]); readonly areas = signal<Area[]>([]);
@@ -28,12 +27,11 @@ export class Mesa {
   /** Otras piezas (dados, música…) reciben aquí sus mensajes. */
   readonly on: Record<string, (m: any) => void> = {
     state: (m) => {
-      this.campaign.set(m.campaign); this.scenes.set(m.scenes); this.activeId.set(m.activeId); this.characters.set(m.characters); this.handout.set(m.handout); this.preview.set(false); this.setScene(m.scene); this.areas.set(m.areas ?? []); this.look.set(m.campaign.theme, m.campaign.backdrop); this.ready.set(true);
+      this.campaign.set(m.campaign); this.scenes.set(m.scenes); this.activeId.set(m.activeId); this.characters.set(m.characters); this.handout.set(m.handout); this.preview.set(false); this.setScene(m.scene); this.areas.set(m.areas ?? []); this.ready.set(true);
       const back = this.want; if (m.campaign.isDM && back && back !== m.scene?.id) this.send({ t: 'view', id: back }); // tras reconectar, el DM sigue donde estaba
     },
     scene: (m) => { this.setScene(m.scene); if (!m.scene && this.isDM() && this.scenes()[0]) this.view(this.scenes()[0].id); },
     areas: (m) => this.areas.update((l) => (this.holding ? [...m.areas.filter((a: Area) => a.by !== this.myId()), ...l.filter((a) => a.by === this.myId())] : m.areas)), // mientras arrastro, la mía manda
-    theme: (m) => { this.campaign.update((c) => ({ ...c, theme: m.theme, backdrop: m.backdrop })); this.look.set(m.theme, m.backdrop); },
     scenes: (m) => { this.scenes.set(m.scenes); this.activeId.set(m.activeId); },
     handout: (m) => this.handout.set(m.handout),
     characters: (m) => this.characters.set(m.characters),

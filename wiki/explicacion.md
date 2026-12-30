@@ -19,7 +19,6 @@ El dado del fondo de la entrada es para jugar: tócalo y sale rodando. Si has en
 - **Iconos** para cualquier ficha, donde se elige la imagen. No gastan espacio. Lo que no es del bestiario sale con uno genérico.
 - **Música** subida o de Spotify. Cada escenario puede traer la suya y empieza al mostrarlo.
 - **Efectos de sonido**: trueno, explosión, rugido, puerta vieja… En «Música», suenan para todos sin cortar lo que haya.
-- **Aspecto** de la campaña, en Ajustes: trece paletas (dos claras) y once fondos, liso o con patrón, que se combinan como quieras. Cada muestra enseña cómo quedaría y el cambio llega al momento a todos.
 - **Niebla de guerra**: el mapa empieza a oscuras y se descubre con rectángulo o pincel.
 - **Visión**: cada jugador ve solo lo que vería su personaje. Abre una puerta y verá la sala. En un escenario a oscuras hacen falta antorchas u ojos que vean en la oscuridad.
 - **Combate por turnos**: tira la iniciativa de los enemigos y pasa turno; cada jugador ve «¡Te toca!».
@@ -40,6 +39,9 @@ El dado del fondo de la entrada es para jugar: tócalo y sale rodando. Si has en
 - **Antorcha**: en un escenario a oscuras, el botón de la llama enciende la suya.
 - **Medir** distancias en metros y casillas, y **marcar áreas**: cono, esfera, cubo o línea. Toda la mesa las ve y la barra dice a quién alcanzan.
 - **Mover su ficha**: una flecha indica los metros y las casillas mientras se arrastra, y la mesa también la ve. Manteniendo pulsado se señala un punto del mapa.
+
+## Tu aspecto
+En **Mi cuenta** eliges trece paletas (dos claras) y once fondos, liso o con patrón, que se combinan como quieras. Cada muestra enseña cómo quedaría y el cambio es inmediato. Solo lo ves tú: en la misma mesa, cada uno puede llevar el suyo.
 
 ## Límites
 - Cada usuario tiene espacio para sus medios: 200 MB por defecto. El administrador puede cambiarlo. Para liberar sitio, borra medios en **Mi cuenta** (el DM también en **Medios**).

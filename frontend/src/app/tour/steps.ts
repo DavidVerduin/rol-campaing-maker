@@ -25,7 +25,7 @@ export const TOURS: Record<TourId, Step[]> = {
     { title: 'Escenarios', text: 'Cada lugar de la aventura es un escenario. Dibújalo, pide uno al azar o usa una imagen.', at: tab('nuevo-escenario'), tab: tab('escenarios') },
     { title: 'Invita a tu grupo', text: 'Copia este enlace y pásalo. Quien lo abra crea su cuenta y entra en la campaña.', at: '[aria-label="Enlace de invitación"]', tab: tab('jugadores') },
     { title: 'Personajes', text: 'Cada jugador crea el suyo. Tú puedes preparar aquí PNJ y enemigos, a mano o desde el bestiario.', at: tab('personajes'), tab: tab('personajes') },
-    { title: 'Ambiente y copia', text: 'En Ajustes eliges los colores de la mesa y descargas una copia de la campaña.', at: tab('ajustes'), tab: tab('ajustes') },
+    { title: 'Ajustes y copia', text: 'En Ajustes cambias el nombre y la portada, y descargas una copia de la campaña.', at: tab('ajustes'), tab: tab('ajustes') },
     { title: 'A jugar', text: 'Con esto entras en la mesa. Puedes prepararla con calma: los jugadores no ven un escenario hasta que lo muestras.', at: tab('mesa') },
   ],
   mapa: [
