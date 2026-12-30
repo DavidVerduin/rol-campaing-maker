@@ -26,7 +26,7 @@ export class CharacterPage implements OnInit {
   readonly c = signal<Character | null>(null); readonly camp = signal<any>(null); readonly edit = signal(false); readonly subtitle = subtitle; private queue: Promise<unknown> = Promise.resolve();
   async ngOnInit() {
     const url = `/characters/${this.id()}`, c = now<Character>(url) ?? await this.toast.try(() => get<Character>(url)); if (!c) { this.router.navigate(['/']); return; }
-    this.c.set(c); this.edit.set(!!this.editar() && c.canEdit); this.camp.set(await get(`/campaigns/${c.campaignId}`)); this.look.set(this.camp().theme);
+    this.c.set(c); this.edit.set(!!this.editar() && c.canEdit); this.camp.set(await get(`/campaigns/${c.campaignId}`)); this.look.set(this.camp().theme, this.camp().backdrop);
   }
   /** Los guardados van en cola para que una respuesta lenta no pise un cambio posterior. */
   set(b: object) { this.queue = this.queue.then(() => this.toast.try(async () => this.c.set(await patch(`/characters/${this.id()}`, b)))); }

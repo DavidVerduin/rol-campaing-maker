@@ -6,8 +6,9 @@ import { fail, need, newId, now, oneOf, text } from './lib/util.js';
 
 export const newCode = () => crypto.randomBytes(12).toString('base64url');
 
-/** Paletas de color. Los valores están en `frontend/src/app/core/themes.ts`. */
-export const THEMES = ['tapete', 'taberna', 'cripta', 'feerico', 'infierno', 'abismo', 'pergamino'];
+/** Paletas de color y fondos. Los valores están en `themes.ts` y `backdrops.ts`, en `frontend/src/app/core/`. */
+export const THEMES = ['tapete', 'taberna', 'cripta', 'feerico', 'infierno', 'abismo', 'pergamino', 'oceano', 'corte', 'forja', 'desierto', 'tinta', 'nieve'];
+export const BACKDROPS = ['liso', 'piedra', 'panal', 'escamas', 'rombos', 'trenza', 'olas', 'madera', 'estrellas', 'runas', 'dados'];
 
 /** Campaña y papel del usuario. Un ajeno recibe 404: no se revela que existe. */
 export function access(db, campaignId, user) {
@@ -29,7 +30,7 @@ export const validInvite = (db, code) => typeof code === 'string' && Boolean(db.
 export function createCampaignsRouter({ db, events }) {
   const r = Router();
   const detail = (c, isDM) => ({
-    id: c.id, name: c.name, description: c.description, isDM, coverId: c.cover_id, theme: c.theme,
+    id: c.id, name: c.name, description: c.description, isDM, coverId: c.cover_id, theme: c.theme, backdrop: c.backdrop,
     dm: db.get('SELECT id, display_name AS displayName FROM users WHERE id=?', c.owner_id),
     members: membersOf(db, c.id),
     ...(isDM ? { inviteCode: c.invite_code } : {}),
@@ -54,10 +55,10 @@ export function createCampaignsRouter({ db, events }) {
 
   r.patch('/:id', (req, res) => {
     const c = dmAccess(db, req.params.id, req.user);
-    db.run('UPDATE campaigns SET name=?, description=?, cover_id=?, theme=? WHERE id=?', text(req.body.name, 'Nombre', { min: 1, max: 80, def: c.name }),
+    db.run('UPDATE campaigns SET name=?, description=?, cover_id=?, theme=?, backdrop=? WHERE id=?', text(req.body.name, 'Nombre', { min: 1, max: 80, def: c.name }),
       text(req.body.description, 'Descripción', { max: 2000, def: c.description }),
-      req.body.coverId === undefined ? c.cover_id : ownAsset(db, req.body.coverId, req.user, 'image'), oneOf(req.body.theme, 'Paleta', THEMES, c.theme), c.id);
-    if (req.body.theme !== undefined) events.emit('theme', c.id);
+      req.body.coverId === undefined ? c.cover_id : ownAsset(db, req.body.coverId, req.user, 'image'), oneOf(req.body.theme, 'Paleta', THEMES, c.theme), oneOf(req.body.backdrop, 'Fondo', BACKDROPS, c.backdrop), c.id);
+    if (req.body.theme !== undefined || req.body.backdrop !== undefined) events.emit('theme', c.id);
     res.json(detail(db.get('SELECT * FROM campaigns WHERE id=?', c.id), true));
   });
 

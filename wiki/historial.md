@@ -2,6 +2,7 @@
 
 | Fecha | Tarea | Cambio | PR / commit |
 |---|---|---|---|
+| 2026-12-29 | T29 | Trece paletas y once fondos con patrón que se combinan como se quiera, por campaña | rama `feat/T29-temas` |
 | 2026-12-29 | T28 | Biblioteca de 33 iconos: cada criatura del bestiario trae el suyo y hay doce para personajes | rama `feat/T28-iconos` |
 | 2026-12-29 | T27 | Pasar de una pantalla a otra es una transición corta con sentido, y las páginas ya no aparecen vacías antes de llenarse | rama `feat/T27-transiciones` |
 | 2026-12-29 | T26 | Al mover una ficha se ve una flecha con los metros y las casillas, también en las pantallas de los demás | rama `feat/T26-flecha` |

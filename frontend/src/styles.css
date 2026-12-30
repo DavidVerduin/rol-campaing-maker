@@ -13,7 +13,7 @@
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
-body { background: var(--felt); color: var(--paper); font: 400 17px/1.45 var(--sans); -webkit-tap-highlight-color: transparent; font-variant-numeric: lining-nums; }
+body { background: var(--felt) var(--backdrop, none); color: var(--paper); font: 400 17px/1.45 var(--sans); -webkit-tap-highlight-color: transparent; font-variant-numeric: lining-nums; }
 h1, h2, h3 { font-family: var(--serif); font-weight: 700; line-height: 1.15; margin: 0; text-wrap: balance; }
 h1 { font-size: clamp(1.7rem, 4vw, 2.4rem); } h2 { font-size: 1.4rem; } h3 { font-size: 1.12rem; }
 p { margin: 0; } a { color: var(--brass); }

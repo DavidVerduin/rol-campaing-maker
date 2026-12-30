@@ -17,7 +17,7 @@ La primera vez, cada pantalla se ofrece a enseñarte cómo funciona. Para repeti
 - **Iconos** para cualquier ficha, donde se elige la imagen. No gastan espacio. Lo que no es del bestiario sale con uno genérico.
 - **Música** subida o de Spotify. Cada escenario puede traer la suya y empieza al mostrarlo.
 - **Efectos de sonido**: trueno, explosión, rugido, puerta vieja… En «Música», suenan para todos sin cortar lo que haya.
-- **Paleta** de la campaña, en Ajustes: siete ambientes, uno de ellos claro. Cambia al momento para todos.
+- **Aspecto** de la campaña, en Ajustes: trece paletas (dos claras) y once fondos, liso o con patrón, que se combinan como quieras. Cada muestra enseña cómo quedaría y el cambio llega al momento a todos.
 - **Niebla de guerra**: el mapa empieza a oscuras y se descubre con rectángulo o pincel.
 - **Visión**: cada jugador ve solo lo que vería su personaje. Abre una puerta y verá la sala. En un escenario a oscuras hacen falta antorchas u ojos que vean en la oscuridad.
 - **Combate por turnos**: tira la iniciativa de los enemigos y pasa turno; cada jugador ve «¡Te toca!».
