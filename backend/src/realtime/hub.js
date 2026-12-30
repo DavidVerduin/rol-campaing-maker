@@ -4,7 +4,7 @@ import { charactersFor } from '../characters.js';
 import { sameOrigin } from '../app.js';
 import { sceneRow, sceneView, tokenById } from '../scenes.js';
 import { sightFor } from '../vision.js';
-import { sceneFor, sceneList, stateFor } from './view.js';
+import { initiativeFor, sceneFor, sceneList, stateFor } from './view.js';
 
 const HEARTBEAT = 20_000, MAX_PER_USER = 8, MAX_MSGS = 80; // mensajes por segundo y conexión
 
@@ -45,6 +45,8 @@ export function createHub({ db, auth, events, history, log = console }) {
   events.on('scenes', (cid) => later(`l:${cid}`, () => { const scenes = sceneList(db, cid), activeId = campaignRow(cid)?.active_scene_id ?? null; each(cid, (c) => { if (c.isDM) send(c, { t: 'scenes', scenes, activeId }); }); }));
   events.on('scene:active', (cid) => { events.emit('scenes', cid); later(`a:${cid}`, () => each(cid, (c) => { if (!c.isDM) pushScene(c); })); });
   events.on('character', (cid) => later(`c:${cid}`, () => each(cid, (c) => { send(c, { t: 'characters', characters: charactersFor(db, cid, c.user, c.isDM) }); pushScene(c); })));
+  // Sale antes que el escenario ya ordenado: así cada pantalla sabe que tiene que esperar a los dados.
+  events.on('initiative', (cid, sid, dice) => each(cid, (c) => { if (viewing(c) === sid) send(c, { t: 'initiative', dice: initiativeFor(db, sid, dice, c.preview ? { id: '' } : c.user, c.isDM && !c.preview) }); }));
   events.on('handout', (cid) => { const h = handout(cid); each(cid, (c) => send(c, { t: 'handout', handout: h })); });
   events.on('notice', (cid, text) => each(cid, (c) => send(c, { t: 'notice', text })));
   events.on('member:joined', (cid) => { presence(cid); members(cid); });

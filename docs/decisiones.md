@@ -48,4 +48,5 @@ Dudas resueltas con la opción más lógica. Si alguna no te encaja, cámbiala a
 | Láminas de detalle | Dibujos propios en SVG, generados por un script: el mismo estilo, dos mitades en espejo y diez fondos | Pesan menos de 25 KB, se pueden publicar y no piden atribución. Son más sencillas que una ilustración: quien quiera otra, la sube |
 | Diálogos | Otro tipo de escenario, no una pantalla aparte | Reutiliza ocultar, música, notas, orden y copia. Solo el DM marca quién habla: es quien da voz a los PNJ |
 | Historial del combate | En el servidor, guardando la diferencia de cada acción, y solo durante el combate | Aguanta recargas y no pisa cambios de otros. Copiar la hoja entera borraría lo que el jugador hubiera tocado |
+| Combate fácil | Ajuste de la campaña que se fija al empezar cada combate | El modo normal sigue para quien quiera más control, y un combate a medias no cambia de reglas |
 | Nombre del repo | Se respeta `rol-campaing-maker` | Renombrarlo es decisión del propietario |

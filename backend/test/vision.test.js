@@ -17,7 +17,7 @@ test('muros y puertas cerradas tapan; puertas abiertas y ventanas no', () => {
 
 test('el jugador solo recibe lo que ve su personaje', async (t) => {
   const s = await start(t), dm = await s.user('dmaster'), ana = await s.user('ana'), leo = await s.user('leo');
-  const c = (await dm.post('/api/campaigns', { name: 'X' })).body; for (const u of [ana, leo]) await u.post(`/api/invites/${c.inviteCode}`);
+  const c = (await dm.post('/api/campaigns', { name: 'X', easy: false })).body; for (const u of [ana, leo]) await u.post(`/api/invites/${c.inviteCode}`);
   const sc = (await dm.post(`/api/campaigns/${c.id}/scenes`, { name: 'Uno', light: { on: true, dark: false } })).body, S = `/api/scenes/${sc.id}`;
   await dm.put(`${S}/design`, { design: design() });
   const hero = async (u, name, sheet = {}) => (await u.post(`/api/campaigns/${c.id}/characters`, { name, sheet })).body, add = async (b) => (await dm.post(`${S}/tokens`, b)).body;

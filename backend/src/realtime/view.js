@@ -39,6 +39,11 @@ export function rollFor(r, user, isDM) {
   if (r.secret) return null;
   return r.hits ? { ...r, hits: r.hits.map(({ ac: _a, tid: _t, life: _l, took: _k, skip: _s, asked: _q, seen, who, ...h }) => ({ ...h, who: !seen || seen.includes(user.id) ? who : '' })) } : r;
 }
+/** Los dados de iniciativa de quienes ve cada uno. Sin los demás: contar los dados delataría a los ocultos. */
+export function initiativeFor(db, sceneId, dice, user, isDM) {
+  if (isDM) return dice;
+  const s = sceneView(db, sceneRow(db, sceneId)), sees = sightFor(s, user.id), on = new Set(s.tokens.filter((t) => sees(t)).map((t) => t.id)); return dice.filter((d) => on.has(d.id));
+}
 export const sceneList = (db, cid) => db.all('SELECT s.id, s.kind, s.name, s.map_id AS mapId, (SELECT COUNT(*) FROM tokens WHERE scene_id=s.id) AS tokens FROM scenes s WHERE campaign_id=? ORDER BY sort, created_at', cid);
 
 export function stateFor(db, campaign, user, isDM, sceneId) {
