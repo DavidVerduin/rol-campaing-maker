@@ -68,7 +68,7 @@ export function createAssets({ db, config }) {
     const maxMb = kind === 'image' ? config.maxImageMb : config.maxAudioMb;
     const free = () => quota(req.user) - usage(db, req.user.id);
     const tooBig = () => new HttpError(413, `El fichero supera el máximo de ${maxMb} MB`);
-    const full = () => new HttpError(413, 'No te queda espacio: borra algún fichero de tu biblioteca');
+    const full = () => new HttpError(413, `No cabe: te quedan ${(Math.max(0, free()) / MB).toLocaleString('es', { maximumFractionDigits: 1 })} MB. Borra algo en «Mi cuenta» y vuelve a subirlo`);
     const announced = Number(req.headers['content-length'] || 0);
     if (announced > maxMb * MB) throw tooBig();
     if (announced > free()) throw full();

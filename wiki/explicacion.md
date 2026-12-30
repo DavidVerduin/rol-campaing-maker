@@ -36,7 +36,7 @@ La primera vez, cada pantalla se ofrece a enseñarte cómo funciona. Para repeti
 - Mover su ficha y señalar un punto del mapa manteniendo pulsado.
 
 ## Límites
-- Cada usuario tiene espacio para sus medios: 200 MB por defecto. El administrador puede cambiarlo.
+- Cada usuario tiene espacio para sus medios: 200 MB por defecto. El administrador puede cambiarlo. Para liberar sitio, borra medios en **Mi cuenta** (el DM también en **Medios**).
 - Un PDF escaneado no tiene campos: hay que rellenar la ficha a mano.
 - Spotify: sin sesión iniciada en el navegador suenan fragmentos, y el volumen se ajusta en el dispositivo.
 
