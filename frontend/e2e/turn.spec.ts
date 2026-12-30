@@ -4,6 +4,8 @@ import { table } from './seed';
 
 const expect = base.configure({ timeout: 15_000 }); // con los dados rodando, este navegador va a tirones
 const view = (p: Page) => p.locator('mesa-board svg.top > g').getAttribute('transform');
+/** Cómo está el mapa cuando deja de moverse: al abrirse un panel se desplaza una vez para que se siga viendo la ficha elegida. */
+const still = async (p: Page) => { for (let was = await view(p); ; ) { await p.waitForTimeout(600); const now = await view(p); if (now === was) return now; was = now; } };
 const who = (p: Page) => p.locator('turn-duel .sd:not(.to) .cd:not(.out)'), goal = (p: Page) => p.locator('turn-duel .to .cd:not(.out)');
 const box = async (l: ReturnType<typeof who>) => (await l.boundingBox())!;
 
@@ -16,7 +18,7 @@ test('combate fácil: quien actúa y su objetivo en grande, con un panel para ca
   await D.goto(`/mesa/${c.id}`); await P.goto(`/mesa/${c.id}`); await expect(who(P)).toContainText('Lía'); await expect(who(D)).toContainText('Lía'); await expect(P.getByText('¡Te toca!')).toBeVisible(); await expect(goal(P)).toHaveCount(0);
   await expect(who(P)).toContainText('18 / 24'); expect(await who(P).locator('img').evaluate((i: HTMLImageElement) => i.decode().then(() => i.naturalWidth))).toBeGreaterThan(0);
   // El jugador: ataques, objetivo y fin del turno. El objetivo lo ve toda la mesa
-  if (!wide) await P.getByRole('tab', { name: 'Mi ficha' }).click(); const panel = P.locator('aside'), at = await view(P), dat = await view(D);
+  if (!wide) await P.getByRole('tab', { name: 'Mi ficha' }).click(); const panel = P.locator('aside'), at = await still(P), dat = await still(D);
   await expect(panel.locator('button.atk')).toHaveAttribute('aria-pressed', 'true'); await expect(panel.getByRole('tab', { name: 'Tiradas' })).toHaveCount(0);
   await panel.getByRole('group', { name: 'Objetivo' }).getByRole('button', { name: 'Goblin 1' }).click(); await expect(goal(D)).toContainText('Goblin 1'); await expect(goal(D)).toContainText('7 / 7'); await expect(goal(P)).toContainText('Goblin 1'); await expect(goal(P)).not.toContainText('7'); await expect(D.locator('svg .tk .aim')).toHaveCount(1);
   for (const p of [D, P]) { // bajo la barra, sin taparla ni salirse, y sin recoger los toques del mapa
@@ -31,7 +33,7 @@ test('combate fácil: quien actúa y su objetivo en grande, con un panel para ca
   const done = panel.getByRole('button', { name: 'Fin del turno' }); await D.evaluate(() => ((window as any).anim = [])); await done.click(); await expect(who(D)).toContainText('Ogro'); await expect(who(P)).toContainText('Ogro'); await expect(goal(P)).toHaveCount(0); await expect(done).toBeDisabled(); await expect(panel.locator('.card')).toHaveCount(0); await expect(D.locator('turn-duel .out')).toHaveCount(0);
   const anim = await D.evaluate(() => (window as any).anim as [string, number][]); expect(anim.map(([k]) => k.split(' ').at(-1)).sort()).toEqual(['in', 'out', 'out']); for (const [, s] of anim) expect(s).toBeLessThan(.5);
   // El DM: todos en su lateral, con la hoja de quien tiene el turno abierta
-  if (!wide) await D.getByRole('tab', { name: 'Fichas' }).click(); const F = D.locator('mesa-fighters'); await expect(F.locator('section')).toHaveCount(6); await expect(F.locator('section.on')).toHaveCount(1); await expect(F.locator('section.on .hd')).toContainText(/Ogro.*Su turno/); await D.waitForTimeout(350); const now = await view(D);
+  if (!wide) await D.getByRole('tab', { name: 'Fichas' }).click(); const F = D.locator('mesa-fighters'); await expect(F.locator('section')).toHaveCount(6); await expect(F.locator('section.on')).toHaveCount(1); await expect(F.locator('section.on .hd')).toContainText(/Ogro.*Su turno/); const now = await still(D);
   await F.locator('button.atk', { hasText: 'Garrote' }).click(); await F.getByRole('group', { name: 'Objetivo' }).getByRole('button', { name: 'Lía' }).click(); await expect(goal(P)).toContainText('Lía'); await D.waitForTimeout(450); await shot(D, info, '371-dm'); await expect(who(P)).not.toContainText('59');
   // La vida de una criatura es la de su ficha del mapa
   await F.locator('section.on').getByRole('button', { name: 'Restar a Vida' }).click(); await expect(who(D)).toContainText('58 / 59');
