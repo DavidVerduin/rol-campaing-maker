@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 /**
- * Dibuja las láminas de detalle (600×800) de las criaturas del bestiario, las doce clases y el genérico en backend/src/icons/detalle/.
- * Dibujo original del proyecto. Uso: scripts/dev.sh backend node ../scripts/laminas.mjs
+ * Dibuja las láminas de detalle de las criaturas del bestiario, las doce clases y el genérico, y las guarda en WebP (900×1200) en backend/src/icons/detalle/.
+ * Se dibujan en SVG, pero no se publican así: el navegador los repinta trazo a trazo y, con varias en pantalla, se atasca.
+ * Dibujo original del proyecto. Uso: scripts/dev.sh frontend node ../scripts/laminas.mjs
  * Las figuras miran de frente: se dibuja la mitad izquierda y la derecha es su reflejo, más oscura, como si la luz viniera de un lado.
  */
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 
 const OUT = new URL('../backend/src/icons/detalle/', import.meta.url);
 const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), str = (a) => '#' + a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
@@ -124,6 +126,13 @@ export function plate2svg(name) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800"><!-- Lámina original de Rol Campaign Maker, generada con scripts/laminas.mjs --><defs>${grad('l', light, .95)}${grad('e', eyeColor, .85)}<linearGradient id="v" x2="0" y2="1"><stop offset=".62" stop-color="#07080f" stop-opacity="0"/><stop offset="1" stop-color="#07080f" stop-opacity=".78"/></linearGradient><radialGradient id="k" cy=".44" r=".78"><stop offset=".6" stop-color="#07080f" stop-opacity="0"/><stop offset="1" stop-color="#07080f" stop-opacity=".62"/></radialGradient></defs>`
     + BG[bg](base, light) + `<g transform="translate(-6 -4)">${parts.map((p) => draw(p, rim)).join('')}</g>` + parts.map((p) => draw(p)).join('') + '<path fill="url(#v)" d="M0 0h600v800H0z"/><path fill="url(#k)" d="M0 0h600v800H0z"/></svg>';
 }
-fs.mkdirSync(OUT, { recursive: true }); let max = 0;
-for (const k of NAMES) { const s = plate2svg(k).replace(/ {2,}/g, ' '); max = Math.max(max, s.length); fs.writeFileSync(new URL(`${k}.svg`, OUT), s + '\n'); }
-console.log(`${NAMES.length} láminas, la mayor ${Math.round(max / 1024)} KB`);
+const { chromium } = createRequire(new URL('../frontend/', import.meta.url))('@playwright/test');
+fs.mkdirSync(OUT, { recursive: true }); let max = 0; const browser = await chromium.launch(), page = await browser.newPage();
+for (const k of NAMES) {
+  const url = await page.evaluate(async (svg) => {
+    const i = new Image(); i.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); await i.decode();
+    const c = document.createElement('canvas'); c.width = 900; c.height = 1200; c.getContext('2d').drawImage(i, 0, 0, 900, 1200); return c.toDataURL('image/webp', .84);
+  }, plate2svg(k));
+  const b = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'); max = Math.max(max, b.length); fs.writeFileSync(new URL(`${k}.webp`, OUT), b);
+}
+await browser.close(); console.log(`${NAMES.length} láminas, la mayor ${Math.round(max / 1024)} KB`);

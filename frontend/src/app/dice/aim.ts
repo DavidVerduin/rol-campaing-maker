@@ -21,7 +21,7 @@ export class Aim {
   private readonly self = computed(() => { const l = this.m.scene()?.tokens.filter((t) => t.characterId === this.id()) ?? []; return l.length > 1 ? l.find((t) => t.id === this.m.selectedId()) : l[0]; });
   /** Primero los contrarios y, de cada bando, los más cercanos. Los que el DM sabe caídos, al final. */
   readonly list = computed<Token[]>(() => {
-    const who = this.who(), me = this.self(); if (!who) return [];
+    const who = this.who(), me = this.self(); if (!who || this.m.scene()?.kind === 'talk') return [];
     const rank = (t: Token) => { const b = lifeOf(t.bars), far = me ? Math.hypot(t.x - me.x, t.y - me.y) : 0; return (b && b.value <= 0 ? 1e7 : 0) + ORDER[who.kind].indexOf(t.kind) * 1e6 + Math.min(far, 9e5); };
     return (this.m.scene()?.tokens ?? []).filter((t) => t !== me).sort((a, b) => rank(a) - rank(b));
   });

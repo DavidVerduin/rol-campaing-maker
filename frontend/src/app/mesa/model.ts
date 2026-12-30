@@ -5,8 +5,8 @@ export interface Token { id: string; sceneId: string; characterId: string | null
 export type FogOp = { t: 'rect'; x: number; y: number; w: number; h: number; show: boolean } | { t: 'brush'; p: number[]; r: number; show: boolean };
 export interface Combat { round: number; current: string | null; order: { id: string; init: number | null }[]; }
 import type { Design } from './design';
-export interface Scene { light: { on: boolean; dark: boolean }; /** Fichas por cuyos ojos se mira (solo jugadores). */ viewers?: string[]; design: Design | null; combat: Combat | null; fog: { on: boolean; ops: FogOp[] }; id: string; campaignId: string; name: string; notes: string; mapId: string | null; width: number; height: number; grid: Grid; tokens: Token[]; }
-export interface SceneItem { id: string; name: string; mapId: string | null; tokens: number; design?: Design | null; }
+export interface Scene { light: { on: boolean; dark: boolean }; /** Fichas por cuyos ojos se mira (solo jugadores). */ viewers?: string[]; design: Design | null; combat: Combat | null; fog: { on: boolean; ops: FogOp[] }; id: string; campaignId: string; /** Mapa o diálogo. En un diálogo, las fichas son los participantes y `mapId`, el fondo. */ kind: 'map' | 'talk'; /** Ficha que habla. */ speakerId: string | null; name: string; notes: string; mapId: string | null; width: number; height: number; grid: Grid; tokens: Token[]; }
+export interface SceneItem { id: string; kind: 'map' | 'talk'; name: string; mapId: string | null; tokens: number; design?: Design | null; }
 
 export const KINDS: Record<Kind, { label: string; color: string }> = {
   pc: { label: 'Jugador', color: '#6fb0d8' }, npc: { label: 'PNJ', color: '#6dbb85' }, enemy: { label: 'Enemigo', color: '#e0705c' },

@@ -37,6 +37,7 @@ export function viewersOf(s, userId) { const pcs = s.tokens.filter((t) => t.kind
 
 /** ¿Puede esta persona ver una ficha? Devuelve la pregunta ya preparada para hacerla muchas veces. */
 export function sightFor(s, userId) {
+  if (s.kind === 'talk') return (t) => !t.hidden;
   if (!s.light.on) return (t, x = t.x, y = t.y) => t.ownerId === userId || seen(s.fog, t, x, y);
   const walls = wallsOf(s), eyes = viewersOf(s, userId), g = s.grid.size, d = s.design;
   const lights = s.light.dark ? [...s.tokens.filter((t) => t.light > 0 && !t.hidden).map((t) => [t.x, t.y, t.light * g]), ...(d?.objects ?? []).filter((o) => OBJECT_LIGHT[o.t] && !o.gm).map((o) => [d.ox + o.x * d.cell, d.oy + o.y * d.cell, OBJECT_LIGHT[o.t] * o.s * d.cell])] : [];

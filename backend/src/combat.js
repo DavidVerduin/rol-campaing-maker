@@ -24,7 +24,7 @@ export function attachCombat({ db, events }) {
   const entry = (t) => { const mod = bonus(t); return { id: t.id, mod, init: t.c_kind === 'pc' && t.c_owner ? null : d20() + mod }; };
 
   r.post('/scenes/:id/combat', (req, res) => {
-    const { s, tokens } = load(req); need(tokens.length, 'Coloca alguna ficha antes de empezar');
+    const { s, tokens } = load(req); need(s.kind === 'map', 'En un diálogo no se combate'); need(tokens.length, 'Coloca alguna ficha antes de empezar');
     const order = tokens.map(entry); save(s, { round: 1, current: sorted(order)[0].id, started: false, order }); res.status(201).json({ ok: true });
   });
   r.patch('/scenes/:id/combat', (req, res) => {
