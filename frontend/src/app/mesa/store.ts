@@ -103,6 +103,8 @@ export class Mesa {
     await this.write('PUT', `/scenes/${u.id}/design`, { design: u.design }); if (this.unsaved === u) this.unsaved = null;
   }
   combat(method: 'POST' | 'PATCH' | 'DELETE', b?: object) { return this.write(method, `/scenes/${this.scene()!.id}/combat`, b); }
+  /** Dice qué turno termina: si ya había pasado, no se salta otro. */
+  endTurn() { const s = this.scene()!; return this.write('POST', `/scenes/${s.id}/combat/end-turn`, { turn: s.combat?.current }); }
   patchToken(id: string, b: Partial<Token>) { this.local(id, b); return this.write('PATCH', `/tokens/${id}`, b); }
   private local(id: string, b: Partial<Token>) { this.scene.update((s) => s && { ...s, tokens: s.tokens.map((t) => (t.id === id ? { ...t, ...b } : t)) }); }
   move(e: { id: string; x: number; y: number }) { clearTimeout(this.tail); if (this.send({ t: 'move', ...e })) this.local(e.id, { x: e.x, y: e.y }); else this.toast.show('Sin conexión: no se ha movido', true); }

@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { lifeOf } from '../mesa/gauges';
 import { Kind, Token } from '../mesa/model';
 import { Mesa } from '../mesa/store';
@@ -31,6 +31,16 @@ export class Aim {
   /** Fichas que se marcan en el tablero. */
   readonly marks = computed(() => [...new Set(this.plan().map((b) => b.target))]);
   readonly open = computed(() => !!this.id());
+  /** En el combate fácil, sin un ataque abierto, se marca a quién apunta quien tiene el turno. */
+  readonly shown = computed(() => (this.open() ? this.marks() : this.m.fight()?.aim ?? []));
+  constructor() {
+    // En el combate fácil, toda la mesa ve a quién apunta quien tiene el turno. Al cerrar el ataque se queda lo elegido, hasta que pase el turno.
+    let last = '';
+    effect(() => {
+      const c = this.m.scene()?.combat; if (!c?.easy || c.wait || !this.open() || this.self()?.id !== c.current) { last = ''; return; }
+      const ids = this.marks(), k = ids.join(); if (k !== last) this.m.send({ t: 'target', ids }); last = k;
+    });
+  }
 
   aim(id: string, i: number) { this.id.set(id); this.split.set(false); const s = this.who()?.sheet; this.blows.set(s ? actionOf(s, i).map((k) => ({ i: k, to: null })) : []); }
   close() { this.id.set(null); this.blows.set([]); }

@@ -75,6 +75,7 @@ export function createApp({ db, config, log = console }) {
   const combat = attachCombat({ db, events, history });
   app.use('/api', combat.router);
   const hub = createHub({ db, auth, events, history, log });
+  hub.handlers.target = combat.aimed(hub);
   const dice = attachDice({ db, hub, history, initiative: combat.rolled });
   attachAttacks({ db, hub, events, history, dice }); history.attach({ hub, dice });
   attachAmbient({ hub, events });

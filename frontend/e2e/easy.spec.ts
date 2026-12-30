@@ -37,6 +37,6 @@ test('combate fácil: el DM tira la iniciativa de todos y la mesa lo ve', async 
   for (const [p, r] of [[D, a], [P, b]] as const) { const l = (await p.locator('turn-bar li button').evaluateAll((x) => x.map((e) => /^(.*), iniciativa (-?\d+)$/.exec(e.getAttribute('aria-label')!)!.slice(1)))); expect(Object.fromEntries(l)).toEqual(r); const n = l.map((x) => +x[1]); expect(n).toEqual([...n].sort((x, y) => y - x)); }
   await expect(D.locator('turn-bar .cur')).toHaveCount(1); await D.waitForTimeout(700); await shot(D, info, '364-ordenada'); await shot(P, info, '365-ordenada-jugador');
   // Relanzar vuelve a tirar la de todos
-  await D.getByRole('button', { name: 'Relanzar: tirar la iniciativa' }).click(); await expect(ov(P)).toBeVisible(); await ov(P).click(); await expect(ov(P)).toHaveCount(0); await expect(D.getByRole('button', { name: 'Siguiente' })).toBeEnabled();
+  await D.getByRole('button', { name: 'Relanzar: tirar la iniciativa' }).click(); await expect(ov(P)).toBeVisible(); await ov(P).click(); await expect(ov(P)).toHaveCount(0); await expect(D.getByRole('button', { name: 'Fin del turno' })).toBeEnabled();
   expect(dm.errors).toEqual([]); expect(pl.errors).toEqual([]);
 });

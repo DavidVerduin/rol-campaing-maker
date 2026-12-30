@@ -49,4 +49,5 @@ Dudas resueltas con la opción más lógica. Si alguna no te encaja, cámbiala a
 | Diálogos | Otro tipo de escenario, no una pantalla aparte | Reutiliza ocultar, música, notas, orden y copia. Solo el DM marca quién habla: es quien da voz a los PNJ |
 | Historial del combate | En el servidor, guardando la diferencia de cada acción, y solo durante el combate | Aguanta recargas y no pisa cambios de otros. Copiar la hoja entera borraría lo que el jugador hubiera tocado |
 | Combate fácil | Ajuste de la campaña que se fija al empezar cada combate | El modo normal sigue para quien quiera más control, y un combate a medias no cambia de reglas |
+| Fin del turno | Lo pasa el DM siempre y el jugador solo en el suyo; la petición dice qué turno termina | Sin esperar al DM se juega más rápido, y dos toques seguidos no se saltan a nadie |
 | Nombre del repo | Se respeta `rol-campaing-maker` | Renombrarlo es decisión del propietario |
