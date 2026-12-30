@@ -26,12 +26,12 @@ const sum = (hits) => hits.reduce((n, h) => n + (h.hit === false ? 0 : h.dmg?.to
  * Ataques contra un objetivo. El navegador solo dice con qué y a quién: bono, daño, rasgos y CA salen de lo guardado.
  * El daño queda apuntado hasta que el DM lo confirma.
  */
-export function attachAttacks({ db, hub, events, dice }) {
+export function attachAttacks({ db, hub, events, history, dice }) {
   const { record, publish, roller, told, paced } = dice;
 
-  hub.handlers.attack = paced(told((c, m) => {
+  const attack = (c, m, sid) => {
     const pc = roller(c, m.as); need(pc, 'Elige con quién atacas');
-    const mode = oneOf(m.mode, 'Modo', ['', 'adv', 'dis'], ''), row = sceneRow(db, hub.viewing(c)), list = m.list; need(row, 'No hay ningún escenario en la mesa');
+    const mode = oneOf(m.mode, 'Modo', ['', 'adv', 'dis'], ''), row = sceneRow(db, sid), list = m.list; need(row, 'No hay ningún escenario en la mesa');
     need(Array.isArray(list) && list.length >= 1 && list.length <= MAX && list.every((x) => x && typeof x === 'object'), `De 1 a ${MAX} ataques por acción`);
     const sheet = JSON.parse(pc.sheet), has = (t) => !!sheet.traits?.includes(t), s = sceneView(db, row), sees = c.isDM ? () => true : sightFor(s, c.user.id);
     // Quien no veía al objetivo ve el ataque, pero no a quién iba.
@@ -43,8 +43,11 @@ export function attachAttacks({ db, hub, events, dice }) {
       return { ...strike(a, { ac, mode, lucky: has('lucky'), savage: has('savage') }), tid: t.id, who: t.name, ac, life: lifeOf(t.bars) >= 0, ...(isLinked(raw) || (eyes.length && seen.length === eyes.length) ? {} : { seen }) };
     });
     const names = [...new Set(hits.map((h) => h.a))];
-    record(c, { hits, dice: [], mod: 0, total: sum(hits), expr: '', label: names.length > 1 ? 'Ataque múltiple' : names[0], mode, name: pc.name, by: c.user.id, dm: c.isDM, at: now(), ...(hits.length === 1 && hits[0].nat ? { nat: hits[0].nat } : {}) }, c.isDM && m.secret === true);
-  }));
+    const to = [...new Set(hits.map((h) => h.who))], again = { t: 'attack', uid: c.user.id, dm: c.isDM, m: { as: m.as, mode, list: list.map(({ i, attack: a, target }) => ({ i, attack: a, target })), secret: m.secret === true } };
+    history.act(sid, { force: true, label: `${pc.name} ataca a ${to.length > 2 ? `${to.length} objetivos` : to.join(' y ')}`, again }, () => record(c, { hits, dice: [], mod: 0, total: sum(hits), expr: '', label: names.length > 1 ? 'Ataque múltiple' : names[0], mode, name: pc.name, by: c.user.id, dm: c.isDM, at: now(), ...(hits.length === 1 && hits[0].nat ? { nat: hits[0].nat } : {}) }, c.isDM && m.secret === true));
+  };
+  hub.handlers.attack = paced(told((c, m) => attack(c, m, hub.viewing(c))));
+  history.replay.attack = (e, sid) => attack(history.actor(e, sid), e.m, sid);
 
   /** Resta vida y devuelve lo que ha quitado, para poder deshacerlo tal cual: primero la temporal, y contando si ha gastado Aguante. */
   function hurt(t, n) {
@@ -71,11 +74,13 @@ export function attachAttacks({ db, hub, events, dice }) {
     const list = m.list; need(Array.isArray(list) && list.length <= 50, 'Daño no válido');
     for (const x of list) {
       const row = db.get('SELECT id, secret, data FROM rolls WHERE id=? AND campaign_id=?', Number(x?.roll) || 0, c.cid); need(row, 'Esa tirada ya no está en el registro');
-      const r = JSON.parse(row.data), h = r.hits?.[Number(x.i)]; if (!h || (m.undo ? !h.took && !h.skip : h.took || h.skip || h.hit === false || (!m.skip && !h.dmg))) continue;
+      const r = JSON.parse(row.data), h = r.hits?.[Number(x.i)]; if (r.undone || !h || (m.undo ? !h.took && !h.skip : h.took || h.skip || h.hit === false || (!m.skip && !h.dmg))) continue;
       const t = tokenById(db, h.tid); need(t || m.skip || (m.undo && h.skip), `${h.who} ya no está en el escenario`);
-      if (m.undo) { if (h.took) heal(t, h.took); delete h.took; delete h.skip; if (h.asked) h.hit = null; }
-      else { if (h.hit === null) h.asked = true; if (m.skip) h.skip = true; else h.took = hurt(t, h.dmg.total); if (h.asked) h.hit = !m.skip; }
-      r.total = sum(r.hits); db.run('UPDATE rolls SET data=? WHERE id=?', JSON.stringify(r), row.id);
+      history.act(t?.scene_id, { label: `daño a ${h.who}` }, () => {
+        if (m.undo) { if (h.took) heal(t, h.took); delete h.took; delete h.skip; if (h.asked) h.hit = null; }
+        else { if (h.hit === null) h.asked = true; if (m.skip) h.skip = true; else h.took = hurt(t, h.dmg.total); if (h.asked) h.hit = !m.skip; }
+        r.total = sum(r.hits); db.run('UPDATE rolls SET data=? WHERE id=?', JSON.stringify(r), row.id);
+      });
       publish(c.cid, 'rolled', { ...r, id: row.id, secret: !!row.secret });
       if (t && !m.skip) events.emit(...(isLinked(t) ? ['character', c.cid, t.character_id] : ['scene', c.cid, t.scene_id]));
     }

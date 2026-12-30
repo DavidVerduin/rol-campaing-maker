@@ -18,7 +18,7 @@ const FRESH = 2 * 3600_000, UNDO = 9000;
 })
 export class DamageBar {
   private readonly dice = inject(Dice); private readonly kept = signal<string[]>([]);
-  readonly list = computed<Due[]>(() => this.dice.log().filter((r) => r.hits && Date.now() - Date.parse(r.at) < FRESH).reverse().flatMap((r) => r.hits!.map((h, i) => ({ key: `${r.id}:${i}`, roll: r.id, i, h })).filter((d) => owes(d.h) || ((d.h.took || d.h.skip) && this.kept().includes(d.key)))));
+  readonly list = computed<Due[]>(() => this.dice.log().filter((r) => r.hits && !r.undone && Date.now() - Date.parse(r.at) < FRESH).reverse().flatMap((r) => r.hits!.map((h, i) => ({ key: `${r.id}:${i}`, roll: r.id, i, h })).filter((d) => owes(d.h) || ((d.h.took || d.h.skip) && this.kept().includes(d.key)))));
   /** Los que han acertado seguro: los que esperan una decisión no se aplican en bloque. */
   readonly sure = computed(() => this.list().filter((d) => owes(d.h) && d.h.hit));
   /** Alto que ocupa, para que el resultado de los dados salga encima. */

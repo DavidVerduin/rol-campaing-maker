@@ -28,7 +28,7 @@ export function storeSheet({ db, events }, id, next) {
   if (saved && c.kind === 'pc') events.emit('notice', c.campaign_id, `${c.name} aguanta en pie con 1 de vida`);
 }
 
-export function createCharactersRouter({ db, events }) {
+export function createCharactersRouter({ db, events, history }) {
   const r = Router();
   const load = (req, edit) => {
     const c = db.get(`${Q} WHERE c.id=?`, req.params.id);
@@ -42,6 +42,9 @@ export function createCharactersRouter({ db, events }) {
     need(id === campaign.owner_id || db.get('SELECT 1 FROM members WHERE campaign_id=? AND user_id=?', campaign.id, String(id)), 'Ese jugador no está en la campaña');
     return id;
   };
+
+  /** Escenario en combate donde está este personaje; si hay varios, el de la mesa. */
+  const fighting = (c) => db.get('SELECT s.id FROM tokens t JOIN scenes s ON s.id=t.scene_id JOIN campaigns k ON k.id=s.campaign_id WHERE t.character_id=? AND s.combat IS NOT NULL ORDER BY s.id=k.active_scene_id DESC LIMIT 1', c.id)?.id;
 
   const pdfs = createLimiter({ max: 20, windowMs: 10 * 60_000 });
   r.post('/characters/import-pdf', express.raw({ type: () => true, limit: '10mb' }), async (req, res) => {
@@ -75,7 +78,8 @@ export function createCharactersRouter({ db, events }) {
     const detail = b.detailId === undefined ? [c.detail_id, c.detail_icon] : pickDetail(db, b.detailId, req.user);
     db.run('UPDATE characters SET name=?, portrait_id=?, icon=?, detail_id=?, detail_icon=?, owner_id=? WHERE id=?', text(b.name, 'Nombre', { min: 1, max: 60, def: c.name }),
       portrait, icon, ...detail, b.ownerId === undefined ? c.owner_id : owner(db.get('SELECT * FROM campaigns WHERE id=?', c.campaign_id), b.ownerId), c.id);
-    if (sheet) storeSheet({ db, events }, c.id, sheet);
+    // Lo que el DM cambia en la hoja durante un combate se puede deshacer; lo que cambia el jugador en la suya, es cosa suya.
+    if (sheet) history.act(isDM ? fighting(c) : null, {}, () => storeSheet({ db, events }, c.id, sheet));
     events.emit('character', c.campaign_id, c.id);
     res.json(load(req).v);
   });

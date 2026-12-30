@@ -24,6 +24,7 @@ El dado del fondo de la entrada es para jugar: tócalo y sale rodando. Si has en
 - **Niebla de guerra**: el mapa empieza a oscuras y se descubre con rectángulo o pincel.
 - **Visión**: cada jugador ve solo lo que vería su personaje. Abre una puerta y verá la sala. En un escenario a oscuras hacen falta antorchas u ojos que vean en la oscuridad.
 - **Combate por turnos**: tira la iniciativa de los enemigos y pasa turno; cada jugador ve «¡Te toca!».
+- **Deshacer, rehacer y relanzar**: bajo los turnos, tres botones te dicen qué van a hacer. Deshacer vuelve atrás hasta 50 acciones del combate: un ataque con su daño, un turno, un movimiento, vida o estados. Rehacer lo repite igual; Relanzar lo repite con dados nuevos. Las tiradas deshechas quedan tachadas para todos.
 - **Daño pendiente**: cuando un ataque acierta, la mesa te propone la resta. Un toque la aplica, la descarta o la deshace; con varios, «Aplicar todo». Si el objetivo no tiene hoja, decides tú si acierta. También queda en «Dados».
 - **Enseñar una imagen** a toda la mesa y **ver como jugador** para comprobar qué se ve.
 - **Copia de la campaña** en un fichero, desde Ajustes. Se importa desde «Mis campañas».

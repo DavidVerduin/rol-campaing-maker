@@ -9,7 +9,7 @@ import { sceneFor, sceneList, stateFor } from './view.js';
 const HEARTBEAT = 20_000, MAX_PER_USER = 8, MAX_MSGS = 80; // mensajes por segundo y conexión
 
 /** Tiempo real: una sala por campaña. Los cambios llegan por `events` y cada cliente recibe solo su vista. */
-export function createHub({ db, auth, events, log = console }) {
+export function createHub({ db, auth, events, history, log = console }) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
   const rooms = new Map(); // campaignId -> Set<cliente>
   const room = (cid) => rooms.get(cid) ?? new Set();
@@ -69,7 +69,7 @@ export function createHub({ db, auth, events, log = console }) {
       const x = Math.min(s.width, Math.max(0, m.x)), y = Math.min(s.height, Math.max(0, m.y));
       if (m.drag) { const v = sceneView(db, s), k = v.tokens.find((q) => q.id === t.id); each(c.cid, (o) => { if (o !== c && viewing(o) === s.id && (o.isDM ? !o.preview : sightFor(v, o.user.id)(k, x, y))) send(o, { t: 'drag', id: t.id, x, y }); }); c.drag = t.id; return; }
       c.drag = null;
-      db.run('UPDATE tokens SET x=?, y=? WHERE id=?', x, y, t.id);
+      history.act(s.id, {}, () => db.run('UPDATE tokens SET x=?, y=? WHERE id=?', x, y, t.id));
       events.emit('scene', c.cid, s.id);
     },
     /** Arrastre abandonado (o cortado al perder la conexión): quien lo veía devuelve la ficha a su sitio. */

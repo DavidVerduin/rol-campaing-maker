@@ -16,19 +16,29 @@ export function combatView(scene, sees = () => true) {
   return { round: c.round, current: order.some((o) => o.id === c.current) ? c.current : null, order };
 }
 
-export function attachCombat({ db, events }) {
+export function attachCombat({ db, events, history }) {
   const r = Router();
   const save = (s, c) => { db.run('UPDATE scenes SET combat=? WHERE id=?', c && JSON.stringify(c), s.id); events.emit('scene', s.campaign_id, s.id); };
   const load = (req) => { const s = sceneRow(db, req.params.id); need(s, 'El escenario no existe', 404); dmAccess(db, s.campaign_id, req.user); return { s, c: s.combat ? JSON.parse(s.combat) : null, tokens: tokensOf(db, s.id) }; };
   // Los jugadores tiran la suya; la del resto sale sola.
   const entry = (t) => { const mod = bonus(t); return { id: t.id, mod, init: t.c_kind === 'pc' && t.c_owner ? null : d20() + mod }; };
 
+  const start = (s, tokens) => {
+    const order = tokens.map(entry); save(s, { round: 1, current: sorted(order)[0].id, started: false, order }); history.begin(s.id, 'tirar la iniciativa', { t: 'start' });
+  };
+  history.replay.start = (_e, sid) => start(sceneRow(db, sid), tokensOf(db, sid));
   r.post('/scenes/:id/combat', (req, res) => {
     const { s, tokens } = load(req); need(s.kind === 'map', 'En un diálogo no se combate'); need(tokens.length, 'Coloca alguna ficha antes de empezar');
-    const order = tokens.map(entry); save(s, { round: 1, current: sorted(order)[0].id, started: false, order }); res.status(201).json({ ok: true });
+    start(s, tokens); res.status(201).json({ ok: true });
   });
   r.patch('/scenes/:id/combat', (req, res) => {
     const { s, c, tokens } = load(req), b = req.body; need(c, 'No hay ningún combate', 409);
+    const who = (id) => { const t = tokens.find((x) => x.id === id); return t ? (t.c_kind === 'pc' ? t.c_name : t.name) : ''; };
+    const label = b.add ? `añadir a ${who(b.add)} al combate` : b.set ? `iniciativa de ${who(b.set.id)}` : b.remove ? `sacar a ${who(b.remove)} del combate` : b.next > 0 ? 'pasar turno' : 'volver al turno anterior';
+    history.act(s.id, { label, ...(b.add ? { again: { t: 'add', id: b.add } } : {}) }, () => change(s, c, tokens, b)); res.json({ ok: true });
+  });
+  history.replay.add = (e, sid) => { const s = sceneRow(db, sid), tokens = tokensOf(db, sid), t = tokens.find((x) => x.id === e.id); need(t, 'La ficha ya no está en el escenario'); history.act(sid, { label: `añadir a ${t.c_kind === 'pc' ? t.c_name : t.name} al combate`, again: e }, () => change(s, JSON.parse(s.combat), tokens, { add: e.id })); };
+  function change(s, c, tokens, b) {
     const ids = new Set(tokens.map((t) => t.id)); c.order = c.order.filter((o) => ids.has(o.id));
     if (b.add) { const t = tokens.find((x) => x.id === b.add) ?? fail(404, 'La ficha no existe'); if (!c.order.some((o) => o.id === t.id)) c.order.push(entry(t)); }
     if (b.set) { const o = c.order.find((x) => x.id === b.set.id) ?? fail(404, 'Esa ficha no está en el combate'); o.init = num(b.set.init, 'Iniciativa', { min: -20, max: 99, integer: true }); if (!c.started) c.current = sorted(c.order)[0].id; }
@@ -37,9 +47,10 @@ export function attachCombat({ db, events }) {
       i += b.next > 0 ? 1 : -1; c.started = true; if (i >= l.length) { i = 0; c.round++; } else if (i < 0) { if (c.round > 1) { c.round--; i = l.length - 1; } else i = 0; } c.current = l[i].id;
     }
     if (b.remove) { const l = sorted(c.order), i = l.findIndex((o) => o.id === b.remove); if (c.current === b.remove && l.length > 1) { c.current = l[(i + 1) % l.length].id; if (i === l.length - 1) c.round++; } c.order = c.order.filter((o) => o.id !== b.remove); }
-    save(s, c.order.length ? c : null); res.json({ ok: true });
-  });
-  r.delete('/scenes/:id/combat', (req, res) => { const { s } = load(req); save(s, null); res.json({ ok: true }); });
+    if (!c.order.length) history.clear(s.id);
+    save(s, c.order.length ? c : null);
+  }
+  r.delete('/scenes/:id/combat', (req, res) => { const { s } = load(req); history.clear(s.id); save(s, null); res.json({ ok: true }); });
 
   /** La tirada de iniciativa hecha desde la hoja se apunta sola en el combate de la mesa. */
   const rolled = (campaign, characterId, total) => {
