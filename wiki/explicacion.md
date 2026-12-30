@@ -21,6 +21,7 @@ La primera vez, cada pantalla se ofrece a enseñarte cómo funciona. Para repeti
 - **Niebla de guerra**: el mapa empieza a oscuras y se descubre con rectángulo o pincel.
 - **Visión**: cada jugador ve solo lo que vería su personaje. Abre una puerta y verá la sala. En un escenario a oscuras hacen falta antorchas u ojos que vean en la oscuridad.
 - **Combate por turnos**: tira la iniciativa de los enemigos y pasa turno; cada jugador ve «¡Te toca!».
+- **Daño pendiente**: cuando un ataque acierta, la mesa te propone la resta. Un toque la aplica, la descarta o la deshace; con varios, «Aplicar todo». Si el objetivo no tiene hoja, decides tú si acierta. También queda en «Dados».
 - **Enseñar una imagen** a toda la mesa y **ver como jugador** para comprobar qué se ve.
 - **Copia de la campaña** en un fichero, desde Ajustes. Se importa desde «Mis campañas».
 - **Tiradas en secreto** y notas que nadie más ve.
@@ -29,6 +30,8 @@ La primera vez, cada pantalla se ofrece a enseñarte cómo funciona. Para repeti
 - **Crear personaje en cinco pasos**: raza, clase, números, talentos y nombre. Viene todo propuesto; basta con pulsar «Siguiente». De retrato, uno de los doce iconos o tu propia imagen.
 - **Tu raza cuenta**: el mediano repite los 1, el semiorco aguanta en pie y pega más en los críticos, el dracónido tiene su aliento.
 - **Mi ficha**: hoja de D&D 5e creada con el asistente, a mano o importada de un PDF con campos. Al pulsar un número explica de dónde sale y permite tirarlo.
+- **Atacar** en un toque: en «Combate», abre el ataque y elige a quién, en la lista o tocando su ficha. Se tira contra su armadura y, si acierta, también el daño; el crítico dobla los dados solo. La próxima vez el objetivo ya está elegido.
+- **Varios ataques** en la misma acción: pon cuántos en tu hoja, en «Ataques por acción». Con «Repartir», cada uno va a quien quieras.
 - **Dados** 3D con sonido, ventaja y desventaja. Todos ven el mismo resultado.
 - **Sacudir el móvil** tira los dados: la tirada que tengas abierta en la ficha o los de la bandeja. Necesita entrar con conexión segura; en «Dados» hay un botón que lleva a ella.
 - **Manual**: reglas, 319 conjuros, razas, clases y equipo, con buscador. Un conjuro o un arma se añade a tu ficha con un toque, y desde ella se tira. También se abre desde la página de inicio.

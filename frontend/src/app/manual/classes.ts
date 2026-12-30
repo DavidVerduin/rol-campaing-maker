@@ -10,7 +10,7 @@ export interface ClassInfo {
 }
 const all = ['acrobatics', 'animal', 'arcana', 'athletics', 'deception', 'history', 'insight', 'intimidation', 'investigation', 'medicine', 'nature', 'perception', 'performance', 'persuasion', 'religion', 'sleight', 'stealth', 'survival'];
 const up = (...l: number[]): [number, string, string] => [l[0], 'Mejora de característica', `Sumas 2 a una característica o 1 a dos, hasta un máximo de 20. A nivel ${l.slice(0, -1).join(', ')} y ${l.at(-1)}.`];
-const extra: [number, string, string] = [5, 'Ataque adicional', 'Atacas dos veces cuando usas la acción de Atacar.'];
+const extra: [number, string, string] = [5, 'Ataque adicional', 'Atacas dos veces cuando usas la acción de Atacar. En tu hoja, pon 2 en «Ataques por acción».'];
 const simple = 'Sencillas y marciales', dng = 'Equipo de mazmorra: mochila, palanca, martillo, 10 pitones, 10 antorchas, yesquero, 10 raciones, odre y cuerda de 15 m', exp = 'Equipo de explorador: mochila, saco de dormir, útiles de comer, yesquero, 10 antorchas, 10 raciones, odre y cuerda de 15 m';
 
 export const CLASSES: ClassInfo[] = [

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { need, now, oneOf, text } from './lib/util.js';
+import { rollFor } from './realtime/view.js';
 
 export const SIDES = [4, 6, 8, 10, 12, 20, 100];
 const MAX_DICE = 40, KEEP = 60;
@@ -43,28 +44,45 @@ export function rollDice(expr, mode = '', rand = (d) => crypto.randomInt(1, d + 
   return { dice, mod, total: dice.reduce((a, x) => a + (x.drop ? 0 : x.neg ? -x.v : x.v), mod), ...(nat === 20 ? { nat: 'max' } : nat === 1 ? { nat: 'min' } : {}), ...(dice.some((x) => x.luck) ? { luck: true } : {}) };
 }
 
+/**
+ * De un daño escrito en la hoja, lo que se tira: el primer grupo de dados y los que se le suman con signo.
+ * «1d8+3 perforante + 1d6 fuego» son los dos; «1d8+3 (1d10+3 a dos manos)», solo el primero. Sin dados vale un número: «1 perforante».
+ */
+export function damageOf(t = '') {
+  const all = (x) => [...x.matchAll(/([+\-−]\s*)?\d*d\d+(?:\s*[+\-−]\s*(?:\d*d\d+|\d+))*/gi)], bare = all(t.replace(/\([^)]*\)/g, ' ')), l = bare.length ? bare : all(t);
+  if (!l.length) return /^\s*(\d+)(?![\d/])/.exec(t)?.[1] ?? '';
+  return l.filter((m, i) => !i || m[1]).map((m) => m[0]).join('').replace(/\s/g, '').replace(/−/g, '-').replace(/^\+/, '');
+}
+/** Ataques salvajes solo suma su dado en los críticos con un arma cuerpo a cuerpo. */
+export const melee = (a) => !!a?.bonus && !/munici|ataque de conjuro|salvaci/i.test(a.notes);
+
 /** Tiradas de la mesa: las secretas solo salen hacia el DM. */
 export function attachDice({ db, hub, initiative = () => {} }) {
-  const rows = (cid, isDM) => db.all(`SELECT id, secret, data FROM rolls WHERE campaign_id=? ${isDM ? '' : 'AND secret=0'} ORDER BY id DESC LIMIT 30`, cid)
-    .map((r) => ({ ...JSON.parse(r.data), id: r.id, secret: !!r.secret }));
-  hub.extras.push((cid, c) => ({ rolls: rows(cid, c.isDM) }));
-  hub.handlers.roll = (c, m) => {
-    if (Date.now() - (c.rollAt ?? 0) < 150) return;
-    c.rollAt = Date.now();
-    try {
-      const expr = text(m.expr, 'Tirada', { min: 1, max: 120 }), label = text(m.label, 'Nombre', { max: 80, def: '' }), mode = oneOf(m.mode, 'Modo', ['', 'adv', 'dis'], '');
-      // El nombre sale del personaje solo si quien tira puede usarlo.
-      const pc = typeof m.as === 'string' && db.get('SELECT id, name, sheet FROM characters WHERE id=?1 AND campaign_id=?2 AND (?3=1 OR (owner_id=?4 AND kind=\'pc\'))', m.as, c.cid, c.isDM ? 1 : 0, c.user.id);
-      // Los rasgos se leen de la hoja guardada, no de lo que diga el navegador.
-      const sheet = pc ? JSON.parse(pc.sheet) : {}, has = (t) => !!sheet.traits?.includes(t), weapon = m.crit === true && sheet.attacks?.find((a) => a.name === m.attack);
-      const savage = !!weapon && has('savage') && !/munici|ataque de conjuro|salvaci/i.test(weapon.notes) && !!weapon.bonus && parseDice(expr).terms.length > 0;
-      const real = m.crit === true ? critical(expr, savage) : expr;
-      const secret = c.isDM && m.secret === true;
-      const r = { ...rollDice(real, mode, undefined, has('lucky')), expr: real, label, ...(savage ? { savage } : {}), mode, name: pc?.name ?? c.user.display_name, by: c.user.id, dm: c.isDM, at: now() };
-      const { lastInsertRowid } = db.run('INSERT INTO rolls (campaign_id, secret, data) VALUES (?,?,?)', c.cid, secret ? 1 : 0, JSON.stringify(r));
-      db.run('DELETE FROM rolls WHERE campaign_id=?1 AND id <= (SELECT id FROM rolls WHERE campaign_id=?1 ORDER BY id DESC LIMIT 1 OFFSET ?2)', c.cid, KEEP);
-      hub.each(c.cid, (o) => { if (!secret || o.isDM) hub.send(o, { t: 'roll', roll: { ...r, id: Number(lastInsertRowid), secret } }); });
-      if (m.init === true && pc) initiative(hub.campaignRow(c.cid), pc.id, r.total);
-    } catch (e) { if (!e.status) throw e; hub.send(c, { t: 'error', error: e.message }); }
+  const rows = (c) => db.all(`SELECT id, secret, data FROM rolls WHERE campaign_id=? ${c.isDM ? '' : 'AND secret=0'} ORDER BY id DESC LIMIT 30`, c.cid)
+    .map((r) => rollFor({ ...JSON.parse(r.data), id: r.id, secret: !!r.secret }, c.user, c.isDM));
+  hub.extras.push((_cid, c) => ({ rolls: rows(c) }));
+  /** Cada uno recibe la tirada tal y como puede verla: `roll` es nueva y se anima; `rolled` actualiza una anterior. */
+  const publish = (cid, t, roll) => hub.each(cid, (o) => { const v = rollFor(roll, o.user, o.isDM); if (v) hub.send(o, { t, roll: v }); });
+  const record = (c, r, secret) => {
+    const { lastInsertRowid } = db.run('INSERT INTO rolls (campaign_id, secret, data) VALUES (?,?,?)', c.cid, secret ? 1 : 0, JSON.stringify(r));
+    db.run('DELETE FROM rolls WHERE campaign_id=?1 AND id <= (SELECT id FROM rolls WHERE campaign_id=?1 ORDER BY id DESC LIMIT 1 OFFSET ?2)', c.cid, KEEP);
+    publish(c.cid, 'roll', { ...r, id: Number(lastInsertRowid), secret });
   };
+  /** El personaje en cuyo nombre se tira, solo si quien tira puede usarlo. */
+  const roller = (c, id) => typeof id === 'string' && db.get('SELECT id, name, sheet FROM characters WHERE id=?1 AND campaign_id=?2 AND (?3=1 OR (owner_id=?4 AND kind=\'pc\'))', id, c.cid, c.isDM ? 1 : 0, c.user.id);
+  /** Los datos no válidos se le cuentan a quien los envió. */
+  const told = (fn) => (c, m) => { try { fn(c, m); } catch (e) { if (!e.status) throw e; hub.send(c, { t: 'error', error: e.message }); } };
+  const paced = (fn) => (c, m) => { if (Date.now() - (c.rollAt ?? 0) < 150) return; c.rollAt = Date.now(); fn(c, m); };
+
+  hub.handlers.roll = paced(told((c, m) => {
+    const expr = text(m.expr, 'Tirada', { min: 1, max: 120 }), label = text(m.label, 'Nombre', { max: 80, def: '' }), mode = oneOf(m.mode, 'Modo', ['', 'adv', 'dis'], ''), pc = roller(c, m.as);
+    // Los rasgos se leen de la hoja guardada, no de lo que diga el navegador.
+    const sheet = pc ? JSON.parse(pc.sheet) : {}, has = (t) => !!sheet.traits?.includes(t);
+    const savage = m.crit === true && has('savage') && melee(sheet.attacks?.find((a) => a.name === m.attack)) && parseDice(expr).terms.length > 0;
+    const real = m.crit === true ? critical(expr, savage) : expr;
+    const r = { ...rollDice(real, mode, undefined, has('lucky')), expr: real, label, ...(savage ? { savage } : {}), mode, name: pc?.name ?? c.user.display_name, by: c.user.id, dm: c.isDM, at: now() };
+    record(c, r, c.isDM && m.secret === true);
+    if (m.init === true && pc) initiative(hub.campaignRow(c.cid), pc.id, r.total);
+  }));
+  return { record, publish, roller, told, paced };
 }

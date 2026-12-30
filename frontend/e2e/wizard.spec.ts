@@ -10,7 +10,7 @@ test('las 108 combinaciones dan un personaje completo que el servidor acepta', a
     expect(ch.skills, who).toHaveLength(k.pick); expect(ch.past, who).toHaveLength(pastPicks(r)); expect(new Set([...ch.skills, ...ch.past]).size, who).toBe(k.pick + pastPicks(r));
     expect(ch.cantrips, who).toHaveLength(k.cantrips ?? 0); expect(ch.spells, who).toHaveLength(spellPicks(ch));
     for (const n of ch.cantrips) expect(options(k, 0).map((x) => x.name), who).toContain(n); for (const n of ch.spells) expect(options(k, 1).map((x) => x.name), who).toContain(n);
-    const got = (await call(dm.api, 'POST', `/campaigns/${c.id}/characters`, { name: 'X', kind: 'pc', sheet: s })).sheet; expect(got, who).toEqual(JSON.parse(JSON.stringify({ alignment: '', xp: 0, cr: '', profBonus: null, initBonus: 0, death: { ok: 0, ko: 0 }, inspiration: false, story: '', notes: '', ...s, skills: got.skills, saves: got.saves })));
+    const got = (await call(dm.api, 'POST', `/campaigns/${c.id}/characters`, { name: 'X', kind: 'pc', sheet: s })).sheet; expect(got, who).toEqual(JSON.parse(JSON.stringify({ multi: 1, alignment: '', xp: 0, cr: '', profBonus: null, initBonus: 0, death: { ok: 0, ko: 0 }, inspiration: false, story: '', notes: '', ...s, skills: got.skills, saves: got.saves })));
   }
   const of = (r: string, k: string) => build(suggest(RACES.find((x) => x.id === r)!, CLASSES.find((x) => x.id === k)!));
   // Números comprobados a mano con el SRD

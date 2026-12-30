@@ -6,6 +6,7 @@ export interface Gauges { /** Radio hasta donde llega la ficha con su anillo. */
 
 const LIFE = /^(vida|salud|p\.?\s?[gv]\.?|hp)\b/i;
 const SPOTS = [-50, -10, 30, -130, -170].map((a) => (a * Math.PI) / 180); // a la derecha primero; deja libres el número, el nombre y los estados
+export const lifeOf = (bars: Bar[]) => bars.find((b) => LIFE.test(b.label));
 export const part = (b: Bar) => (b.max > 0 ? Math.min(1, Math.max(0, b.value / b.max)) : 0);
 /** Arco desde arriba y en el sentido del reloj. */
 export function arc(r: number, f: number): string {

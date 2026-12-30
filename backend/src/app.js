@@ -4,6 +4,7 @@ import path from 'node:path';
 import express from 'express';
 import { createAdminRouter } from './admin.js';
 import { createAssets, usage } from './assets.js';
+import { attachAttacks } from './attack.js';
 import { createAuth } from './auth.js';
 import { createCampaignsRouter, createInvitesRouter, newCode, validInvite } from './campaigns.js';
 import { attachCombat } from './combat.js';
@@ -72,7 +73,7 @@ export function createApp({ db, config, log = console }) {
   const combat = attachCombat({ db, events });
   app.use('/api', combat.router);
   const hub = createHub({ db, auth, events, log });
-  attachDice({ db, hub, initiative: combat.rolled });
+  attachAttacks({ db, hub, events, dice: attachDice({ db, hub, initiative: combat.rolled }) });
   attachAmbient({ hub, events });
   app.use('/api', attachMusic({ db, hub, events, config }));
 

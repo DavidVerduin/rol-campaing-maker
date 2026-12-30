@@ -11,7 +11,7 @@ export const emptySheet = () => ({
   className: '', level: 1, race: '', background: '', alignment: '', xp: 0, cr: '',
   abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, saves: [], skills: {}, profBonus: null,
   ac: 10, speed: '9 m', darkvision: 0, initBonus: 0, hp: { value: 10, max: 10, temp: 0 }, hitDice: { value: 1, max: 1, die: 8 }, death: { ok: 0, ko: 0 }, inspiration: false,
-  traits: [], resources: [], attacks: [], castAbility: '', slots: Array.from({ length: 9 }, () => ({ max: 0, used: 0 })), spells: [],
+  traits: [], resources: [], multi: 1, attacks: [], castAbility: '', slots: Array.from({ length: 9 }, () => ({ max: 0, used: 0 })), spells: [],
   equipment: '', money: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 }, features: '', proficiencies: '', story: '', notes: '',
 });
 
@@ -33,7 +33,9 @@ const FIELDS = {
   death: (v) => ({ ok: int(obj(v, 'Muerte').ok, 'Éxitos', 0, 3), ko: int(v.ko, 'Fallos', 0, 3) }),
   traits: (v) => { need(Array.isArray(v), 'Rasgos no válidos'); return TRAITS.filter((t) => v.includes(t)); },
   resources: (v) => list(v, 'Recursos', 4, (r) => { const max = int(r.max, 'Máximo', 0, 9999); return { label: text(r.label, 'Recurso', { min: 1, max: 20 }), max, value: Math.min(max, int(r.value, 'Valor', 0, 9999)), ...(r.rest === 'short' ? { rest: 'short' } : {}) }; }),
-  attacks: (v) => list(v, 'Ataques', 30, (a) => ({ name: text(a.name, 'Ataque', { max: 60 }), bonus: text(a.bonus, 'Bono', { max: 12, def: '' }), damage: text(a.damage, 'Daño', { max: 60, def: '' }), notes: text(a.notes, 'Notas', { max: 600, def: '' }) })),
+  multi: (v) => int(v, 'Ataques por acción', 1, 10),
+  // `times`: cuántas veces entra en el ataque múltiple de una criatura («un mordisco y dos garras»).
+  attacks: (v) => list(v, 'Ataques', 30, (a) => { const times = int(a.times, 'Veces', 0, 10, 0); return { name: text(a.name, 'Ataque', { max: 60 }), bonus: text(a.bonus, 'Bono', { max: 12, def: '' }), damage: text(a.damage, 'Daño', { max: 60, def: '' }), notes: text(a.notes, 'Notas', { max: 600, def: '' }), ...(times ? { times } : {}) }; }),
   castAbility: (v) => oneOf(v, 'Aptitud mágica', ['', ...ABILITIES]),
   slots: (v) => { need(Array.isArray(v) && v.length === 9, 'Espacios de conjuro no válidos'); return v.map((s) => { const max = int(obj(s, 'Espacios').max, 'Espacios', 0, 20); return { max, used: Math.min(max, int(s.used, 'Espacios usados', 0, 20)) }; }); },
   spells: (v) => list(v, 'Conjuros', 200, (s) => ({ level: int(s.level, 'Nivel', 0, 9), name: text(s.name, 'Conjuro', { max: 80 }), notes: text(s.notes, 'Notas', { max: 2000, def: '' }), prepared: Boolean(s.prepared) })),

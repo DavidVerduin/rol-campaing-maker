@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { Aim } from '../dice/aim';
+import { AimCard } from '../dice/aim-card';
 import { Shake } from '../dice/shake';
 import { spellRolls } from '../manual/spell-text';
 import { Icon } from '../ui/icon';
@@ -6,7 +8,7 @@ import { ABILITIES, Ability, abilityRoll, abName, Attack, attackRoll, Character,
 
 /** Hoja para jugar: lo que se mira en la mesa, con la explicación de cada número al pulsarlo. */
 @Component({
-  selector: 'sheet-view', imports: [Icon], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sheet-view', imports: [Icon, AimCard], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@if (s(); as s) {
     <section class="hp"><div class="row between"><b>Vida</b><span class="big num">{{ s.hp.value }}<small> / {{ s.hp.max }}</small>@if (s.hp.temp) { <small class="tmp"> +{{ s.hp.temp }} temp.</small> }</span></div>
       <div class="bar"><i [style.width.%]="s.hp.max ? s.hp.value / s.hp.max * 100 : 0" [class.low]="s.hp.value <= s.hp.max / 4"></i></div>
@@ -20,7 +22,7 @@ import { ABILITIES, Ability, abilityRoll, abName, Attack, attackRoll, Character,
       @case ('hab') { <div class="abs">@for (a of AB; track a.id) { <button (click)="ask(abilityRoll(s, a.id), a.use)" [attr.aria-label]="a.name + ' ' + sg(mod(s.abilities[a.id]))"><small>{{ a.short }}</small><b>{{ sg(mod(s.abilities[a.id])) }}</b><small class="muted">{{ s.abilities[a.id] }}</small></button> }</div>
         <h3>Salvaciones</h3><div class="ls">@for (a of AB; track a.id) { <button (click)="ask(saveRoll(s, a.id), 'Se tira para resistir un efecto. El DM te dirá la dificultad.')"><i class="dot" [class.on]="s.saves.includes(a.id)"></i><span class="grow">{{ a.name }}</span><b class="num">{{ sg(saveBonus(s, a.id)) }}</b></button> }</div>
         <h3>Habilidades</h3><div class="ls">@for (k of SK; track k.id) { <button (click)="ask(skillRoll(s, k.id), k.use)"><i class="dot" [class.on]="s.skills[k.id]" [class.two]="s.skills[k.id] === 2"></i><span class="grow">{{ k.name }}</span><b class="num">{{ sg(skillBonus(s, k.id)) }}</b></button> }</div> }
-      @case ('atq') { @for (a of s.attacks; track $index) { <button class="atk" (click)="attack(a)"><b class="grow">{{ a.name }}</b>@if (a.bonus) { <span class="badge brass">{{ a.bonus }}</span> }<span class="dm">{{ a.damage }}</span>@if (a.notes) { <small class="muted">{{ a.notes }}</small> }</button> } @empty { <p class="muted">Sin ataques. Añádelos en «Editar».</p> }
+      @case ('atq') { @for (a of s.attacks; track $index) { <button class="atk" (click)="attack(a, $index)"><b class="grow">{{ a.name }}</b>@if (a.bonus) { <span class="badge brass">{{ a.bonus }}</span> }<span class="dm">{{ a.damage }}</span>@if (a.notes) { <small class="muted">{{ a.notes }}</small> }</button> } @empty { <p class="muted">Sin ataques. Añádelos en «Editar».</p> }
         @if (s.hitDice.max) { <div class="res"><span class="grow">Dados de golpe (d{{ s.hitDice.die }})</span><button class="btn icon" [disabled]="!c().canEdit || !s.hitDice.value" (click)="set({ hitDice: { max: s.hitDice.max, die: s.hitDice.die, value: s.hitDice.value - 1 } })" aria-label="Gastar dado de golpe"><ui-icon name="minus"/></button><b class="num">{{ s.hitDice.value }} / {{ s.hitDice.max }}</b><button class="btn icon" [disabled]="!c().canEdit || s.hitDice.value >= s.hitDice.max" (click)="set({ hitDice: { max: s.hitDice.max, die: s.hitDice.die, value: s.hitDice.value + 1 } })" aria-label="Recuperar dado de golpe"><ui-icon name="plus"/></button></div> }
         @if (c().canEdit && c().kind === 'pc') { <div class="rb"><button class="btn" (click)="shortRest()">Descanso corto</button><button class="btn" (click)="rest()">Descanso largo</button></div> } }
       @case ('mag') { @if (s.castAbility) { <div class="stats three"><button (click)="info('CD de tus conjuros', '8 + competencia + ' + abName(s.castAbility) + '. Es lo que debe igualar quien haga una salvación contra tu conjuro.')"><b>{{ spellDC(s) }}</b>CD</button><button (click)="ask(spellHit(s, 'Ataque de conjuro'))"><b>{{ sg(spellAttack(s)!) }}</b>Ataque</button><button disabled><b>{{ abName(s.castAbility) }}</b>Aptitud</button></div> }
@@ -31,7 +33,8 @@ import { ABILITIES, Ability, abilityRoll, abName, Attack, attackRoll, Character,
     } }
     @if (card(); as k) { <div class="card" role="dialog" [attr.aria-label]="k.ask?.label ?? k.title"><div class="row between"><h3>{{ k.ask?.label ?? k.title }}@if (k.ask?.expr) { <span class="badge brass">{{ k.ask!.expr }}</span> }</h3><button class="btn ghost icon" (click)="card.set(null)" aria-label="Cerrar"><ui-icon name="close"/></button></div>
       @if (k.text) { <p>{{ k.text }}</p> } @if (k.ask?.why?.length) { <p class="muted small">{{ k.ask!.why.join(' · ') }}</p> }
-      @if (canRoll() && k.ask) { <div class="rb">@if (k.ask.expr) { <button class="btn primary" (click)="go(k.ask, '')"><ui-icon name="dice"/>{{ k.ask.damage ? 'Atacar' : 'Tirar' }}</button><button class="btn" (click)="go(k.ask, 'adv')">Ventaja</button><button class="btn" (click)="go(k.ask, 'dis')">Desventaja</button> } @if (k.ask.damage) { <button class="btn" (click)="dmg(k.ask, false)">{{ k.ask.expr ? 'Daño' : 'Tirar' }} {{ k.ask.damage }}</button>@if (k.ask.expr) { <button class="btn" (click)="dmg(k.ask, true)">Daño crítico</button> } }</div>@if (shake?.on() && shake!.target(); as t) { <p class="small muted sh"><ui-icon name="shake"/>{{ t.text }}</p> } }</div> }`,
+      @if (aim?.open()) { <aim-card/> }
+      @if (canRoll() && k.ask) { <div class="rb">@if (k.ask.expr) { <button class="btn primary" (click)="go(k.ask, '')"><ui-icon name="dice"/>{{ k.ask.damage || aim?.ready() ? 'Atacar' : 'Tirar' }}</button><button class="btn" (click)="go(k.ask, 'adv')">Ventaja</button><button class="btn" (click)="go(k.ask, 'dis')">Desventaja</button> } @if (k.ask.damage && !aim?.ready()) { <button class="btn" (click)="dmg(k.ask, false)">{{ k.ask.expr ? 'Daño' : 'Tirar' }} {{ k.ask.damage }}</button>@if (k.ask.expr) { <button class="btn" (click)="dmg(k.ask, true)">Daño crítico</button> } }</div>@if (shake?.on() && shake!.target(); as t) { <p class="small muted sh"><ui-icon name="shake"/>{{ t.text }}</p> } }</div> }`,
   styles: `:host{display:grid;gap:.9rem;align-content:start} .hp{display:grid;gap:.6rem} .big{font:700 1.7rem var(--serif);line-height:1} .big small{font-size:1rem;color:var(--muted)} .tmp{color:var(--sky)!important} .bar{height:12px;border-radius:9px;background:var(--felt);overflow:hidden} .bar i{display:block;height:100%;background:var(--leaf);transition:width .3s} .bar i.low{background:var(--wine)}
     .q{display:grid;grid-template-columns:1fr 78px 1fr;gap:.4rem} .q input{text-align:center} .res{display:flex;align-items:center;gap:.5rem} .death{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;align-items:center;padding:.7rem;border:1px solid var(--wine);border-radius:10px} .death span{display:flex;align-items:center;gap:.35rem} .pip{width:26px;height:26px;border-radius:50%;border:2px solid var(--muted);background:none;cursor:pointer;padding:0} .pip.on{background:var(--brass);border-color:var(--brass)} .pip.ok.on{background:var(--leaf);border-color:var(--leaf)} .pip.ko.on{background:var(--wine);border-color:var(--wine)}
     .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem} .stats.three{grid-template-columns:repeat(3,1fr)} .stats button{border:1px solid var(--line);border-radius:10px;background:var(--felt);color:var(--muted);font:400 .78rem var(--sans);padding:.45rem .1rem;cursor:pointer;min-width:0;min-height:58px} .stats b{display:block;font:700 1.15rem var(--serif);color:var(--paper);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -39,7 +42,7 @@ import { ABILITIES, Ability, abilityRoll, abName, Attack, attackRoll, Character,
     .abs{display:grid;grid-template-columns:repeat(6,1fr);gap:.35rem} .abs button{display:grid;justify-items:center;padding:.5rem 0;border:1px solid var(--line);border-radius:10px;background:var(--felt-3);color:inherit;font:inherit;cursor:pointer} .abs b{font:700 1.35rem var(--serif);line-height:1.2} .abs small{font-size:.8rem} .ls{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:0 .8rem} .ls button{display:flex;align-items:center;gap:.6rem;min-height:44px;border:0;border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transparent);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0 .3rem} .ls button:hover,.abs button:hover,.stats button:hover{border-color:var(--brass)}
     .dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--muted);flex:none} .dot.on{background:var(--brass);border-color:var(--brass)} .dot.two{box-shadow:0 0 0 2px var(--felt-2),0 0 0 4px var(--brass)}
     .atk{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .7rem;min-height:52px;padding:.5rem .8rem;border:1px solid var(--line);border-radius:10px;background:var(--felt-3);color:inherit;font:inherit;text-align:left;cursor:pointer} .atk small{flex-basis:100%} .atk:hover{border-color:var(--brass)} .lv{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;margin-top:.3rem} details{border-bottom:1px solid var(--line)} summary{min-height:44px;display:flex;align-items:center;cursor:pointer} details p{padding-bottom:.7rem;white-space:pre-wrap;color:var(--muted)} .txt{white-space:pre-wrap;overflow-wrap:anywhere} .money{display:flex;gap:1rem;flex-wrap:wrap}
-    .card{position:sticky;bottom:0;background:var(--felt-3);border:1px solid var(--brass);border-radius:14px;padding:.6rem .9rem .9rem;display:grid;gap:.5rem;box-shadow:0 -10px 30px #0009;z-index:3} .rb{display:flex;flex-wrap:wrap;gap:.4rem} .rb .btn{flex:1 1 30%} details .rb{padding-bottom:.8rem} .sh{display:flex;align-items:center;gap:.4rem}`,
+    .card{position:sticky;bottom:0;max-height:min(100%,80dvh);overflow-y:auto;background:var(--felt-3);border:1px solid var(--brass);border-radius:14px;padding:.6rem .9rem .9rem;display:grid;gap:.5rem;box-shadow:0 -10px 30px #0009;z-index:3} .rb{display:flex;flex-wrap:wrap;gap:.4rem} .rb .btn{flex:1 1 30%} details .rb{padding-bottom:.8rem} .sh{display:flex;align-items:center;gap:.4rem}`,
 })
 export class SheetView {
   readonly c = input.required<Character>(); readonly canRoll = input(false);
@@ -51,11 +54,16 @@ export class SheetView {
   readonly tabs = computed(() => { const s = this.s(); return [{ id: 'hab', label: 'Tiradas' }, { id: 'atq', label: 'Combate' }, ...(s && (s.castAbility || s.spells.length) ? [{ id: 'mag', label: 'Magia' }] : []), { id: 'eq', label: 'Equipo' }, { id: 'ras', label: 'Rasgos' }]; });
   readonly spells = computed(() => { const s = this.s(); return s ? Array.from({ length: 10 }, (_, level) => ({ level, slot: level ? s.slots[level - 1] : { max: 0, used: 0 }, items: s.spells.filter((p) => p.level === level) })).filter((g) => g.items.length || g.slot.max) : []; });
   /** Fuera de la mesa no hay dados ni sacudida. */
-  readonly shake = inject(Shake, { optional: true }); private readonly attacked = signal(false);
+  readonly shake = inject(Shake, { optional: true }); private readonly attacked = signal(false); readonly aim = inject(Aim, { optional: true }); private readonly id = computed(() => this.c().id);
   constructor() {
+    if (this.aim) {
+      const aim = this.aim; inject(DestroyRef).onDestroy(() => aim.close());
+      effect(() => { this.id(); untracked(() => this.card.set(null)); }); // la tarjeta es del personaje que estaba abierto
+      effect(() => { const i = this.canRoll() ? this.card()?.ask?.nth : undefined; untracked(() => (i === undefined ? aim.close() : aim.aim(this.id(), i))); });
+    }
     if (!this.shake) return;
     const s = this.shake; inject(DestroyRef).onDestroy(() => s.target.set(null));
-    effect(() => { const a = this.canRoll() ? this.card()?.ask : null; s.target.set(!a ? null : a.damage && (this.attacked() || !a.expr) ? { text: a.expr ? 'Sacude para tirar el daño' : 'Sacude para tirar', run: () => this.dmg(a, false) } : { text: a.damage ? 'Sacude para atacar' : 'Sacude para tirar', run: () => this.go(a, '') }); });
+    effect(() => { const a = this.canRoll() ? this.card()?.ask : null; s.target.set(!a ? null : this.aim?.ready() ? { text: `Sacude para atacar a ${this.aim.target()!.name}`, run: () => this.go(a, '') } : a.damage && (this.attacked() || !a.expr) ? { text: a.expr ? 'Sacude para tirar el daño' : 'Sacude para tirar', run: () => this.dmg(a, false) } : { text: a.damage ? 'Sacude para atacar' : 'Sacude para tirar', run: () => this.go(a, '') }); });
   }
   abName(a: Ability | '') { return a ? abName(a) : ''; }
   spellHit(s: Sheet, label: string): RollAsk { const n = spellAttack(s)!; return { label, d20: true, expr: `1d20${n < 0 ? n : `+${n}`}`, why: [`Competencia ${sg(prof(s))}`, `${this.abName(s.castAbility)} ${sg(mod(s.abilities[s.castAbility as Ability]))}`] }; }
@@ -64,11 +72,13 @@ export class SheetView {
   range(n: number) { return Array.from({ length: n }, (_, i) => i + 1); }
   ask(ask: RollAsk, text = '') { this.card.set({ ask, text }); }
   info(title: string, text: string) { this.card.set({ title, text }); }
-  attack(a: Attack) { this.attacked.set(false); this.card.set({ ask: attackRoll(a), text: a.damage ? (a.bonus ? `Si aciertas: ${a.damage}` : a.damage) : '' }); }
-  go(a: RollAsk, mode: '' | 'adv' | 'dis') { this.roll.emit({ label: a.label, expr: a.expr, mode }); if (a.damage) this.attacked.set(true); else this.card.set(null); }
+  attack(a: Attack, i: number) { this.attacked.set(false); this.card.set({ ask: attackRoll(a, i), text: a.damage ? (a.bonus ? `Si aciertas: ${a.damage}` : a.damage) : '' }); }
+  go(a: RollAsk, mode: '' | 'adv' | 'dis') { if (a.nth !== undefined && this.aim?.ready()) { this.aim.fire(mode); this.card.set(null); this.spend(a); return; } this.roll.emit({ label: a.label, expr: a.expr, mode }); if (a.damage) this.attacked.set(true); else this.card.set(null); }
   /** El crítico lo calcula el servidor: dobla los dados y aplica los rasgos de raza. */
   dmg(a: RollAsk, crit: boolean) {
-    this.roll.emit({ label: `${a.expr ? 'Daño de ' : ''}${a.label}${crit ? ' (crítico)' : ''}`, expr: a.damage!, mode: '', ...(crit ? { crit, attack: a.label } : {}) }); this.card.set(null);
+    this.roll.emit({ label: `${a.expr ? 'Daño de ' : ''}${a.label}${crit ? ' (crítico)' : ''}`, expr: a.damage!, mode: '', ...(crit ? { crit, attack: a.label } : {}) }); this.card.set(null); this.spend(a);
+  }
+  spend(a: RollAsk) {
     // «Gasta 1 de Aliento» en las notas descuenta el recurso.
     const use = /Gasta 1 de ([^.·\n]+)/.exec(a.why.join(' '))?.[1].trim(), k = use ? this.s()!.resources.findIndex((r) => r.label === use) : -1; if (k >= 0) this.res(k, -1);
   }
