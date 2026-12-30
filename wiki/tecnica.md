@@ -59,6 +59,11 @@
 - Spotify avisa `ready` cada vez que recarga su marco, también tras `loadEntity`. `frontend/public/spotify.js` solo carga al cambiar de canción o para colocarla una vez: llamarlo en cada aviso crea un bucle.
 - Los efectos se sintetizan en el navegador (`music/effects.ts`), sin ficheros. Usan el volumen y el silencio de la música.
 
+## Transiciones
+- Usan la API del navegador (View Transitions) desde el router. `core/transition.ts` decide el sentido según lo honda que esté cada página; al añadir una ruta, dale su nivel en `DEPTH`.
+- Cada ruta declara en `routes.ts` los datos que necesita (`first`). Se piden antes de enseñarla, con medio segundo de margen: sin eso la transición acabaría en una página vacía.
+- El navegador no entrega los toques a la página durante la transición: `touchThrough` la termina y pasa el toque a lo que haya debajo.
+
 ## Tutorial
 - Los pasos son datos (`frontend/src/app/tour/steps.ts`): texto, control que se señala, pestaña que abrir y, si se practica, qué debe cambiar. Un paso cuyo control no está en pantalla se salta.
 - Al cambiar un `aria-label` o un `data-tour`, revisa los pasos: `tour.spec.ts` recorre todos y falla si uno no aparece.

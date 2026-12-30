@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { get, post } from '../core/api';
+import { get, now, post } from '../core/api';
 import { Look } from '../core/look';
 import { Toast } from '../core/toast';
 import { Tour } from '../tour/tour';
@@ -35,7 +35,7 @@ export class HomePage {
   readonly list = signal<any[] | null>(null); readonly creating = signal(false); name = ''; description = '';
   readonly groups = computed(() => [{ title: 'Diriges', items: (this.list() ?? []).filter((c) => c.isDM) }, { title: 'Juegas', items: (this.list() ?? []).filter((c) => !c.isDM) }]);
   private readonly tour = inject(Tour);
-  constructor() { this.toast.try(async () => { this.list.set(await get('/campaigns')); this.tour.offer('inicio'); }); inject(DestroyRef).onDestroy(() => this.tour.leave('inicio')); }
+  constructor() { this.toast.try(async () => { this.list.set(now('/campaigns') ?? await get('/campaigns')); this.tour.offer('inicio'); }); inject(DestroyRef).onDestroy(() => this.tour.leave('inicio')); }
   readonly busy = signal(false);
   async restore(i: HTMLInputElement) {
     const f = i.files?.[0]; i.value = ''; if (!f) return; this.busy.set(true);

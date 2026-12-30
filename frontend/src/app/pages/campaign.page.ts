@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { del, get, patch, post } from '../core/api';
+import { del, get, now, patch, post } from '../core/api';
 import { Session } from '../core/session';
 import { Look } from '../core/look';
 import { watchMembers } from '../core/members';
@@ -64,7 +64,7 @@ export class CampaignPage implements OnInit {
   /** Irse o borrar la campaña cierra el aviso en vivo: sin pararlo antes parecería una expulsión. */
   private async quit(url: string, done?: string) { this.stop?.(); if (await this.toast.try(() => del(url), done)) this.router.navigate(['/']); else this.watch(); }
   async load() {
-    const c = await this.toast.try(() => get(`/campaigns/${this.id()}`));
+    const url = `/campaigns/${this.id()}`, c = now(url) ?? await this.toast.try(() => get(url));
     if (!c) { this.router.navigate(['/']); return; }
     this.c.set(c); this.look.set(c.theme); if (c.isDM) this.tour.offer('campana'); this.name = c.name; this.description = c.description;
   }

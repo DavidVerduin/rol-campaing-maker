@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { get, post } from '../core/api';
+import { get, now, post } from '../core/api';
 import { Toast } from '../core/toast';
 import { Topbar } from '../ui/topbar';
 
@@ -13,6 +13,6 @@ import { Topbar } from '../ui/topbar';
 export class JoinPage implements OnInit {
   readonly code = input.required<string>(); readonly inv = signal<any>(null); readonly error = signal('');
   private readonly router = inject(Router); private readonly toast = inject(Toast);
-  async ngOnInit() { try { this.inv.set(await get(`/invites/${this.code()}`)); } catch (e: any) { this.error.set(e.message); } }
+  async ngOnInit() { try { const u = `/invites/${this.code()}`; this.inv.set(now(u) ?? await get(u)); } catch (e: any) { this.error.set(e.message); } }
   async join() { const r = await this.toast.try(() => post(`/invites/${this.code()}`)); if (r) this.router.navigate(['/campana', r.id]); }
 }

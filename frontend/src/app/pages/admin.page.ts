@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { get, patch } from '../core/api';
+import { get, now, patch } from '../core/api';
 import { Session } from '../core/session';
 import { Toast } from '../core/toast';
 import { Topbar } from '../ui/topbar';
@@ -20,7 +20,7 @@ import { Topbar } from '../ui/topbar';
 export class AdminPage {
   readonly s = inject(Session); private readonly toast = inject(Toast); readonly data = signal<any>(null);
   constructor() { this.load(); }
-  load() { return this.toast.try(async () => this.data.set(await get('/admin'))); }
+  load() { return this.toast.try(async () => this.data.set(now('/admin') ?? await get('/admin'))); }
   mb(b: number) { return Math.round(b / 104857.6) / 10; }
   async reg(v: boolean) { await this.toast.try(() => patch('/admin/settings', { registrationOpen: v }), v ? 'Registro abierto' : 'Registro cerrado'); this.load(); }
   async quota(u: any, v: string) { await this.toast.try(() => patch(`/admin/users/${u.id}`, { quotaMb: v === '' ? null : Number(v) }), 'Cuota guardada'); this.load(); }
