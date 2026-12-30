@@ -33,7 +33,7 @@ test('jugador: practica con su ficha y sus dados', async ({ browser }, info) => 
   for (const s of TOURS['mesa-jugador'].slice(3)) {
     if (s.title === 'Crea tu personaje') continue; // ya tiene
     await fits(P, s.title); if (s.title === 'Mi ficha') await shot(P, info, '184-mi-ficha');
-    if (s.goal) { await P.getByRole('button', { name: /^Tirar 1d20/ }).click(); await expect(P.getByText(s.done!)).toBeVisible(); await shot(P, info, '185-tirada'); }
+    if (s.goal) { await P.getByRole('button', { name: /^Tirar 1d20/ }).click(); await expect(P.getByText(s.done!)).toBeVisible(); await shot(P, info, '185-tirada'); continue; } // avanza solo
     await next(P);
   }
   await expect(card(P)).toHaveCount(0); if (info.project.name !== 'pc') await P.locator('aside nav').last().getByRole('tab', { name: 'Dados' }).click();

@@ -3,7 +3,7 @@ import type { Die } from './model';
 
 /** Dados 3D. No hay física: el servidor ya ha decidido el resultado y cada dado rueda hasta enseñar esa cara. */
 interface Face { n: Vector3; c: Vector3; up: Vector3; right: Vector3; pts: [number, number][]; rad: number; }
-interface Model { geo: BufferGeometry; faces: Face[]; labels: string[]; }
+export interface Model { geo: BufferGeometry; faces: Face[]; labels: string[]; }
 type Kind = '4' | '6' | '8' | '10' | '12' | '20' | 'tens' | 'ones';
 const FONT: Record<Kind, number> = { 4: .3, 6: .5, 8: .32, 10: .34, 12: .44, 20: .27, tens: .27, ones: .34 };
 
@@ -13,7 +13,7 @@ function kiteGeometry(r: number) {
   return new BufferGeometry().setAttribute('position', new Float32BufferAttribute(out, 3));
 }
 /** Agrupa los triángulos en caras y le da a cada una su trozo de textura con el número. */
-function model(kind: Kind): Model {
+export function model(kind: Kind): Model {
   const src = { 4: () => new TetrahedronGeometry(1.55), 6: () => new BoxGeometry(1.75, 1.75, 1.75), 8: () => new OctahedronGeometry(1.45), 12: () => new DodecahedronGeometry(1.35), 20: () => new IcosahedronGeometry(1.45), 10: () => kiteGeometry(1.45), tens: () => kiteGeometry(1.45), ones: () => kiteGeometry(1.45) }[kind]();
   const pos = (src.index ? src.toNonIndexed() : src).attributes['position'], groups: { n: Vector3; p: Vector3[] }[] = [];
   for (let i = 0; i < pos.count; i += 3) {
@@ -39,7 +39,7 @@ function model(kind: Kind): Model {
   const geo = new BufferGeometry(); geo.setAttribute('position', new Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new Float32BufferAttribute(M, 3)); geo.setAttribute('uv', new Float32BufferAttribute(U, 2));
   return { geo, faces, labels: num.map((v) => (kind === 'tens' ? `${v % 10}0` : kind === 'ones' ? `${v % 10}` : `${v}`)) };
 }
-function texture(m: Model, kind: Kind, hue: number, sat: number) {
+export function texture(m: Model, kind: Kind, hue: number, sat: number) {
   const N = m.faces.length, cols = Math.ceil(Math.sqrt(N)), rows = Math.ceil(N / cols), S = 192, cv = document.createElement('canvas'); cv.width = cols * S; cv.height = rows * S;
   const g = cv.getContext('2d')!; g.fillStyle = `hsl(${hue} ${sat}% 36%)`; g.fillRect(0, 0, cv.width, cv.height); g.textAlign = 'center'; g.textBaseline = 'middle';
   m.faces.forEach((f, i) => {

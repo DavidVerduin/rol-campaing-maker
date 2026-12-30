@@ -10,6 +10,8 @@ La primera vez, cada pantalla se ofrece a enseñarte cómo funciona. Para repeti
 3. En **Escenarios**, crea uno: dibújalo, pide uno al azar (mazmorra, cueva, bosque o taberna) o usa una imagen.
 4. Pulsa **Abrir mesa**. Lo que prepares en un escenario no se ve hasta que pulses «Mostrar a los jugadores».
 
+El dado del fondo de la entrada es para jugar: tócalo y sale rodando. Si has entrado con conexión segura, también se mueve al agitar el móvil.
+
 ## Qué puede hacer el DM
 - **Dibujar mapas**: arrastra para crear salas y los muros salen solos. Hay puertas, puertas secretas, 42 objetos, rótulos y cuatro acabados. También se dibuja en plena partida. Pulsa una puerta para abrirla.
 - **Fichas** de jugadores, PNJ y enemigos con imagen, contadores y estados. La vida es el anillo que rodea la ficha; el maná y lo demás, círculos pequeños. Con rayas, solo lo ves tú. Se pueden ocultar.

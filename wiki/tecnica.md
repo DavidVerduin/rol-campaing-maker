@@ -77,6 +77,12 @@
 - Cada ruta declara en `routes.ts` los datos que necesita (`first`). Se piden antes de enseñarla, con medio segundo de margen: sin eso la transición acabaría en una página vacía.
 - El navegador no entrega los toques a la página durante la transición: `touchThrough` la termina y pasa el toque a lo que haya debajo.
 
+## Dado de la entrada
+- `dice/tumble.ts` es la única física de la aplicación: un d20 que choca por sus vértices contra el suelo y cuatro paredes, en pasos fijos de 1/240 s. Los dados de la mesa siguen siendo una animación hacia el resultado que ya ha dado el servidor.
+- `dice/loose-die.ts` lo dibuja en un lienzo pequeño que sigue al dado, en vez de pintar la pantalla entera. Parado no gasta: solo hay fotogramas mientras se mueve y con la pestaña a la vista.
+- El mismo empujón acaba siempre igual. Por eso antes de soltarlo prueba unos cuantos al azar y elige uno que no lo deje tapado por el formulario.
+- El número que sale es un adorno: no pasa por el servidor.
+
 ## Tutorial
 - Los pasos son datos (`frontend/src/app/tour/steps.ts`): texto, control que se señala, pestaña que abrir y, si se practica, qué debe cambiar. Un paso cuyo control no está en pantalla se salta.
 - Al cambiar un `aria-label` o un `data-tour`, revisa los pasos: `tour.spec.ts` recorre todos y falla si uno no aparece.
