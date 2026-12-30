@@ -37,7 +37,7 @@ export class TurnBar {
       const ids = this.rows().map((o) => o.t.id), l = this.list()?.nativeElement, calm = !this.m.fight()?.easy || matchMedia('(prefers-reduced-motion:reduce)').matches; if (!l) return this.was.clear();
       ([...l.children] as HTMLElement[]).forEach((e, i) => { const x = e.offsetLeft, o = this.was.get(ids[i]); this.was.set(ids[i], x); if (!calm && o !== undefined && o !== x) e.animate([{ transform: `translateX(${o - x}px)` }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.3,.7,.2,1)' }); });
     });
-    let was = false; effect(() => { const n = this.mine(); if (n && !was) try { navigator.vibrate?.(200); } catch { /* sin vibración */ } was = n; });
+    let was = false; effect(() => { const n = this.mine(); if (n && !was && navigator.userActivation?.hasBeenActive !== false) try { navigator.vibrate?.(200); } catch { /* sin vibración */ } was = n; });
     effect(() => { if (this.cur()) setTimeout(() => { const l = this.list()?.nativeElement, c = l?.querySelector<HTMLElement>('.cur'); if (l && c) l.scrollTo({ left: c.offsetLeft - l.clientWidth / 2 + c.clientWidth / 2, behavior: 'smooth' }); }); });
   }
   roll(t: Token) { const c = this.m.mine().find((x) => x.id === t.characterId); if (c?.sheet) this.dice.roll({ ...initRoll(c.sheet), mode: '' }, c.id); }
