@@ -2,6 +2,7 @@
 
 | Fecha | Tarea | Cambio | PR / commit |
 |---|---|---|---|
+| 2026-12-29 | T22 | Elegir una ficha ya no mueve el mapa; para centrarla hay un botón. Al abrir un panel solo se desplaza si taparía la ficha | rama `fix/T22-mapa-quieto` |
 | 2026-12-29 | T21 | El reproductor de Spotify ya no se recarga en bucle al entrar con una canción empezada, y arranca por donde va la mesa | rama `fix/T21-spotify-bucle` |
 | 2026-12-28 | #42 | Seguridad: tope de contraseñas calculadas a la vez, publicación solo en IPv4, límites del contenedor y acciones del CI fijadas | rama `fix/42-seguridad` |
 | 2026-12-25 | T20 | Los campos de los diálogos vuelven a coger el foco al tocarlos; el puerto 4301 redirige a HTTPS | rama `fix/T20-movil` |

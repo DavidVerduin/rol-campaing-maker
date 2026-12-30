@@ -39,4 +39,5 @@ Dudas resueltas con la opción más lógica. Si alguna no te encaja, cámbiala a
 | Áreas | Un solo botón, «Medir», para la regla y las cuatro formas. El tamaño sale de arrastrar, en casillas enteras | El jugador no gana botones. Todas las áreas de 5e son múltiplos de 1,5 m |
 | Efectos de sonido | Sintetizados con código, no grabados | Sin licencias, descargas ni cuota. Suenan menos realistas que una grabación |
 | Tutorial | Uno por pantalla, sobre los controles reales. Lo ya visto se guarda en la cuenta | Un vídeo o un manual aparte envejecen. En la cuenta no se repite al cambiar de dispositivo ni al pasar a HTTPS |
+| Mapa quieto | Elegir una ficha nunca mueve el mapa. Centrar es un botón aparte y los paneles tapan el mapa en vez de reencuadrarlo | El salto desorienta justo cuando se está mirando algo. Se paga con un toque más para ir a una ficha lejana |
 | Nombre del repo | Se respeta `rol-campaing-maker` | Renombrarlo es decisión del propietario |

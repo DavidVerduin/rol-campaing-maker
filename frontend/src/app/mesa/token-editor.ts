@@ -9,7 +9,7 @@ import { Mesa } from './store';
 @Component({
   selector: 'mesa-token-editor', imports: [FormsModule, Icon, ImageField], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@let t = token();
-    <div class="row between"><h2 class="ell grow">{{ t.name }}</h2><button class="btn ghost icon" (click)="m.selectedId.set(null)" aria-label="Cerrar ficha"><ui-icon name="close"/></button></div>
+    <div class="row between"><h2 class="ell grow">{{ t.name }}</h2><button class="btn ghost icon" (click)="focus.emit()" aria-label="Centrar en el mapa" title="Centrar en el mapa"><ui-icon name="target"/></button><button class="btn ghost icon" (click)="m.selectedId.set(null)" aria-label="Cerrar ficha"><ui-icon name="close"/></button></div>
     @for (b of t.bars; track $index) { <div class="bar"><i [style.background]="b.color" [style.width.%]="b.max ? b.value / b.max * 100 : 0"></i><span class="ell">{{ b.label }}</span><b class="num">{{ b.value }} / {{ b.max }}</b></div>
       <form class="q" (ngSubmit)="apply($index, amt.value); amt.value = ''"><button type="button" class="btn" (click)="apply($index, '-' + (amt.value || 1)); amt.value = ''" [attr.aria-label]="'Restar a ' + b.label"><ui-icon name="minus"/></button><input #amt inputmode="numeric" placeholder="cantidad" [attr.aria-label]="'Cantidad para ' + b.label"><button type="button" class="btn" (click)="apply($index, '+' + (amt.value || 1)); amt.value = ''" [attr.aria-label]="'Sumar a ' + b.label"><ui-icon name="plus"/></button></form> }
     <div class="row"><button class="btn grow" [class.on]="t.hidden" (click)="set({ hidden: !t.hidden })"><ui-icon [name]="t.hidden ? 'eyeoff' : 'eye'"/>{{ t.hidden ? 'Oculta' : 'Visible' }}</button>@if (!t.linked) { <button class="btn icon" (click)="copy()" aria-label="Duplicar ficha" title="Duplicar"><ui-icon name="copy"/></button> }<button class="btn icon danger" (click)="remove()" aria-label="Borrar ficha" title="Borrar"><ui-icon name="trash"/></button></div>
@@ -33,7 +33,7 @@ import { Mesa } from './store';
     .be{display:grid;grid-template-columns:1fr 74px 44px 44px 44px;gap:.3rem} .be input{padding-inline:.4rem}`,
 })
 export class TokenEditor {
-  readonly token = input.required<Token>(); readonly sheet = output<string>(); readonly m = inject(Mesa); readonly conditions = CONDITIONS;
+  readonly token = input.required<Token>(); readonly sheet = output<string>(); readonly focus = output(); readonly m = inject(Mesa); readonly conditions = CONDITIONS;
   readonly lights = [{ v: 0, n: 'Ninguna' }, { v: 2, n: 'Vela (3 m)' }, { v: 8, n: 'Antorcha (12 m)' }, { v: 12, n: 'Farol (18 m)' }];
   turn() { return this.m.scene()?.combat?.order.find((o) => o.id === this.token().id); }
   set(b: Partial<Token>) { return this.m.patchToken(this.token().id, b); }
