@@ -32,12 +32,14 @@ export function sceneFor(db, sceneId, user, isDM) {
 }
 /**
  * Una tirada, según quién la mira. De un ataque, el jugador sabe si acierta y cuánto daño hace, pero no la CA, ni la vida que se ha restado,
- * ni a quién iba si entonces no veía al objetivo.
+ * ni a quién iba si entonces no veía al objetivo. En un combate fácil (`steps`), tampoco quién ataca si no lo veía; de los que sí, sabe cuál es su ficha.
  */
 export function rollFor(r, user, isDM) {
   if (isDM) return r;
   if (r.secret) return null;
-  return r.hits ? { ...r, hits: r.hits.map(({ ac: _a, tid: _t, life: _l, took: _k, skip: _s, asked: _q, seen, who, ...h }) => ({ ...h, who: !seen || seen.includes(user.id) ? who : '' })) } : r;
+  if (!r.hits) return r;
+  const { from, fromSeen, ...q } = r, on = (l) => !l || l.includes(user.id);
+  return { ...q, ...(from && on(fromSeen) ? { from } : {}), ...(on(fromSeen) ? {} : { name: 'Alguien que no ves' }), hits: r.hits.map(({ ac: _a, tid, life: _l, took: _k, skip: _s, asked: _q, seen, who, ...h }) => ({ ...h, who: on(seen) ? who : '', ...(r.steps && on(seen) ? { tid } : {}) })) };
 }
 /** Los dados de iniciativa de quienes ve cada uno. Sin los demás: contar los dados delataría a los ocultos. */
 export function initiativeFor(db, sceneId, dice, user, isDM) {

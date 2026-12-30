@@ -4,7 +4,9 @@ import { table } from './seed';
 
 const expect = base.configure({ timeout: 15_000 }); // con los dados rodando, este navegador va a tirones
 const view = (p: Page) => p.locator('mesa-board svg.top > g').getAttribute('transform');
-const who = (p: Page) => p.locator('turn-duel .sd:not(.to) .cd:not(.out)'), goal = (p: Page) => p.locator('turn-duel .to .cd:not(.out)');
+const who = (p: Page) => p.locator('turn-bar turn-duel .sd:not(.to) .cd:not(.out)'), goal = (p: Page) => p.locator('turn-bar turn-duel .to .cd:not(.out)');
+/** El ataque por pasos tiene su propia prueba: aquí se salta. */
+const skip = async (p: Page) => { await p.locator('strike-stage .skip').click({ timeout: 8000 }).catch(() => {}); await expect(p.locator('strike-stage.on')).toHaveCount(0); };
 const box = async (l: ReturnType<typeof who>) => (await l.boundingBox())!;
 
 test('combate fácil: quien actúa y su objetivo en grande, con un panel para cada uno', async ({ browser }, info) => {
@@ -24,7 +26,7 @@ test('combate fácil: quien actúa y su objetivo en grande, con un panel para ca
     if (wide) { expect(a.width).toBeGreaterThan(180); expect(a.height).toBeGreaterThan(270); } else expect(a.height).toBeLessThan(100);
     expect(await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('mesa-board'), [a.x + a.width / 2, a.y + a.height / 2])).toBe(true);
   }
-  await shot(P, info, '370-jugador'); await panel.getByRole('button', { name: 'Atacar' }).click(); await expect(panel.locator('.card')).toHaveCount(0); await expect(goal(P)).toContainText('Goblin 1'); expect(await view(P)).toBe(at); expect(await view(D)).toBe(dat);
+  await shot(P, info, '370-jugador'); await panel.getByRole('button', { name: 'Atacar' }).click(); await expect(panel.locator('.card')).toHaveCount(0); await skip(P); await skip(D); await expect(goal(P)).toContainText('Goblin 1'); expect(await view(P)).toBe(at); expect(await view(D)).toBe(dat);
   // Puede pasar a la ficha completa, y se recuerda
   await panel.getByRole('radio', { name: 'Completa' }).click(); await expect(panel.getByRole('tab', { name: 'Tiradas' })).toBeVisible(); await P.reload(); await expect(who(P)).toContainText('Lía'); if (!wide) await P.getByRole('tab', { name: 'Mi ficha' }).click(); await expect(panel.getByRole('tab', { name: 'Tiradas' })).toBeVisible(); await panel.getByRole('radio', { name: 'Combate' }).click(); await expect(panel.getByRole('tab', { name: 'Tiradas' })).toHaveCount(0);
   // Termina su turno: paso rápido al siguiente

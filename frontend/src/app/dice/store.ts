@@ -24,11 +24,13 @@ export class Dice {
   show: (r: Roll) => Promise<void> = async () => {};
   /** También lo registra el escenario: vuelve a enseñar un resultado que ha cambiado, sin dados. */
   again: (r: Roll) => void = () => {};
+  /** Combate fácil: lo registra la pantalla que cuenta el ataque por pasos. */
+  tell: (r: Roll) => Promise<void> = async () => {};
   private readonly newer = signal<Record<number, Roll>>({});
   latest(r: Roll) { return this.newer()[r.id] ?? r; }
   constructor() {
     this.m.listen('state', (s) => this.log.set(s.rolls ?? []));
-    this.m.listen('roll', async ({ roll }) => { await this.show(roll); this.log.update((l) => (l.some((x) => x.id === roll.id) ? l : [this.latest(roll), ...l].sort((a, b) => b.id - a.id).slice(0, 30))); });
+    this.m.listen('roll', async ({ roll }) => { await (roll.steps ? this.tell(roll) : this.show(roll)); this.log.update((l) => (l.some((x) => x.id === roll.id) ? l : [this.latest(roll), ...l].sort((a, b) => b.id - a.id).slice(0, 30))); });
     // El DM ha decidido sobre un ataque ya tirado. Puede llegar mientras aquí los dados aún ruedan.
     this.m.listen('rolled', ({ roll }) => { this.newer.update((l) => ({ ...l, [roll.id]: roll })); const old = this.log().find((x) => x.id === roll.id); this.log.update((l) => l.map((x) => (x === old ? roll : x)));
       if (old?.hits?.some((h, i) => h.hit === null && roll.hits[i].hit !== null)) this.again(roll); }); // no se sabía si acertaba y ya se sabe
