@@ -27,7 +27,7 @@ export function sceneFor(db, sceneId, user, isDM) {
   const sees = sightFor(s, user.id);
   s.combat = combatView(s, sees);
   const { notes: _n, ...pub } = s;
-  return { ...pub, design: designFor(row, s), fog: s.fog.on ? s.fog : { on: false, ops: [] }, viewers: s.light.on ? viewersOf(s, user.id).map((t) => t.id) : [], tokens: s.tokens.filter((t) => sees(t)).map((t) => ({ ...t, characterId: t.linked ? t.characterId : null, bars: t.bars.filter((b) => b.visible) })) };
+  return { ...pub, design: designFor(row, s), fog: s.fog.on ? s.fog : { on: false, ops: [] }, viewers: s.light.on ? viewersOf(s, user.id).map((t) => t.id) : [], tokens: s.tokens.filter((t) => sees(t)).map(({ detailSet: _d, ...t }) => ({ ...t, characterId: t.linked ? t.characterId : null, bars: t.bars.filter((b) => b.visible) })) };
 }
 /**
  * Una tirada, según quién la mira. De un ataque, el jugador sabe si acierta y cuánto daño hace, pero no la CA, ni la vida que se ha restado,

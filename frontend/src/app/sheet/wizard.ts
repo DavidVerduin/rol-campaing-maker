@@ -4,6 +4,7 @@ import { type ClassInfo } from '../manual/classes';
 import { DRAGONS, type Race } from '../manual/races';
 import { spellHead } from '../manual/spell-text';
 import { Icon } from '../ui/icon';
+import { GENERIC, PC_ICONS, plate } from '../ui/icons';
 import { ImageField } from '../ui/library';
 import { ABILITIES, type Ability, abName, mod, sg, type Sheet, SKILLS } from './model';
 
@@ -25,6 +26,7 @@ import { ABILITIES, type Ability, abName, mod, sg, type Sheet, SKILLS } from './
         @if (c.cls.cantrips) { @for (g of magic(); track g.key) { <h3>{{ g.title }} <small class="muted">{{ c[g.key].length }} de {{ g.max }}</small></h3><div class="sp">@for (s of g.list; track s.name) { <label><input type="checkbox" [checked]="c[g.key].includes(s.name)" [disabled]="!c[g.key].includes(s.name) && c[g.key].length >= g.max" (change)="toggle(g.key, s.name, g.max)"><span><b>{{ s.name }}</b><small class="muted">{{ s.text }}</small></span></label> }</div> } } } }
       @case (4) { @if (ch(); as c) { @if (sheet(); as s) { <div class="who"><label class="field grow"><span>¿Cómo se llama?</span><input [value]="name()" maxlength="60" placeholder="Nombre del personaje" (input)="name.set($any($event.target).value)" aria-label="Nombre del personaje"></label><label class="field grow"><span>A qué se dedicaba (opcional)</span><input [value]="c.background" maxlength="80" placeholder="Soldado, ladrona, sabio…" (change)="set({ background: $any($event.target).value })"></label></div>
         <ui-image-field label="Retrato (opcional)" [round]="true" icons="pc" [max]="512" [value]="portrait()" (changed)="portrait.set($event)"/>
+        <ui-image-field label="Imagen de detalle, en grande (opcional)" [detail]="true" icons="pc" [max]="1600" [value]="detail() ?? shown()" [removable]="!!detail()" (changed)="detail.set($event)"/>
         <div class="sum"><b>{{ s.race }} · {{ s.className }}</b><span>Vida <b class="num">{{ s.hp!.max }}</b></span><span>CA <b class="num">{{ s.ac }}</b></span><span>Velocidad <b>{{ s.speed }}</b></span>@if (s.darkvision) { <span>Ve a oscuras <b>{{ s.darkvision }} m</b></span> }
           @for (a of s.attacks; track a.name) { <span>{{ a.name }} <b>{{ a.bonus }} {{ a.damage }}</b></span> }</div>
         @if (auto(s).length) { <p class="small muted">En la mesa actúan solos: {{ auto(s) }}.</p> } } } }
@@ -38,9 +40,11 @@ import { ABILITIES, type Ability, abName, mod, sg, type Sheet, SKILLS } from './
     .who{display:flex;flex-wrap:wrap;gap:.7rem} .who .field{flex-basis:220px} .sum{display:flex;flex-wrap:wrap;gap:.35rem 1.1rem;padding:.8rem 1rem;border:1px solid var(--line);border-radius:12px} .sum>b{flex-basis:100%;font:700 1.15rem var(--serif);color:var(--brass)} .nav{display:flex;gap:.6rem;position:sticky;bottom:0;margin:0 -1.1rem -1.1rem;padding:.8rem 1.1rem calc(.8rem + env(safe-area-inset-bottom));background:var(--felt-2);border-top:1px solid var(--line)}`,
 })
 export class CharWizard {
-  readonly cancelled = output<void>(); readonly done = output<{ name: string; portraitId: string | null; sheet: Partial<Sheet> }>(); private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
-  readonly steps = ['Raza', 'Clase', 'Números', 'Talentos', 'Nombre']; readonly step = signal(0); readonly race = signal<Race | null>(null); readonly cls = signal<ClassInfo | null>(null); readonly ch = signal<Choice | null>(null); readonly name = signal(''); readonly portrait = signal<string | null>(null); readonly busy = signal(false);
+  readonly cancelled = output<void>(); readonly done = output<{ name: string; portraitId: string | null; detailId: string | null; sheet: Partial<Sheet> }>(); private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
+  readonly steps = ['Raza', 'Clase', 'Números', 'Talentos', 'Nombre']; readonly step = signal(0); readonly race = signal<Race | null>(null); readonly cls = signal<ClassInfo | null>(null); readonly ch = signal<Choice | null>(null); readonly name = signal(''); readonly portrait = signal<string | null>(null); readonly detail = signal<string | null>(null); readonly busy = signal(false);
   readonly RACES = RACES; readonly CLASSES = CLASSES; readonly AB = ABILITIES; readonly SK = SKILLS; readonly DRAGONS = DRAGONS; readonly ARRAY = [15, 14, 13, 12, 10, 8]; readonly abName = abName; readonly mod = mod; readonly sg = sg; readonly total = total; readonly why = why; readonly pastPicks = pastPicks; readonly spreadFor = spreadFor; readonly spellHead = spellHead;
+  /** La que tendrá si no elige otra: su retrato en grande o la lámina de su clase. */
+  readonly shown = computed(() => { const p = this.portrait(); return plate(p ?? PC_ICONS.find((i) => i.name === this.cls()?.name)?.id ?? GENERIC); });
   readonly sheet = computed(() => { const c = this.ch(); return c && build(c); });
   readonly magic = computed(() => { const c = this.ch()!; return [{ key: 'cantrips' as const, title: 'Trucos, sin límite de uso', max: c.cls.cantrips ?? 0, list: options(c.cls, 0) }, { key: 'spells' as const, title: 'Conjuros de nivel 1', max: spellPicks(c), list: options(c.cls, 1) }]; });
   readonly missing = computed(() => {
@@ -62,5 +66,5 @@ export class CharWizard {
   /** Con el cupo lleno, la nueva sustituye a la más antigua: así no hay que desmarcar antes. */
   toggle(k: 'skills' | 'past' | 'cantrips' | 'spells' | 'free', v: string, max: number) { const l = this.ch()![k] as string[]; this.set({ [k]: l.includes(v) ? l.filter((x) => x !== v) : [...l, v].slice(-max) }); }
   go(d: number) { this.step.update((s) => s + d); this.el.nativeElement.closest('dialog')?.scrollTo(0, 0); }
-  finish() { this.busy.set(true); this.done.emit({ name: this.name().trim(), portraitId: this.portrait(), sheet: this.sheet()! }); setTimeout(() => this.busy.set(false), 3000); }
+  finish() { this.busy.set(true); this.done.emit({ name: this.name().trim(), portraitId: this.portrait(), detailId: this.detail(), sheet: this.sheet()! }); setTimeout(() => this.busy.set(false), 3000); }
 }

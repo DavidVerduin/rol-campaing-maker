@@ -35,6 +35,11 @@
 - En la base van en la columna `icon`; `image_id` solo admite medios subidos y, si lo hay, manda.
 - Añadir uno: el SVG en esa carpeta, su fila en `LICENCIA.md` y su nombre en `frontend/src/app/ui/icons.ts`. El de una criatura del bestiario se llama como ella, sin tildes y con guiones.
 
+## Imagen de detalle
+- Cada icono tiene su lámina en `backend/src/icons/detalle/`, con el identificador `det:nombre`. Son dibujos propios: los genera `scripts/laminas.mjs` y se guardan ya generados.
+- `detailRef`, en `icons.js`, decide cuál toca: la elegida; si no, la imagen de la ficha; si tampoco hay, la lámina de su icono, la de su clase o la genérica. Nunca falta. En la base solo se guarda la elegida (`detail_id` o `detail_icon`).
+- Una ficha de PNJ o enemigo usa la de su hoja mientras tenga la misma imagen que ella. Si el DM le cambia la imagen, es un disfraz y la de la hoja no se envía.
+
 ## Visión
 - `backend/src/vision.js` calcula qué fichas ve cada jugador: línea de visión entre muros y puertas cerradas, luces y visión en la oscuridad. Las demás no se envían, ni siquiera al arrastrarlas.
 - El navegador dibuja la oscuridad (`sight.ts`) y recuerda en ese dispositivo lo ya explorado.

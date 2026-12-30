@@ -1,7 +1,7 @@
 export interface Grid { type: 'square' | 'hex' | 'none'; size: number; ox: number; oy: number; color: string; opacity: number; snap: boolean; unit: number; }
 export interface Bar { label: string; value: number; max: number; color: string; visible: boolean; }
 export type Kind = 'pc' | 'npc' | 'enemy';
-export interface Token { id: string; sceneId: string; characterId: string | null; ownerId: string | null; linked: boolean; kind: Kind; name: string; imageId: string | null; x: number; y: number; size: number; hidden: boolean; bars: Bar[]; conditions: string[]; /** Casillas que ilumina. */ light: number; /** Casillas que ve a oscuras. */ dark: number; }
+export interface Token { id: string; sceneId: string; characterId: string | null; ownerId: string | null; linked: boolean; kind: Kind; name: string; imageId: string | null; /** Imagen de detalle; siempre hay una. */ detailId: string; /** Puesta a mano en esta ficha (solo lo sabe el DM). */ detailSet?: boolean; x: number; y: number; size: number; hidden: boolean; bars: Bar[]; conditions: string[]; /** Casillas que ilumina. */ light: number; /** Casillas que ve a oscuras. */ dark: number; }
 export type FogOp = { t: 'rect'; x: number; y: number; w: number; h: number; show: boolean } | { t: 'brush'; p: number[]; r: number; show: boolean };
 export interface Combat { round: number; current: string | null; order: { id: string; init: number | null }[]; }
 import type { Design } from './design';

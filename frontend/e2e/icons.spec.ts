@@ -23,7 +23,7 @@ test('los iconos salen solos en las criaturas y se eligen para personajes y fich
   // El DM lo coloca y cambia el icono de otra ficha; la mesa lo ve
   const pc = (await call(D.api, 'GET', `/campaigns/${c.id}/characters`)).find((x: any) => x.kind === 'pc'); await call(D.api, 'POST', `/scenes/${s.id}/tokens`, { characterId: pc.id, x: 595, y: 245 });
   await p.goto(`/mesa/${c.id}`); await expect.poll(() => seen(p)).toEqual(['ico:generico', 'ico:goblin', 'ico:lobo', 'ico:mago']);
-  await d.locator('mesa-tokens .tk', { hasText: 'Posadera' }).click(); await d.getByRole('button', { name: 'Cambiar' }).click(); await expect(d.locator('.ics button')).toHaveCount(33); await d.waitForTimeout(300); await shot(d, info, '312-todos'); await d.getByRole('button', { name: 'Icono Sectario' }).click();
+  await d.locator('mesa-tokens .tk', { hasText: 'Posadera' }).click(); await d.getByRole('button', { name: 'Cambiar' }).first().click(); await expect(d.locator('.ics button')).toHaveCount(33); await d.waitForTimeout(300); await shot(d, info, '312-todos'); await d.getByRole('button', { name: 'Icono Sectario' }).click();
   await expect.poll(() => seen(p)).toEqual(['ico:goblin', 'ico:lobo', 'ico:mago', 'ico:sectario']);
   await p.waitForTimeout(400); await shot(p, info, '313-mesa'); await d.getByRole('button', { name: 'Cerrar ficha' }).click(); await d.waitForTimeout(400); await shot(d, info, '314-mesa-dm');
   expect(D.errors).toEqual([]); expect(P.errors).toEqual([]);

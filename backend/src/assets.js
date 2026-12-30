@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Transform } from 'node:stream';
 import { Router } from 'express';
-import { ICON_DIR, iconOf } from './icons.js';
+import { ICON_DIR, iconOf, plateOf } from './icons.js';
 import { sniff } from './lib/sniff.js';
 import { HttpError, need, newId, now, oneOf, text } from './lib/util.js';
 
@@ -20,6 +20,11 @@ export function ownAsset(db, id, user, kind) {
 export function pickImage(db, v, user) {
   if (typeof v !== 'string' || !v.startsWith('ico:')) return [ownAsset(db, v ?? null, user, 'image'), null];
   need(iconOf(v), 'Ese icono no existe'); return [null, iconOf(v)];
+}
+/** Lo mismo para la imagen de detalle: [medio propio, lámina]. */
+export function pickDetail(db, v, user) {
+  if (typeof v !== 'string' || !v.startsWith('det:')) return [ownAsset(db, v ?? null, user, 'image'), null];
+  need(plateOf(v), 'Esa lámina no existe'); return [null, plateOf(v)];
 }
 
 /**
@@ -121,9 +126,9 @@ export function createAssets({ db, config }) {
     res.json({ ok: true });
   });
 
-  /** Descarga: el dueño y quien comparte alguna campaña con él. Los iconos de la aplicación, cualquiera. */
+  /** Descarga: el dueño y quien comparte alguna campaña con él. Los iconos y láminas de la aplicación, cualquiera. */
   const media = (req, res) => {
-    const icon = iconOf(req.params.id);
+    const plate = plateOf(req.params.id), icon = plate ? `detalle/${plate}` : iconOf(req.params.id);
     if (icon) { res.set({ 'Cache-Control': 'private, max-age=604800', 'Content-Security-Policy': "default-src 'none'; sandbox" }); return res.sendFile(`${icon}.svg`, { root: ICON_DIR, dotfiles: 'allow', cacheControl: false }); }
     const a = db.get('SELECT * FROM assets WHERE id=?', req.params.id);
     const shares = a && (a.owner_id === req.user.id || db.get(`

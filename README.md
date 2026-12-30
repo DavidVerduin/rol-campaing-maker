@@ -26,4 +26,4 @@ scripts/dev.sh backend npm test
 - `docs/analisis.md`: seguridad y propuestas.
 - `wiki/`: explicación de uso y detalle técnico.
 
-Reglas basadas en el SRD 5.1 de Wizards of the Coast, con licencia CC-BY-4.0. Iconos de las fichas de game-icons.net, con licencia CC BY 3.0 (autoría en `backend/src/icons/LICENCIA.md`).
+Reglas basadas en el SRD 5.1 de Wizards of the Coast, con licencia CC-BY-4.0. Iconos de las fichas de game-icons.net, con licencia CC BY 3.0 (autoría en `backend/src/icons/LICENCIA.md`). Las láminas de detalle son propias.

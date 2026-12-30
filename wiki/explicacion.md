@@ -17,6 +17,7 @@ El dado del fondo de la entrada es para jugar: tócalo y sale rodando. Si has en
 - **Fichas** de jugadores, PNJ y enemigos con imagen, contadores y estados. La vida es el anillo que rodea la ficha; el maná y lo demás, círculos pequeños. Con rayas, solo lo ves tú. Se pueden ocultar.
 - **Bestiario** de 20 criaturas listas para usar, cada una con su icono. Cada enemigo lleva su propia vida.
 - **Iconos** para cualquier ficha, donde se elige la imagen. No gastan espacio. Lo que no es del bestiario sale con uno genérico.
+- **Imagen de detalle**: además de la redonda de la ficha, una grande para cada personaje, PNJ o enemigo. Pulsa su imagen para verla. Las criaturas del bestiario y las doce clases ya traen la suya, y puedes subir otra.
 - **Música** subida o de Spotify. Cada escenario puede traer la suya y empieza al mostrarlo.
 - **Efectos de sonido**: trueno, explosión, rugido, puerta vieja… En «Música», suenan para todos sin cortar lo que haya.
 - **Niebla de guerra**: el mapa empieza a oscuras y se descubre con rectángulo o pincel.
@@ -28,7 +29,7 @@ El dado del fondo de la entrada es para jugar: tócalo y sale rodando. Si has en
 - **Tiradas en secreto** y notas que nadie más ve.
 
 ## Qué puede hacer el jugador
-- **Crear personaje en cinco pasos**: raza, clase, números, talentos y nombre. Viene todo propuesto; basta con pulsar «Siguiente». De retrato, uno de los doce iconos o tu propia imagen.
+- **Crear personaje en cinco pasos**: raza, clase, números, talentos y nombre. Viene todo propuesto; basta con pulsar «Siguiente». De retrato, uno de los doce iconos o tu propia imagen; y otra de detalle, para verla en grande.
 - **Tu raza cuenta**: el mediano repite los 1, el semiorco aguanta en pie y pega más en los críticos, el dracónido tiene su aliento.
 - **Mi ficha**: hoja de D&D 5e creada con el asistente, a mano o importada de un PDF con campos. Al pulsar un número explica de dónde sale y permite tirarlo.
 - **Atacar** en un toque: en «Combate», abre el ataque y elige a quién, en la lista o tocando su ficha. Se tira contra su armadura y, si acierta, también el daño; el crítico dobla los dados solo. La próxima vez el objetivo ya está elegido.

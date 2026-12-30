@@ -1,7 +1,7 @@
 import express, { Router } from 'express';
-import { pickImage } from './assets.js';
+import { pickDetail, pickImage } from './assets.js';
 import { access } from './campaigns.js';
-import { imageRef } from './icons.js';
+import { detailRef, imageRef } from './icons.js';
 import { createLimiter } from './lib/ratelimit.js';
 import { fail, need, newId, now, oneOf, text } from './lib/util.js';
 import { importPdf } from './pdf/import.js';
@@ -15,7 +15,7 @@ export function characterFor(c, user, isDM, ownerName) {
   const mine = c.owner_id === user.id && c.kind === 'pc';
   if (!isDM && !mine && c.kind !== 'pc') return null;
   const s = JSON.parse(c.sheet), full = isDM || mine;
-  return { id: c.id, campaignId: c.campaign_id, kind: c.kind, name: c.name, portraitId: imageRef(c.portrait_id, c.icon, c.kind), ownerId: c.owner_id, ownerName: ownerName ?? null, canEdit: full,
+  return { id: c.id, campaignId: c.campaign_id, kind: c.kind, name: c.name, portraitId: imageRef(c.portrait_id, c.icon, c.kind), detailId: detailRef({ ...c, image: c.portrait_id }, s), detailSet: Boolean(c.detail_id ?? c.detail_icon), ownerId: c.owner_id, ownerName: ownerName ?? null, canEdit: full,
     summary: { className: s.className, race: s.race, level: s.level, cr: s.cr, hp: { value: s.hp.value, max: s.hp.max } }, sheet: full ? s : null };
 }
 const Q = 'SELECT c.*, u.display_name AS owner_name FROM characters c LEFT JOIN users u ON u.id=c.owner_id';
@@ -58,9 +58,9 @@ export function createCharactersRouter({ db, events }) {
     const kind = isDM ? oneOf(b.kind, 'Tipo', ['pc', 'npc', 'enemy'], 'pc') : 'pc';
     need(db.get('SELECT COUNT(*) AS n FROM characters WHERE campaign_id=?', campaign.id).n < 500, 'Máximo 500 fichas por campaña');
     need(isDM || db.get('SELECT COUNT(*) AS n FROM characters WHERE campaign_id=? AND owner_id=?', campaign.id, req.user.id).n < 5, 'Máximo 5 personajes por jugador');
-    const id = newId(), [portrait, icon] = pickImage(db, b.portraitId, req.user);
-    db.run('INSERT INTO characters(id,campaign_id,owner_id,kind,name,portrait_id,icon,sheet,created_at) VALUES (?,?,?,?,?,?,?,?,?)', id, campaign.id, isDM ? (kind === 'pc' ? owner(campaign, b.ownerId ?? null) : null) : req.user.id, kind,
-      text(b.name, 'Nombre', { min: 1, max: 60 }), portrait, icon, JSON.stringify(parseSheet(b.sheet ?? {})), now());
+    const id = newId(), [portrait, icon] = pickImage(db, b.portraitId, req.user), detail = pickDetail(db, b.detailId, req.user);
+    db.run('INSERT INTO characters(id,campaign_id,owner_id,kind,name,portrait_id,icon,detail_id,detail_icon,sheet,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)', id, campaign.id, isDM ? (kind === 'pc' ? owner(campaign, b.ownerId ?? null) : null) : req.user.id, kind,
+      text(b.name, 'Nombre', { min: 1, max: 60 }), portrait, icon, ...detail, JSON.stringify(parseSheet(b.sheet ?? {})), now());
     events.emit('character', campaign.id, id);
     req.params.id = id; res.status(201).json(load(req).v);
   });
@@ -72,8 +72,9 @@ export function createCharactersRouter({ db, events }) {
     if (b.ownerId !== undefined) { need(isDM, 'Solo el Dungeon Master asigna personajes', 403); need(c.kind === 'pc', 'Solo se asignan personajes jugadores'); }
     const sheet = b.sheet === undefined ? null : parseSheet(b.sheet, JSON.parse(c.sheet)); // antes de escribir nada, por si no es válida
     const [portrait, icon] = b.portraitId === undefined ? [c.portrait_id, c.icon] : pickImage(db, b.portraitId, req.user);
-    db.run('UPDATE characters SET name=?, portrait_id=?, icon=?, owner_id=? WHERE id=?', text(b.name, 'Nombre', { min: 1, max: 60, def: c.name }),
-      portrait, icon, b.ownerId === undefined ? c.owner_id : owner(db.get('SELECT * FROM campaigns WHERE id=?', c.campaign_id), b.ownerId), c.id);
+    const detail = b.detailId === undefined ? [c.detail_id, c.detail_icon] : pickDetail(db, b.detailId, req.user);
+    db.run('UPDATE characters SET name=?, portrait_id=?, icon=?, detail_id=?, detail_icon=?, owner_id=? WHERE id=?', text(b.name, 'Nombre', { min: 1, max: 60, def: c.name }),
+      portrait, icon, ...detail, b.ownerId === undefined ? c.owner_id : owner(db.get('SELECT * FROM campaigns WHERE id=?', c.campaign_id), b.ownerId), c.id);
     if (sheet) storeSheet({ db, events }, c.id, sheet);
     events.emit('character', c.campaign_id, c.id);
     res.json(load(req).v);
