@@ -78,3 +78,16 @@ test('conexión: exige sesión, pertenencia y mismo origen; expulsar la cierra',
   await dm.delete(`/api/campaigns/${c.id}/members/${ana.user.id}`);
   assert.equal(await A.closed, 4003);
 });
+
+test('la página de la campaña recibe quién entra y quién sale, sin contar como presente en la mesa', async (t) => {
+  const { s, dm, ana, luis, c } = await setup(t); const code = async () => (await dm.get(`/api/campaigns/${c.id}`)).body.inviteCode, names = (m) => m.members.map((x) => x.displayName).sort();
+  const D = await s.socket(dm, `${c.id}&lista`), A = await s.socket(ana, `${c.id}&lista`), M = await s.socket(dm, c.id);
+  assert.deepEqual(names(await D.next('members')), ['ana', 'luis']); await A.next('members');
+  assert.deepEqual((await M.next('presence')).online, [dm.user.id]); // ana mira la campaña, pero no está en la mesa
+  const eva = await s.user('eva'); await eva.post(`/api/invites/${await code()}`);
+  assert.deepEqual(names(await D.next('members')), ['ana', 'eva', 'luis']); assert.deepEqual(names(await A.next('members')), ['ana', 'eva', 'luis']); assert.equal((await M.next('presence')).members.length, 3);
+  await luis.delete(`/api/campaigns/${c.id}/members/${luis.user.id}`); assert.deepEqual(names(await D.next('members')), ['ana', 'eva']);
+  await dm.delete(`/api/campaigns/${c.id}/members/${ana.user.id}`); assert.equal(await A.closed, 4003); assert.deepEqual(names(await D.next('members')), ['eva']);
+  D.send({ t: 'move', id: 'x', x: 1, y: 1 }); await assert.rejects(s.socket(ana, `${c.id}&lista`), /404/); // solo escucha, y solo quien es de la campaña
+  assert.ok(D.seen.every((m) => ['members', 'hb'].includes(m.t)));
+});

@@ -15,6 +15,11 @@ export function createHub({ db, auth, events, log = console }) {
   const room = (cid) => rooms.get(cid) ?? new Set();
   const send = (c, m) => { if (c.ws.readyState === 1) c.ws.send(JSON.stringify(m)); };
   const each = (cid, fn) => { for (const c of room(cid)) { try { fn(c); } catch (e) { log.error('[ws]', e); } } };
+  /** Quien tiene abierta la página de la campaña: solo recibe la lista de jugadores y no cuenta como presente en la mesa. */
+  const lobby = new Set();
+  const inLobby = (cid, fn) => { for (const c of lobby) if (c.cid === cid) { try { fn(c); } catch (e) { log.error('[ws]', e); } } };
+  const everyone = (cid, fn) => { each(cid, fn); inLobby(cid, fn); };
+  const members = (cid) => later(`m:${cid}`, () => { const l = membersOf(db, cid); inLobby(cid, (c) => send(c, { t: 'members', members: l })); });
   const campaignRow = (cid) => db.get('SELECT * FROM campaigns WHERE id=?', cid);
   /** El DM ve el escenario que esté preparando; los jugadores, siempre el que está en la mesa. */
   const viewing = (c) => (c.isDM ? c.sceneId : campaignRow(c.cid)?.active_scene_id ?? null);
@@ -43,10 +48,10 @@ export function createHub({ db, auth, events, log = console }) {
   events.on('handout', (cid) => { const h = handout(cid); each(cid, (c) => send(c, { t: 'handout', handout: h })); });
   events.on('theme', (cid) => { const theme = campaignRow(cid)?.theme; each(cid, (c) => send(c, { t: 'theme', theme })); });
   events.on('notice', (cid, text) => each(cid, (c) => send(c, { t: 'notice', text })));
-  events.on('member:joined', presence);
-  events.on('member:removed', (cid, uid) => { each(cid, (c) => { if (c.user.id === uid) c.ws.close(4003, 'fuera'); }); presence(cid); });
-  events.on('campaign:deleted', (cid) => each(cid, (c) => c.ws.close(4003, 'borrada')));
-  events.on('user:revoked', (uid) => { for (const cid of rooms.keys()) each(cid, (c) => { if (c.user.id === uid) c.ws.close(4001, 'sesión'); }); });
+  events.on('member:joined', (cid) => { presence(cid); members(cid); });
+  events.on('member:removed', (cid, uid) => { everyone(cid, (c) => { if (c.user.id === uid) c.ws.close(4003, 'fuera'); }); presence(cid); members(cid); });
+  events.on('campaign:deleted', (cid) => everyone(cid, (c) => c.ws.close(4003, 'borrada')));
+  events.on('user:revoked', (uid) => { for (const c of clients()) if (c.user.id === uid) c.ws.close(4001, 'sesión'); });
 
   const finite = (v) => typeof v === 'number' && Number.isFinite(v);
   const handlers = {
@@ -81,6 +86,12 @@ export function createHub({ db, auth, events, log = console }) {
     },
   };
 
+  const clients = () => [...lobby, ...[...rooms.values()].flatMap((r) => [...r])];
+  function watch(ws, user, req, cid) {
+    const c = { ws, user, req, cid }; lobby.add(c);
+    ws.on('close', () => lobby.delete(c)); ws.on('error', () => ws.terminate());
+    send(c, { t: 'members', members: membersOf(db, cid) });
+  }
   function join(ws, user, req, cid, isDM) {
     const c = { ws, user, req, cid, isDM, sceneId: isDM ? campaignRow(cid).active_scene_id ?? sceneList(db, cid)[0]?.id ?? null : null, count: 0, at: 0 };
     if (!rooms.has(cid)) rooms.set(cid, new Set());
@@ -99,10 +110,10 @@ export function createHub({ db, auth, events, log = console }) {
     presence(cid);
   }
 
-  const timer = setInterval(() => { for (const cid of rooms.keys()) each(cid, (c) => {
+  const timer = setInterval(() => { for (const c of clients()) { try {
     if (auth.userOf(c.req)?.id !== c.user.id) c.ws.close(4001, 'sesión'); // sesión cerrada o caducada
     else send(c, { t: 'hb' });
-  }); }, HEARTBEAT);
+  } catch (e) { log.error('[ws]', e); } } }, HEARTBEAT);
   timer.unref();
 
   const hub = {
@@ -119,8 +130,8 @@ export function createHub({ db, auth, events, log = console }) {
           const user = auth.userOf(req);
           if (!user) return deny('401 Unauthorized');
           let a; try { a = access(db, url.searchParams.get('c') ?? '', user); } catch { return deny('404 Not Found'); }
-          if ([...rooms.values()].flatMap((r) => [...r]).filter((c) => c.user.id === user.id).length >= MAX_PER_USER) return deny('429 Too Many Requests');
-          wss.handleUpgrade(req, socket, head, (ws) => join(ws, user, req, a.campaign.id, a.isDM));
+          if (clients().filter((c) => c.user.id === user.id).length >= MAX_PER_USER) return deny('429 Too Many Requests');
+          wss.handleUpgrade(req, socket, head, (ws) => (url.searchParams.has('lista') ? watch(ws, user, req, a.campaign.id) : join(ws, user, req, a.campaign.id, a.isDM)));
         } catch (e) { log.error('[ws]', e); deny('500 Internal Server Error'); }
       });
     },
