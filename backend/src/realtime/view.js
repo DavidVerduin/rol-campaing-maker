@@ -2,6 +2,7 @@ import { charactersFor } from '../characters.js';
 import { membersOf } from '../campaigns.js';
 import { combatView } from '../combat.js';
 import { playerDesign } from '../design.js';
+import { historyOf } from '../history.js';
 import { sceneRow, sceneView } from '../scenes.js';
 import { sightFor, viewersOf } from '../vision.js';
 
@@ -23,7 +24,7 @@ export function sceneFor(db, sceneId, user, isDM) {
   const row = sceneId && sceneRow(db, sceneId);
   if (!row) return null;
   const s = sceneView(db, row);
-  if (isDM) return { ...s, combat: combatView(s) };
+  if (isDM) return { ...s, combat: combatView(s), ...(s.combat ? { history: historyOf(db, s.id) } : {}) };
   const sees = sightFor(s, user.id);
   s.combat = combatView(s, sees); if (!s.tokens.some((t) => t.id === s.speakerId && sees(t))) s.speakerId = null; // si habla alguien oculto, no se dice
   const { notes: _n, ...pub } = s;

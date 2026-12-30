@@ -59,7 +59,7 @@ export const sceneView = (db, s) => ({
   light: s.light ? JSON.parse(s.light) : DEFAULT_LIGHT, tokens: tokensOf(db, s.id).map(tokenView).map(({ darkM, ...t }) => ({ ...t, dark: darkM / JSON.parse(s.grid).unit })),
 });
 
-export function createScenesRouter({ db, events }) {
+export function createScenesRouter({ db, events, history }) {
   const r = Router();
   const changed = (s) => events.emit('scene', s.campaign_id, s.id);
   const sceneOf = (req) => { const s = sceneRow(db, req.params.id); need(s, 'El escenario no existe', 404); dmAccess(db, s.campaign_id, req.user); return s; };
@@ -177,6 +177,11 @@ export function createScenesRouter({ db, events }) {
 
   r.patch('/tokens/:id', (req, res) => {
     const { t, s } = tokenOf(req), b = { ...req.body };
+    history.act(s.id, {}, () => editToken(t, s, b, req.user));
+    changed(s);
+    res.json(tokenView(tokenById(db, t.id)));
+  });
+  function editToken(t, s, b, user) {
     if (isLinked(t)) {
       if (b.bars !== undefined) {
         storeSheet({ db, events }, t.character_id, applyBars(JSON.parse(t.c_sheet), parseBars(b.bars)));
@@ -184,16 +189,14 @@ export function createScenesRouter({ db, events }) {
       }
       for (const k of ['bars', 'name', 'imageId', 'detailId', 'kind']) delete b[k]; // se editan en la hoja
     }
-    const [image, icon] = b.imageId === undefined || (t.image_id && b.imageId === t.image_id) ? [t.image_id, t.icon] : pickImage(db, b.imageId, req.user);
-    const detail = b.detailId === undefined || (t.detail_id && b.detailId === t.detail_id) ? [t.detail_id, t.detail_icon] : pickDetail(db, b.detailId, req.user);
+    const [image, icon] = b.imageId === undefined || (t.image_id && b.imageId === t.image_id) ? [t.image_id, t.icon] : pickImage(db, b.imageId, user);
+    const detail = b.detailId === undefined || (t.detail_id && b.detailId === t.detail_id) ? [t.detail_id, t.detail_icon] : pickDetail(db, b.detailId, user);
     db.run('UPDATE tokens SET kind=?, name=?, image_id=?, icon=?, detail_id=?, detail_icon=?, x=?, y=?, size=?, hidden=?, bars=?, conditions=?, light=? WHERE id=?', oneOf(b.kind, 'Tipo', ['pc', 'npc', 'enemy'], t.kind),
       text(b.name, 'Nombre', { min: 1, max: 60, def: t.name }), image, icon, ...detail,
       pos(b.x, 'x', s.width, t.x), pos(b.y, 'y', s.height, t.y), num(b.size, 'Tamaño', { min: 0.5, max: 8, def: t.size }),
       b.hidden === undefined ? t.hidden : b.hidden ? 1 : 0, b.bars === undefined ? t.bars : JSON.stringify(parseBars(b.bars)),
       b.conditions === undefined ? t.conditions : JSON.stringify(parseConditions(b.conditions)), glow(b.light, t.light), t.id);
-    changed(s);
-    res.json(tokenView(tokenById(db, t.id)));
-  });
+  }
 
   r.delete('/tokens/:id', (req, res) => { const { t, s } = tokenOf(req); db.run('DELETE FROM tokens WHERE id=?', t.id); changed(s); res.json({ ok: true }); });
   return r;

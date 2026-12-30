@@ -2,6 +2,7 @@
 
 | Fecha | Tarea | Cambio | PR / commit |
 |---|---|---|---|
+| 2026-12-30 | T35 | Deshacer, rehacer y relanzar las acciones de un combate | rama `feat/T35-historial` |
 | 2026-12-30 | T34 | Pantallas de diálogo: los personajes en grande, con quien habla resaltado para toda la mesa | rama `feat/T34-dialogos` |
 | 2026-12-30 | T33 | Imagen de detalle en grande para personajes, PNJ y enemigos, con 33 láminas propias para el bestiario y las clases | rama `feat/T33-imagen-detalle` |
 | 2026-12-30 | T32 | Los colores y el fondo son de cada usuario: se eligen en «Mi cuenta» y solo los ve él | rama `feat/T32-tema-usuario` |

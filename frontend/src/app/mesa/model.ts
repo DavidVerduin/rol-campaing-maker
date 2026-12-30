@@ -3,9 +3,11 @@ export interface Bar { label: string; value: number; max: number; color: string;
 export type Kind = 'pc' | 'npc' | 'enemy';
 export interface Token { id: string; sceneId: string; characterId: string | null; ownerId: string | null; linked: boolean; kind: Kind; name: string; imageId: string | null; /** Imagen de detalle; siempre hay una. */ detailId: string; /** Puesta a mano en esta ficha (solo lo sabe el DM). */ detailSet?: boolean; x: number; y: number; size: number; hidden: boolean; bars: Bar[]; conditions: string[]; /** Casillas que ilumina. */ light: number; /** Casillas que ve a oscuras. */ dark: number; }
 export type FogOp = { t: 'rect'; x: number; y: number; w: number; h: number; show: boolean } | { t: 'brush'; p: number[]; r: number; show: boolean };
+/** Lo que haría cada botón del historial del combate; null, si no hay nada que hacer. */
+export interface History { undo: string | null; redo: string | null; again: string | null; }
 export interface Combat { round: number; current: string | null; order: { id: string; init: number | null }[]; }
 import type { Design } from './design';
-export interface Scene { light: { on: boolean; dark: boolean }; /** Fichas por cuyos ojos se mira (solo jugadores). */ viewers?: string[]; design: Design | null; combat: Combat | null; fog: { on: boolean; ops: FogOp[] }; id: string; campaignId: string; /** Mapa o diálogo. En un diálogo, las fichas son los participantes y `mapId`, el fondo. */ kind: 'map' | 'talk'; /** Ficha que habla. */ speakerId: string | null; name: string; notes: string; mapId: string | null; width: number; height: number; grid: Grid; tokens: Token[]; }
+export interface Scene { light: { on: boolean; dark: boolean }; /** Fichas por cuyos ojos se mira (solo jugadores). */ viewers?: string[]; design: Design | null; combat: Combat | null; /** Solo el DM, durante un combate. */ history?: History; fog: { on: boolean; ops: FogOp[] }; id: string; campaignId: string; /** Mapa o diálogo. En un diálogo, las fichas son los participantes y `mapId`, el fondo. */ kind: 'map' | 'talk'; /** Ficha que habla. */ speakerId: string | null; name: string; notes: string; mapId: string | null; width: number; height: number; grid: Grid; tokens: Token[]; }
 export interface SceneItem { id: string; kind: 'map' | 'talk'; name: string; mapId: string | null; tokens: number; design?: Design | null; }
 
 export const KINDS: Record<Kind, { label: string; color: string }> = {

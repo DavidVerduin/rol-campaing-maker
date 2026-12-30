@@ -57,7 +57,7 @@ export function damageOf(t = '') {
 export const melee = (a) => !!a?.bonus && !/munici|ataque de conjuro|salvaci/i.test(a.notes);
 
 /** Tiradas de la mesa: las secretas solo salen hacia el DM. */
-export function attachDice({ db, hub, initiative = () => {} }) {
+export function attachDice({ db, hub, history, initiative = () => {} }) {
   const rows = (c) => db.all(`SELECT id, secret, data FROM rolls WHERE campaign_id=? ${c.isDM ? '' : 'AND secret=0'} ORDER BY id DESC LIMIT 30`, c.cid)
     .map((r) => rollFor({ ...JSON.parse(r.data), id: r.id, secret: !!r.secret }, c.user, c.isDM));
   hub.extras.push((_cid, c) => ({ rolls: rows(c) }));
@@ -74,15 +74,17 @@ export function attachDice({ db, hub, initiative = () => {} }) {
   const told = (fn) => (c, m) => { try { fn(c, m); } catch (e) { if (!e.status) throw e; hub.send(c, { t: 'error', error: e.message }); } };
   const paced = (fn) => (c, m) => { if (Date.now() - (c.rollAt ?? 0) < 150) return; c.rollAt = Date.now(); fn(c, m); };
 
-  hub.handlers.roll = paced(told((c, m) => {
+  const roll = (c, m) => {
     const expr = text(m.expr, 'Tirada', { min: 1, max: 120 }), label = text(m.label, 'Nombre', { max: 80, def: '' }), mode = oneOf(m.mode, 'Modo', ['', 'adv', 'dis'], ''), pc = roller(c, m.as);
     // Los rasgos se leen de la hoja guardada, no de lo que diga el navegador.
     const sheet = pc ? JSON.parse(pc.sheet) : {}, has = (t) => !!sheet.traits?.includes(t);
     const savage = m.crit === true && has('savage') && melee(sheet.attacks?.find((a) => a.name === m.attack)) && parseDice(expr).terms.length > 0;
     const real = m.crit === true ? critical(expr, savage) : expr;
     const r = { ...rollDice(real, mode, undefined, has('lucky')), expr: real, label, ...(savage ? { savage } : {}), mode, name: pc?.name ?? c.user.display_name, by: c.user.id, dm: c.isDM, at: now() };
-    record(c, r, c.isDM && m.secret === true);
-    if (m.init === true && pc) initiative(hub.campaignRow(c.cid), pc.id, r.total);
-  }));
+    const row = hub.campaignRow(c.cid), init = m.init === true && pc, put = () => { record(c, r, c.isDM && m.secret === true); if (init) initiative(row, pc.id, r.total); };
+    if (init) history.act(row.active_scene_id, { label: `iniciativa de ${pc.name}`, again: { t: 'roll', uid: c.user.id, dm: c.isDM, m } }, put); else put();
+  };
+  hub.handlers.roll = paced(told(roll));
+  history.replay.roll = (e, sid) => roll(history.actor(e, sid), e.m);
   return { record, publish, roller, told, paced };
 }

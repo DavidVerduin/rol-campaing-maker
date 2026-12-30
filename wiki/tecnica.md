@@ -40,6 +40,13 @@
 - `detailRef`, en `icons.js`, decide cuál toca: la elegida; si no, la imagen de la ficha; si tampoco hay, la lámina de su icono, la de su clase o la genérica. Nunca falta. En la base solo se guarda la elegida (`detail_id` o `detail_icon`).
 - Una ficha de PNJ o enemigo usa la de su hoja mientras tenga la misma imagen que ella. Si el DM le cambia la imagen, es un disfraz y la de la hoja no se envía.
 
+## Historial del combate
+- `backend/src/history.js`. Las acciones no se apuntan a mano: `act` mira el estado del escenario antes y después, y guarda la diferencia en la tabla `history`. Por eso sirve igual para un ataque, un turno o un cambio de vida.
+- Se guardan diferencias y no copias: al deshacer se suma o se resta lo que cambió, sin pisar lo que el jugador haya tocado en su hoja mientras tanto. Lo que un jugador cambia en su propia hoja no se apunta.
+- El daño que el DM confirma después se añade al ataque que lo causó: atacar y restar es un solo paso.
+- Relanzar repite la orden original en nombre de quien la dio. Las tiradas deshechas llevan `undone` y no se les puede restar daño.
+- El historial solo le llega al DM y se borra al terminar el combate.
+
 ## Diálogos
 - Un diálogo es un escenario con `kind = 'talk'`. Las fichas son los participantes, `map_id` es el fondo y `speaker`, la ficha que habla. Así comparte lista, orden, notas, música, duplicado y copia con los mapas.
 - El servidor rechaza en un diálogo la niebla, el dibujo y el combate. Cada personaje entra una vez y caben doce.

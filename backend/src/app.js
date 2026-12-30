@@ -14,6 +14,7 @@ import { attachAmbient } from './realtime/ambient.js';
 import { fail } from './lib/util.js';
 import { createBackupRouter } from './backup.js';
 import { createCharactersRouter } from './characters.js';
+import { createHistory } from './history.js';
 import { createHub } from './realtime/hub.js';
 import { createScenesRouter } from './scenes.js';
 
@@ -67,13 +68,15 @@ export function createApp({ db, config, log = console }) {
   app.use('/api', createBackupRouter({ db, config, assets: { ...assets, newCode } }));
   app.use('/api/campaigns', createCampaignsRouter({ db, events }));
   app.use('/api/invites', createInvitesRouter({ db, events }));
-  app.use('/api', createCharactersRouter({ db, events }));
-  app.use('/api', createScenesRouter({ db, events }));
+  const history = createHistory({ db, events });
+  app.use('/api', createCharactersRouter({ db, events, history }));
+  app.use('/api', createScenesRouter({ db, events, history }));
 
-  const combat = attachCombat({ db, events });
+  const combat = attachCombat({ db, events, history });
   app.use('/api', combat.router);
-  const hub = createHub({ db, auth, events, log });
-  attachAttacks({ db, hub, events, dice: attachDice({ db, hub, initiative: combat.rolled }) });
+  const hub = createHub({ db, auth, events, history, log });
+  const dice = attachDice({ db, hub, history, initiative: combat.rolled });
+  attachAttacks({ db, hub, events, history, dice }); history.attach({ hub, dice });
   attachAmbient({ hub, events });
   app.use('/api', attachMusic({ db, hub, events, config }));
 
