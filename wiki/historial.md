@@ -2,6 +2,7 @@
 
 | Fecha | Tarea | Cambio | PR / commit |
 |---|---|---|---|
+| 2026-12-29 | T31 | Un d20 con física de verdad rueda detrás del formulario de entrada: se lanza al tocarlo o al agitar el móvil | rama `feat/T31-dado-entrada` |
 | 2026-12-29 | T30 | Ataque automático: eliges objetivo, el servidor tira contra su armadura y el DM confirma el daño con un toque. Varios ataques por acción | rama `feat/T30-ataque` |
 | 2026-12-29 | T29 | Trece paletas y once fondos con patrón que se combinan como se quiera, por campaña | rama `feat/T29-temas` |
 | 2026-12-29 | T28 | Biblioteca de 33 iconos: cada criatura del bestiario trae el suyo y hay doce para personajes | rama `feat/T28-iconos` |

@@ -2,7 +2,7 @@
 
 Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar cada feature.
 
-**Siguiente paso:** T01–T20 en `main` y desplegadas. Quedan T21–T31, salidas de las pruebas del propietario (2026-12-29): empezar por los fallos (T21–T24). Cada una tiene su issue con los criterios de OK. Después, la cuarta iteración de `docs/analisis.md`.
+**Siguiente paso:** T01–T20 en `main` y desplegadas. T21–T31, salidas de las pruebas del propietario (2026-12-29), están hechas y en PR en borrador encadenados (#55 a #65): se fusionan en ese orden, de T21 a T31. Falta probar en un móvil real la sacudida, la fluidez y Spotify con su cuenta. Después, la cuarta iteración de `docs/analisis.md`.
 
 | Tarea | Qué | Rama | Estado |
 |---|---|---|---|
@@ -36,7 +36,7 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar c
 | T28 | Biblioteca de iconos para las fichas (#51) | `feat/T28-iconos` | En revisión |
 | T29 | Más temas y fondos con patrones combinables (#52) | `feat/T29-temas` | En revisión |
 | T30 | Ataque automático (#53) | `feat/T30-ataque` | En revisión |
-| T31 | Dado d20 en la pantalla de entrada (#54) | `feat/T31-dado-entrada` | Pendiente |
+| T31 | Dado d20 en la pantalla de entrada (#54) | `feat/T31-dado-entrada` | En revisión |
 
 ## Cómo continuar
 1. Lee `CLAUDE.md`, este fichero y `docs/decisiones.md`.

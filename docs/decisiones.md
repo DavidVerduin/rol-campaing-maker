@@ -44,4 +44,5 @@ Dudas resueltas con la opción más lógica. Si alguna no te encaja, cámbiala a
 | Ataque automático | El servidor tira y compara; la vida se resta cuando el DM lo confirma con un toque | Hay reacciones, resistencias y coberturas que la aplicación no conoce. Un toque de más evita tener que corregir |
 | CA del enemigo | El jugador ve si acierta, pero nunca el número. Sin objetivo se tira como antes | Como en una mesa real: se deduce jugando. No obliga a cambiar de costumbre |
 | Fondos | Patrones propios dibujados con el tercer color de fondo de cada paleta | Con ese color ya se exige contraste AA, así que las 143 combinaciones se leen sin revisarlas una a una. A cambio son discretos |
+| Dado de la entrada | Física propia de unas ochenta líneas, no una librería | Solo hay un dado, un suelo y cuatro paredes. Un motor completo pesaría más que toda la pantalla de entrada |
 | Nombre del repo | Se respeta `rol-campaing-maker` | Renombrarlo es decisión del propietario |
