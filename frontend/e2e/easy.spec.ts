@@ -9,9 +9,10 @@ test('los sectores: nadie se sale ni pisa al vecino, y todos caben legibles', ()
     for (const p of c) { expect(Math.abs(p.x) + w / g.cols / 2).toBeLessThanOrEqual(w / 2 + .01); expect(Math.abs(p.y - 33) + h / g.rows / 2).toBeLessThanOrEqual(h / 2 + .01); }
     for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) expect(Math.abs(c[i].x - c[j].x) > w / g.cols - .01 || Math.abs(c[i].y - c[j].y) > h / g.rows - .01).toBe(true);
   }
+  // El rebote solo se mira en sectores de más de .5: en uno minúsculo, el dado va y vuelve entre dos de las 101 muestras y no se nota.
   for (let k = 0; k < 200; k++) {
     const a = Math.random() * 4, b = Math.random() * 3, t = Math.random() * 7, d = Math.random() * 40, l = Array.from({ length: 101 }, (_, i) => bounce(i / 100, a, b, t, d)), step = l.slice(1).map((p, i) => Math.sign(p.x - l[i].x)).filter(Boolean);
-    expect(l.every((p) => Math.abs(p.x) <= a + 1e-9 && Math.abs(p.y) <= b + 1e-9)).toBe(true); expect(Math.hypot(l[100].x, l[100].y)).toBeLessThan(1e-9); if (d * Math.abs(Math.cos(t)) > a * 6) expect(step.some((x) => x !== step[0]), 'rebota').toBe(true);
+    expect(l.every((p) => Math.abs(p.x) <= a + 1e-9 && Math.abs(p.y) <= b + 1e-9)).toBe(true); expect(Math.hypot(l[100].x, l[100].y)).toBeLessThan(1e-9); if (a > .5 && d * Math.abs(Math.cos(t)) > a * 6) expect(step.some((x) => x !== step[0]), 'rebota').toBe(true);
   }
 });
 
