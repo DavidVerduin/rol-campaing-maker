@@ -5,12 +5,12 @@ Web para jugar a rol en vivo, hablando. El Dungeon Master prepara la campaña y 
 ## Primeros pasos
 La primera vez, cada pantalla se ofrece a enseñarte cómo funciona. Para repetirlo: el botón **?** en el inicio, la campaña y el creador de mapas; en la mesa, dentro de **Manual**.
 
-El dado del fondo de la entrada es para jugar: tócalo y sale rodando. Si has entrado con conexión segura, también se mueve al agitar el móvil.
-
 1. Crea tu cuenta y una **campaña**. Quien la crea es el DM; en otra campaña puedes ser jugador.
 2. En **Jugadores**, copia el enlace de invitación y pásalo al grupo.
 3. En **Escenarios**, crea uno: dibújalo, pide uno al azar (mazmorra, cueva, bosque o taberna) o usa una imagen.
 4. Pulsa **Abrir mesa**. Lo que prepares en un escenario no se ve hasta que pulses «Mostrar a los jugadores».
+
+El dado del fondo de la entrada es para jugar: tócalo y sale rodando. Si has entrado con conexión segura, también se mueve al agitar el móvil.
 
 ## Qué puede hacer el DM
 - **Dibujar mapas**: arrastra para crear salas y los muros salen solos. Hay puertas, puertas secretas, 42 objetos, rótulos y cuatro acabados. También se dibuja en plena partida. Pulsa una puerta para abrirla.
