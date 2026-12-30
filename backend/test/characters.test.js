@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { PDFDocument } from 'pdf-lib';
+import { openDb } from '../src/db.js';
 import { mapFields } from '../src/pdf/fields.js';
 import { start } from './helpers.js';
 
@@ -83,4 +88,30 @@ test('avisa si el PDF no tiene campos, no se reconoce o no es un PDF', async (t)
 test('valores raros en el PDF no rompen la importación', () => {
   const r = mapFields({ CharacterName: 'x'.repeat(500), ClassLevel: 'Mago 5 / Clérigo 40', STR: '999', AC: '—', HPMax: '-5', Speed: '9', XP: '12.500', HDTotal: '99999d6' });
   assert.equal(r.name.length, 60); assert.equal(r.sheet.level, 30); assert.equal(r.sheet.abilities.str, 40); assert.equal(r.sheet.ac, 10); assert.equal(r.sheet.speed, '9 m'); assert.equal(r.sheet.xp, 12500); assert.equal(r.sheet.hitDice.max, 60);
+});
+
+test('iconos: por defecto, a elegir y sin gastar cuota', async (t) => {
+  const { s, dm, ana, c, pc, gob, sc } = await setup(t), tk = async (b) => (await dm.post(`/api/scenes/${sc.id}/tokens`, b)).body;
+  assert.equal(pc.portraitId, null); assert.equal(gob.portraitId, 'ico:generico'); // sin elegir nada: inicial para el jugador, genérico para el resto
+  const lobo = (await dm.post(`/api/campaigns/${c.id}/characters`, { name: 'Lobo', kind: 'enemy', portraitId: 'ico:lobo' })).body, l1 = await tk({ characterId: lobo.id });
+  assert.equal(l1.imageId, 'ico:lobo'); assert.equal((await tk({ kind: 'npc', name: 'Posadera' })).imageId, 'ico:generico'); assert.equal((await tk({ kind: 'pc', name: 'Invitado' })).imageId, null);
+  const p1 = await tk({ characterId: pc.id }); await ana.patch(`/api/characters/${pc.id}`, { portraitId: 'ico:mago' });
+  assert.equal((await dm.get(`/api/scenes/${sc.id}`)).body.tokens.find((x) => x.id === p1.id).imageId, 'ico:mago'); // la ficha sigue a la hoja
+  assert.equal((await ana.patch(`/api/characters/${pc.id}`, { sheet: { ac: 13 } })).body.portraitId, 'ico:mago');
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(300)]), img = (await dm.req('POST', '/api/assets?kind=image&name=x', png)).body;
+  const set = async (imageId) => (await dm.patch(`/api/tokens/${l1.id}`, { imageId })).body.imageId;
+  assert.equal(await set(img.id), img.id); assert.equal((await dm.patch(`/api/tokens/${l1.id}`, { x: 9 })).body.imageId, img.id); assert.equal(await set('ico:trol'), 'ico:trol'); assert.equal(await set(null), 'ico:generico');
+  for (const bad of ['ico:nada', 'ico:../server', 'ico:']) { assert.equal((await dm.patch(`/api/tokens/${l1.id}`, { imageId: bad })).status, 400); assert.equal((await dm.get(`/api/media/${encodeURIComponent(bad)}`)).status, 404); }
+  const r = await ana.get('/api/media/ico:lobo'); assert.equal(r.status, 200); assert.match(r.headers.get('content-type'), /svg/); assert.equal((await fetch(`${s.base}/api/media/ico:lobo`)).status, 401);
+  assert.equal((await ana.get('/api/assets')).body.usedBytes, 0);
+});
+
+test('al actualizar, las criaturas del bestiario que ya estaban reciben su icono', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rol-')), file = path.join(dir, 'a.db'), M = new URL('../migrations/', import.meta.url); t.after(() => fs.rmSync(dir, { recursive: true }));
+  const raw = new DatabaseSync(file); raw.exec('CREATE TABLE schema_migrations (version TEXT PRIMARY KEY, applied_at TEXT NOT NULL)');
+  for (const f of fs.readdirSync(M).sort().filter((x) => x < '015')) { raw.exec(fs.readFileSync(new URL(f, M), 'utf8')); raw.prepare('INSERT INTO schema_migrations VALUES (?,?)').run(f, ''); }
+  raw.exec(`PRAGMA foreign_keys=OFF; INSERT INTO characters VALUES ('a','c',NULL,'enemy','Araña gigante',NULL,'{}',''),('b','c',NULL,'enemy','Lord Oscuro',NULL,'{}',''),('d','c','u','pc','Lobo',NULL,'{}','');
+    INSERT INTO tokens(id,scene_id,character_id,kind,name,x,y,created_at) VALUES ('t','s','a','enemy','Araña gigante 2',0,0,''),('u','s','d','pc','Lobo',0,0,'')`); raw.close();
+  const db = openDb(file); t.after(() => db.close());
+  assert.deepEqual(db.all('SELECT id, icon FROM characters UNION ALL SELECT id, icon FROM tokens').map((x) => [x.id, x.icon]), [['a', 'arana-gigante'], ['b', null], ['d', null], ['t', 'arana-gigante'], ['u', null]]);
 });

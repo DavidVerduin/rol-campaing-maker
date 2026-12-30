@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Transform } from 'node:stream';
 import { Router } from 'express';
+import { ICON_DIR, iconOf } from './icons.js';
 import { sniff } from './lib/sniff.js';
 import { HttpError, need, newId, now, oneOf, text } from './lib/util.js';
 
@@ -13,6 +14,12 @@ export function ownAsset(db, id, user, kind) {
   if (id === null) return null;
   need(typeof id === 'string' && db.get('SELECT 1 FROM assets WHERE id=? AND owner_id=? AND kind=?', id, user.id, kind), 'El fichero no existe en tu biblioteca');
   return id;
+}
+
+/** Imagen elegida para una ficha o un personaje: [medio propio, icono]. */
+export function pickImage(db, v, user) {
+  if (typeof v !== 'string' || !v.startsWith('ico:')) return [ownAsset(db, v ?? null, user, 'image'), null];
+  need(iconOf(v), 'Ese icono no existe'); return [null, iconOf(v)];
 }
 
 /**
@@ -114,8 +121,10 @@ export function createAssets({ db, config }) {
     res.json({ ok: true });
   });
 
-  /** Descarga: el dueño y quien comparte alguna campaña con él. */
+  /** Descarga: el dueño y quien comparte alguna campaña con él. Los iconos de la aplicación, cualquiera. */
   const media = (req, res) => {
+    const icon = iconOf(req.params.id);
+    if (icon) { res.set({ 'Cache-Control': 'private, max-age=604800', 'Content-Security-Policy': "default-src 'none'; sandbox" }); return res.sendFile(`${icon}.svg`, { root: ICON_DIR, dotfiles: 'allow', cacheControl: false }); }
     const a = db.get('SELECT * FROM assets WHERE id=?', req.params.id);
     const shares = a && (a.owner_id === req.user.id || db.get(`
       SELECT 1 FROM campaigns c WHERE (c.owner_id=?1 OR EXISTS (SELECT 1 FROM members WHERE campaign_id=c.id AND user_id=?1))

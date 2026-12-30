@@ -1,6 +1,7 @@
 import { Router } from 'express';
-import { ownAsset } from './assets.js';
+import { ownAsset, pickImage } from './assets.js';
 import { dmAccess } from './campaigns.js';
+import { imageRef } from './icons.js';
 import { need, newId, now, num, oneOf, text } from './lib/util.js';
 import { parseDesign } from './design.js';
 import { changeFog } from './fog.js';
@@ -36,12 +37,12 @@ export const parseConditions = (v) => {
 };
 
 export const sceneRow = (db, id) => db.get('SELECT * FROM scenes WHERE id=?', id);
-const TOKENS = 'SELECT t.*, c.kind AS c_kind, c.name AS c_name, c.portrait_id AS c_portrait, c.owner_id AS c_owner, c.sheet AS c_sheet FROM tokens t LEFT JOIN characters c ON c.id=t.character_id';
+const TOKENS = 'SELECT t.*, c.kind AS c_kind, c.name AS c_name, c.portrait_id AS c_portrait, c.icon AS c_icon, c.owner_id AS c_owner, c.sheet AS c_sheet FROM tokens t LEFT JOIN characters c ON c.id=t.character_id';
 export const tokenById = (db, id) => db.get(`${TOKENS} WHERE t.id=?`, id);
 export const tokensOf = (db, sceneId) => db.all(`${TOKENS} WHERE t.scene_id=? ORDER BY t.created_at, t.id`, sceneId);
 /** La ficha de un personaje jugador toma nombre, imagen, vida y recursos de su hoja, sea cual sea el escenario. */
 export const isLinked = (t) => t.c_kind === 'pc';
-export const tokenView = (t) => ({ id: t.id, sceneId: t.scene_id, characterId: t.character_id, ownerId: t.c_owner ?? null, linked: isLinked(t), kind: t.kind, name: isLinked(t) ? t.c_name : t.name, imageId: isLinked(t) ? t.c_portrait ?? t.image_id : t.image_id, x: t.x, y: t.y, size: t.size, hidden: Boolean(t.hidden), bars: isLinked(t) ? sheetBars(JSON.parse(t.c_sheet)) : JSON.parse(t.bars), conditions: JSON.parse(t.conditions), light: t.light, darkM: isLinked(t) ? JSON.parse(t.c_sheet).darkvision ?? 0 : 0 });
+export const tokenView = (t) => ({ id: t.id, sceneId: t.scene_id, characterId: t.character_id, ownerId: t.c_owner ?? null, linked: isLinked(t), kind: t.kind, name: isLinked(t) ? t.c_name : t.name, imageId: (isLinked(t) ? imageRef(t.c_portrait, t.c_icon, 'pc') : null) ?? imageRef(t.image_id, t.icon, t.kind), x: t.x, y: t.y, size: t.size, hidden: Boolean(t.hidden), bars: isLinked(t) ? sheetBars(JSON.parse(t.c_sheet)) : JSON.parse(t.bars), conditions: JSON.parse(t.conditions), light: t.light, darkM: isLinked(t) ? JSON.parse(t.c_sheet).darkvision ?? 0 : 0 });
 export const sceneView = (db, s) => ({
   id: s.id, campaignId: s.campaign_id, name: s.name, notes: s.notes, mapId: s.map_id, width: s.width, height: s.height, grid: JSON.parse(s.grid), fog: JSON.parse(s.fog), combat: s.combat ? JSON.parse(s.combat) : null, design: s.design ? JSON.parse(s.design) : null,
   light: s.light ? JSON.parse(s.light) : DEFAULT_LIGHT, tokens: tokensOf(db, s.id).map(tokenView).map(({ darkM, ...t }) => ({ ...t, dark: darkM / JSON.parse(s.grid).unit })),
@@ -151,8 +152,9 @@ export function createScenesRouter({ db, events }) {
     need(c?.kind !== 'pc' || !db.get('SELECT 1 FROM tokens WHERE scene_id=? AND character_id=?', s.id, c.id), 'Ese personaje ya está en el escenario');
     // Los enemigos copian la vida de su hoja: varios goblins comparten hoja pero no heridas.
     const bars = b.bars ?? (c && c.kind !== 'pc' ? sheetBars(JSON.parse(c.sheet)).map((x) => ({ ...x, value: x.max, visible: false })) : []);
-    db.run('INSERT INTO tokens(id,scene_id,character_id,kind,name,image_id,x,y,size,hidden,bars,light,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', id, s.id, c?.id ?? null,
-      oneOf(b.kind, 'Tipo', ['pc', 'npc', 'enemy'], c?.kind), text(b.name, 'Nombre', { min: 1, max: 60, def: c?.name }), b.imageId === undefined && c ? c.portrait_id : ownAsset(db, b.imageId ?? null, req.user, 'image'),
+    const [image, icon] = b.imageId === undefined && c ? [c.portrait_id, c.icon] : pickImage(db, b.imageId, req.user);
+    db.run('INSERT INTO tokens(id,scene_id,character_id,kind,name,image_id,icon,x,y,size,hidden,bars,light,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)', id, s.id, c?.id ?? null,
+      oneOf(b.kind, 'Tipo', ['pc', 'npc', 'enemy'], c?.kind), text(b.name, 'Nombre', { min: 1, max: 60, def: c?.name }), image, icon,
       pos(b.x, 'x', s.width, s.width / 2), pos(b.y, 'y', s.height, s.height / 2), num(b.size, 'Tamaño', { min: 0.5, max: 8, def: 1 }), b.hidden ? 1 : 0,
       JSON.stringify(parseBars(bars)), glow(b.light, 0), now());
     changed(s);
@@ -168,8 +170,9 @@ export function createScenesRouter({ db, events }) {
       }
       for (const k of ['bars', 'name', 'imageId', 'kind']) delete b[k]; // se editan en la hoja
     }
-    db.run('UPDATE tokens SET kind=?, name=?, image_id=?, x=?, y=?, size=?, hidden=?, bars=?, conditions=?, light=? WHERE id=?', oneOf(b.kind, 'Tipo', ['pc', 'npc', 'enemy'], t.kind),
-      text(b.name, 'Nombre', { min: 1, max: 60, def: t.name }), b.imageId === undefined || b.imageId === t.image_id ? t.image_id : ownAsset(db, b.imageId, req.user, 'image'),
+    const [image, icon] = b.imageId === undefined || (t.image_id && b.imageId === t.image_id) ? [t.image_id, t.icon] : pickImage(db, b.imageId, req.user);
+    db.run('UPDATE tokens SET kind=?, name=?, image_id=?, icon=?, x=?, y=?, size=?, hidden=?, bars=?, conditions=?, light=? WHERE id=?', oneOf(b.kind, 'Tipo', ['pc', 'npc', 'enemy'], t.kind),
+      text(b.name, 'Nombre', { min: 1, max: 60, def: t.name }), image, icon,
       pos(b.x, 'x', s.width, t.x), pos(b.y, 'y', s.height, t.y), num(b.size, 'Tamaño', { min: 0.5, max: 8, def: t.size }),
       b.hidden === undefined ? t.hidden : b.hidden ? 1 : 0, b.bars === undefined ? t.bars : JSON.stringify(parseBars(b.bars)),
       b.conditions === undefined ? t.conditions : JSON.stringify(parseConditions(b.conditions)), glow(b.light, t.light), t.id);

@@ -23,6 +23,11 @@
 - `mesa/gauges.ts` calcula el anillo y los círculos según el zoom: nunca bajan de un grosor mínimo en pantalla y el número desaparece si no cabe.
 - Va en el anillo el contador que se llame «Vida», «PV», «PG», «HP» o «Salud». Los demás van siempre en círculos, aunque no haya vida.
 
+## Iconos
+- Están en `backend/src/icons/`, con su autoría en `LICENCIA.md` (game-icons.net, CC BY 3.0). Se sirven por la misma ruta que los medios, con el identificador `ico:nombre`: quien pinta una imagen no nota la diferencia.
+- En la base van en la columna `icon`; `image_id` solo admite medios subidos y, si lo hay, manda.
+- Añadir uno: el SVG en esa carpeta, su fila en `LICENCIA.md` y su nombre en `frontend/src/app/ui/icons.ts`. El de una criatura del bestiario se llama como ella, sin tildes y con guiones.
+
 ## Visión
 - `backend/src/vision.js` calcula qué fichas ve cada jugador: línea de visión entre muros y puertas cerradas, luces y visión en la oscuridad. Las demás no se envían, ni siquiera al arrastrarlas.
 - El navegador dibuja la oscuridad (`sight.ts`) y recuerda en ese dispositivo lo ya explorado.

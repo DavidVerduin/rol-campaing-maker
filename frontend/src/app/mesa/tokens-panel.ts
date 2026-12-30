@@ -15,7 +15,7 @@ import { TokenEditor } from './token-editor';
       <form class="add" (ngSubmit)="add()"><div class="seg" role="radiogroup" aria-label="Tipo de ficha">@for (k of kinds; track k) { <button type="button" role="radio" [attr.aria-checked]="kind() === k" (click)="kind.set(k)" [style.--c]="K[k].color">{{ K[k].label }}</button> }</div>
       <label class="field"><span>Nombre</span><input name="n" [(ngModel)]="name" maxlength="56" required [placeholder]="kind() === 'enemy' ? 'Goblin' : ''"></label>
       <div class="grid2"><label class="field"><span>Vida</span><input name="h" type="number" min="0" [(ngModel)]="hp" placeholder="sin contador"></label>@if (kind() !== 'pc') { <label class="field"><span>Cuántos</span><input name="c" type="number" min="1" max="20" [(ngModel)]="count"></label> }</div>
-      <ui-image-field label="Imagen" [round]="true" [max]="512" [value]="image()" (changed)="image.set($event)"/>
+      <ui-image-field label="Imagen" [round]="true" icons="all" [max]="512" [value]="image()" (changed)="image.set($event)"/>
       @if (kind() !== 'pc') { <label class="check"><input name="x" type="checkbox" [(ngModel)]="hidden">Oculta para los jugadores</label> }
       <div class="row"><button class="btn primary grow" [disabled]="!name.trim()">Colocar</button><button type="button" class="btn ghost" (click)="adding.set(false)">Cancelar</button></div></form> }
     @for (k of kinds; track k) { @let l = of(k); @if (l.length) { <h3 class="muted">{{ K[k].label }}{{ k === 'pc' ? 'es' : k === 'enemy' ? 's' : '' }}</h3>
