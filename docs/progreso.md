@@ -2,7 +2,7 @@
 
 Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar cada feature.
 
-**Siguiente paso:** T01–T20 en `main` y desplegadas. T21–T31, salidas de las pruebas del propietario (2026-12-29), están hechas y en PR en borrador encadenados (#55 a #65): se fusionan en ese orden, de T21 a T31. Falta probar en un móvil real la sacudida, la fluidez y Spotify con su cuenta. Después, la cuarta iteración de `docs/analisis.md`.
+**Siguiente paso:** T01–T31 en `main`, que se despliega solo. T21–T31 salieron de las pruebas del propietario (2026-12-29). Falta que él pruebe en un móvil real la sacudida (en la mesa y en el dado de la entrada) y la fluidez, y Spotify con su cuenta. Después, la cuarta iteración de `docs/analisis.md`.
 
 | Tarea | Qué | Rama | Estado |
 |---|---|---|---|
@@ -26,17 +26,17 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza al cerrar c
 | T18 | Paletas, plantillas de área y efectos de sonido | `feat/T18-ambiente` | Fusionado |
 | T19 | Tutorial dentro de la aplicación | `feat/T19-tutorial` | Fusionado |
 | T20 | Foco en los diálogos y puerto 4301 en blanco | `fix/T20-movil` | Fusionado |
-| T21 | Spotify se recarga en bucle al entrar en una mesa que ya suena (#44) | `fix/T21-spotify-bucle` | En revisión |
-| T22 | El mapa se mueve solo al seleccionar una ficha (#45) | `fix/T22-mapa-quieto` | En revisión |
-| T23 | Lista de jugadores al día sin recargar (#46) | `fix/T23-jugadores` | En revisión |
-| T24 | Poder seguir subiendo medios tras liberar espacio (#47) | `fix/T24-cuota` | En revisión |
-| T25 | Vida y maná como contador circular (#48) | `feat/T25-contadores` | En revisión |
-| T26 | Flecha con la distancia al mover una ficha (#49) | `feat/T26-flecha` | En revisión |
-| T27 | Transiciones suaves entre pantallas (#50) | `feat/T27-transiciones` | En revisión |
-| T28 | Biblioteca de iconos para las fichas (#51) | `feat/T28-iconos` | En revisión |
-| T29 | Más temas y fondos con patrones combinables (#52) | `feat/T29-temas` | En revisión |
-| T30 | Ataque automático (#53) | `feat/T30-ataque` | En revisión |
-| T31 | Dado d20 en la pantalla de entrada (#54) | `feat/T31-dado-entrada` | En revisión |
+| T21 | Spotify se recarga en bucle al entrar en una mesa que ya suena (#44) | `fix/T21-spotify-bucle` | Fusionado |
+| T22 | El mapa se mueve solo al seleccionar una ficha (#45) | `fix/T22-mapa-quieto` | Fusionado |
+| T23 | Lista de jugadores al día sin recargar (#46) | `fix/T23-jugadores` | Fusionado |
+| T24 | Poder seguir subiendo medios tras liberar espacio (#47) | `fix/T24-cuota` | Fusionado |
+| T25 | Vida y maná como contador circular (#48) | `feat/T25-contadores` | Fusionado |
+| T26 | Flecha con la distancia al mover una ficha (#49) | `feat/T26-flecha` | Fusionado |
+| T27 | Transiciones suaves entre pantallas (#50) | `feat/T27-transiciones` | Fusionado |
+| T28 | Biblioteca de iconos para las fichas (#51) | `feat/T28-iconos` | Fusionado |
+| T29 | Más temas y fondos con patrones combinables (#52) | `feat/T29-temas` | Fusionado |
+| T30 | Ataque automático (#53) | `feat/T30-ataque` | Fusionado |
+| T31 | Dado d20 en la pantalla de entrada (#54) | `feat/T31-dado-entrada` | Fusionado |
 
 ## Cómo continuar
 1. Lee `CLAUDE.md`, este fichero y `docs/decisiones.md`.
