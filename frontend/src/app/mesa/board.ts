@@ -4,6 +4,7 @@ import { drawDesign } from './design-draw';
 import { Memory, paintGlow, paintSeen, sightOf } from './sight';
 import { Area, areaColor, areaPath, areaSpot, reached } from './area';
 import type { FogTool } from './fog-tools';
+import { gauges } from './gauges';
 import { cells, FogOp, gridPattern, KINDS, Scene, snap, Token } from './model';
 
 type P = { x: number; y: number };
@@ -32,25 +33,25 @@ export interface Pen { preview: Signal<{ d: string; tint: string; ox: number; oy
       @if (ghost(); as g) { <circle [attr.cx]="g.x" [attr.cy]="g.y" [attr.r]="g.r" fill="#dfab4833" stroke="#dfab48" stroke-dasharray="6 5" stroke-width="2"/> }
       @for (t of shown(); track t.id) {
         <g class="tk" [attr.data-token]="t.id" [style.transform]="'translate(' + t.x + 'px,' + t.y + 'px)'" [class.still]="drag()?.id !== t.id" [class.hid]="t.hidden" [class.mine]="canMove()(t)" [attr.aria-label]="t.name" role="button">
-          @let r = t.size * s.grid.size * .46; @let c = s.grid.size;
-          @if (selected() === t.id) { <circle [attr.r]="r + c * .09" fill="none" stroke="#dfab48" [attr.stroke-width]="c * .06"/> }
-          @if (caught()[t.id]; as k) { <circle class="hit" [attr.r]="r + c * .1" fill="none" [attr.stroke]="k" [attr.stroke-width]="c * .08"/> }
+          @let r = t.size * s.grid.size * .46; @let c = s.grid.size; @let q = gauges(t, c, v().k);
+          @if (selected() === t.id) { <circle [attr.r]="q.out + c * .07" fill="none" stroke="#dfab48" [attr.stroke-width]="c * .06"/> }
+          @if (caught()[t.id]; as k) { <circle class="hit" [attr.r]="q.out + c * .08" fill="none" [attr.stroke]="k" [attr.stroke-width]="c * .08"/> }
           <circle [attr.r]="r" fill="#1b2d29" [attr.stroke]="kinds[t.kind].color" [attr.stroke-width]="c * .07" [attr.stroke-dasharray]="t.hidden ? c * .12 : null"/>
           @if (t.imageId) { <image [attr.href]="'/api/media/' + t.imageId" [attr.x]="-r" [attr.y]="-r" [attr.width]="r * 2" [attr.height]="r * 2" preserveAspectRatio="xMidYMid slice" clip-path="url(#round)"/> }
           @else { <text class="ini" [attr.font-size]="r * .9" [attr.y]="r * .32" [attr.fill]="kinds[t.kind].color">{{ initials(t.name) }}</text> }
-          @for (b of t.bars; track $index) { @let h = c * .14; @let y = -r - c * .1 - h * (t.bars.length - $index) - $index * 1.5; @let w = Math.max(r * 2, c * .8);
-            <g><rect [attr.x]="-w / 2" [attr.y]="y" [attr.width]="w" [attr.height]="h" [attr.rx]="h / 2" fill="#0b1311" [attr.opacity]="b.visible ? .9 : .6"/>
-              <rect [attr.x]="-w / 2" [attr.y]="y" [attr.width]="w * Math.max(0, Math.min(1, b.max ? b.value / b.max : 0))" [attr.height]="h" [attr.rx]="h / 2" [attr.fill]="b.color" [attr.opacity]="b.visible ? 1 : .6"/>
-              <text class="bt" [attr.font-size]="h * .9" [attr.y]="y + h * .82">{{ b.value }}/{{ b.max }}</text></g> }
+          @if (q.ring) { <circle [attr.r]="r - c * .075" fill="none" [attr.stroke]="kinds[t.kind].color" [attr.stroke-width]="c * .05" [attr.stroke-dasharray]="t.hidden ? c * .12 : null"/> }
+          @if (q.ring; as b) { <g class="ct" [class.sec]="b.secret"><title>{{ b.label }}: {{ b.text }}</title><circle [attr.r]="b.r" fill="none" stroke="#0b1311" [attr.stroke-width]="b.w * 1.35"/><path [attr.d]="b.d" fill="none" [attr.stroke]="b.color" [attr.stroke-width]="b.w" [attr.stroke-dasharray]="b.secret ? b.w * .9 + ' ' + b.w * .35 : null"/>
+            @if (b.num; as n) { <rect [attr.x]="-n.w / 2" [attr.y]="n.y - n.size * .55" [attr.width]="n.w" [attr.height]="n.size * 1.1" [attr.rx]="n.size * .55" fill="#0b1311" opacity=".88"/><text class="bt" [attr.font-size]="n.size" [attr.y]="n.y + n.size * .34">{{ n.text }}</text> }</g> }
           @for (k of t.conditions; track k) { <g [attr.transform]="'translate(' + (-r + c * .1 + $index * c * .24) + ' ' + r * .8 + ')'"><title>{{ k }}</title><circle [attr.r]="c * .115" fill="#5b3f91" stroke="#fff" [attr.stroke-width]="c * .015"/><text class="bt" [attr.font-size]="c * .12" [attr.y]="c * .042">{{ k.slice(0, 2) }}</text></g> }
-          <text class="nm" [attr.font-size]="c * .2" [attr.stroke-width]="c * .05" [attr.y]="r + c * .24">{{ t.name }}</text>
+          @for (b of q.dots; track $index) { <g class="ct" [class.sec]="b.secret" [attr.transform]="'translate(' + b.x + ' ' + b.y + ')'"><title>{{ b.label }}: {{ b.text }}</title><circle [attr.r]="b.r * 1.32" fill="#0b1311"/><path [attr.d]="b.d" fill="none" [attr.stroke]="b.color" [attr.stroke-width]="b.w" [attr.stroke-dasharray]="b.secret ? b.w * .9 + ' ' + b.w * .35 : null"/>@if (b.num; as n) { <text class="bt" [attr.font-size]="n.size" [attr.y]="n.y">{{ n.text }}</text> }</g> }
+          <text class="nm" [attr.font-size]="c * .2" [attr.stroke-width]="c * .05" [attr.y]="q.out + c * .2">{{ t.name }}</text>
         </g>
       }
       @for (a of zones(); track a.by) { <text class="nm" [attr.x]="a.at.x" [attr.y]="a.at.y" [attr.font-size]="Math.max(s.grid.size * .24, 13 / v().k)" [attr.stroke-width]="Math.max(s.grid.size * .06, 3 / v().k)">{{ a.text }}</text> }
       @for (p of points(); track p.id) { <g class="pt" [attr.transform]="'translate(' + p.x + ' ' + p.y + ')'"><circle [attr.r]="s.grid.size * .9" fill="none" [attr.stroke]="p.dm ? '#dfab48' : '#6fb0d8'" [attr.stroke-width]="s.grid.size * .1"/><circle [attr.r]="s.grid.size * .12" [attr.fill]="p.dm ? '#dfab48' : '#6fb0d8'"/><text class="nm" [attr.font-size]="s.grid.size * .28" [attr.stroke-width]="s.grid.size * .06" [attr.y]="-s.grid.size * .3">{{ p.name }}</text></g> }
     </g></svg>@if (rule(); as r) { <output class="dist" [style.left.px]="r.b.x * v().k + v().x" [style.top.px]="r.b.y * v().k + v().y">{{ r.text }}</output> }}`,
   styles: `:host{display:block;position:relative;overflow:hidden;background:#0c1112;min-width:0;min-height:0} svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab} svg.drag{cursor:grabbing}
-    svg.paint,svg.paint .tk{cursor:crosshair} .rl{pointer-events:none} .dist{position:absolute;transform:translate(-50%,-190%);padding:.15rem .7rem;border-radius:99px;background:var(--brass);color:var(--brass-ink);font:700 1.05rem var(--sans);white-space:nowrap;pointer-events:none} .map,canvas{pointer-events:none} .fog{position:absolute;inset:0;width:100%;height:100%} .art{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0} .pv{fill:#dfab4833;stroke-width:3px;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none} canvas.dm{opacity:.62} canvas.dm.sh{opacity:.8} .ar{pointer-events:none} .ar path{fill-opacity:.26;stroke-width:3px;vector-effect:non-scaling-stroke;stroke-linejoin:round} .tk{cursor:pointer} .tk.still{transition:transform .14s linear} .pt{pointer-events:none} .pt circle:first-child{animation:pt 1.1s ease-out infinite} @keyframes pt{from{transform:scale(.1)}to{transform:scale(1);opacity:0}} .tk.hid{opacity:.55} text{text-anchor:middle;font-family:var(--sans);font-weight:700;pointer-events:none} .ini{font-family:var(--serif)} .bt{fill:#fff} .nm{fill:#fff;stroke:#0b1311;paint-order:stroke;stroke-linejoin:round}`,
+    svg.paint,svg.paint .tk{cursor:crosshair} .rl{pointer-events:none} .dist{position:absolute;transform:translate(-50%,-190%);padding:.15rem .7rem;border-radius:99px;background:var(--brass);color:var(--brass-ink);font:700 1.05rem var(--sans);white-space:nowrap;pointer-events:none} .map,canvas{pointer-events:none} .fog{position:absolute;inset:0;width:100%;height:100%} .art{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0} .pv{fill:#dfab4833;stroke-width:3px;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none} canvas.dm{opacity:.62} canvas.dm.sh{opacity:.8} .ar{pointer-events:none} .ar path{fill-opacity:.26;stroke-width:3px;vector-effect:non-scaling-stroke;stroke-linejoin:round} .tk{cursor:pointer} .tk.still{transition:transform .14s linear} .pt{pointer-events:none} .pt circle:first-child{animation:pt 1.1s ease-out infinite} @keyframes pt{from{transform:scale(.1)}to{transform:scale(1);opacity:0}} .tk.hid{opacity:.55} .sec{opacity:.8} text{text-anchor:middle;font-family:var(--sans);font-weight:700;pointer-events:none} .ini{font-family:var(--serif)} .bt{fill:#fff} .nm{fill:#fff;stroke:#0b1311;paint-order:stroke;stroke-linejoin:round}`,
 })
 export class Board {
   readonly scene = input.required<Scene | null>(); readonly selected = input<string | null>(null); readonly canMove = input<(t: Token) => boolean>(() => false);
@@ -66,7 +67,7 @@ export class Board {
   readonly tool = input<FogTool | null>(null); readonly seeFog = input(false); readonly drew = output<FogOp>(); readonly draft = signal<FogOp | null>(null); private from: P | null = null;
   readonly ops = computed(() => { const l = this.scene()?.fog.ops ?? [], d = this.draft(); return d ? [...l, d] : l; });
   readonly pen = input<Pen | null>(null); private inking = false; readonly artUnit = signal(1); readonly tapped = output<P>(); readonly picked = output<Token | null>(); readonly moved = output<{ id: string; x: number; y: number }>(); readonly dragging = output<{ id: string; x: number; y: number }>();
-  readonly kinds = KINDS; readonly Math = Math;
+  readonly kinds = KINDS; readonly Math = Math; readonly gauges = gauges;
   readonly v = signal({ x: 0, y: 0, k: 1 }); readonly drag = signal<{ id: string; x: number; y: number } | null>(null);
   readonly pat = computed(() => { const s = this.scene(); return s && s.grid.type !== 'none' ? gridPattern(s.grid) : null; });
   readonly gridStroke = computed(() => Math.max(1, 1.2 / this.v().k));
