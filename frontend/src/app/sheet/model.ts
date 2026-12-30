@@ -8,7 +8,7 @@ export interface Sheet {
   ac: number; speed: string; darkvision?: number; initBonus: number; hp: { value: number; max: number; temp: number }; hitDice: { value: number; max: number; die: number }; death: { ok: number; ko: number }; inspiration: boolean;
   traits?: string[]; resources: Resource[]; /** Ataques por acción; las hojas antiguas no lo traen. */ multi?: number; attacks: Attack[]; castAbility: Ability | ''; slots: { max: number; used: number }[]; spells: Spell[]; equipment: string; money: Record<string, number>; features: string; proficiencies: string; story: string; notes: string;
 }
-export interface Character { id: string; campaignId: string; kind: 'pc' | 'npc' | 'enemy'; name: string; portraitId: string | null; ownerId: string | null; ownerName: string | null; canEdit: boolean; summary: { className: string; race: string; level: number; cr: string; hp: { value: number; max: number } }; sheet: Sheet | null; }
+export interface Character { id: string; campaignId: string; kind: 'pc' | 'npc' | 'enemy'; name: string; portraitId: string | null; /** Imagen de detalle; siempre hay una. */ detailId: string; /** Elegida a mano, no deducida de su ficha. */ detailSet: boolean; ownerId: string | null; ownerName: string | null; canEdit: boolean; summary: { className: string; race: string; level: number; cr: string; hp: { value: number; max: number } }; sheet: Sheet | null; }
 export interface RollAsk { label: string; expr: string; d20: boolean; why: string[]; damage?: string; /** Posición del ataque en la hoja, si puede ir contra un objetivo. */ nth?: number; }
 
 export const ABILITIES: { id: Ability; name: string; short: string; use: string }[] = [

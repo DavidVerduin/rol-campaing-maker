@@ -33,7 +33,7 @@ export class NewCharacter {
     try { const r = await post('/characters/import-pdf', new Blob([f], { type: 'application/pdf' })); this.sheet.set(r.sheet); this.name = r.name || this.name; }
     catch (e: any) { this.error.set(e.message); } finally { this.busy.set(false); }
   }
-  async make(b: { name: string; portraitId: string | null; sheet: Partial<Sheet> }) { const c = await this.toast.try(() => post<Character>(`/campaigns/${this.cid()}/characters`, { kind: 'pc', ...b }), `${b.name} se une a la aventura`); if (c) this.created.emit(c); }
+  async make(b: { name: string; portraitId: string | null; detailId: string | null; sheet: Partial<Sheet> }) { const c = await this.toast.try(() => post<Character>(`/campaigns/${this.cid()}/characters`, { kind: 'pc', ...b }), `${b.name} se une a la aventura`); if (c) this.created.emit(c); }
   async create() { const c = await this.toast.try(() => post<Character>(`/campaigns/${this.cid()}/characters`, { kind: 'pc', name: this.name, sheet: this.sheet() ?? {} })); if (c) this.created.emit(c); }
 }
 

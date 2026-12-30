@@ -2,6 +2,7 @@
 
 | Fecha | Tarea | Cambio | PR / commit |
 |---|---|---|---|
+| 2026-12-30 | T33 | Imagen de detalle en grande para personajes, PNJ y enemigos, con 33 láminas propias para el bestiario y las clases | rama `feat/T33-imagen-detalle` |
 | 2026-12-30 | T32 | Los colores y el fondo son de cada usuario: se eligen en «Mi cuenta» y solo los ve él | rama `feat/T32-tema-usuario` |
 | 2026-12-29 | T31 | Un d20 con física de verdad rueda detrás del formulario de entrada: se lanza al tocarlo o al agitar el móvil | rama `feat/T31-dado-entrada` |
 | 2026-12-29 | T30 | Ataque automático: eliges objetivo, el servidor tira contra su armadura y el DM confirma el daño con un toque. Varios ataques por acción | rama `feat/T30-ataque` |

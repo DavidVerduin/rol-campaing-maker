@@ -1,5 +1,7 @@
 # Iconos de las fichas
 
+Las láminas grandes de `detalle/` son dibujos propios de este proyecto (los genera `scripts/laminas.mjs`) y no necesitan atribución. Lo que sigue es solo para los iconos.
+
 Dibujos de [game-icons.net](https://game-icons.net), con licencia [Creative Commons Atribución 3.0](https://creativecommons.org/licenses/by/3.0/deed.es). Cambios: color, fondo y margen.
 
 | Icono | Fichero | Original | Autoría |

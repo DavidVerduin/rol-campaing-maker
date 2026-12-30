@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { PDFDocument } from 'pdf-lib';
 import { openDb } from '../src/db.js';
+import { ICONS } from '../src/icons.js';
 import { mapFields } from '../src/pdf/fields.js';
 import { start } from './helpers.js';
 
@@ -104,6 +105,29 @@ test('iconos: por defecto, a elegir y sin gastar cuota', async (t) => {
   for (const bad of ['ico:nada', 'ico:../server', 'ico:']) { assert.equal((await dm.patch(`/api/tokens/${l1.id}`, { imageId: bad })).status, 400); assert.equal((await dm.get(`/api/media/${encodeURIComponent(bad)}`)).status, 404); }
   const r = await ana.get('/api/media/ico:lobo'); assert.equal(r.status, 200); assert.match(r.headers.get('content-type'), /svg/); assert.equal((await fetch(`${s.base}/api/media/ico:lobo`)).status, 401);
   assert.equal((await ana.get('/api/assets')).body.usedBytes, 0);
+});
+
+test('imagen de detalle: siempre hay una, se elige y no delata a nadie', async (t) => {
+  const { s, dm, ana, c, pc, sc } = await setup(t), tk = async (b) => (await dm.post(`/api/scenes/${sc.id}/tokens`, b)).body, sheet = async (id) => (await dm.get(`/api/characters/${id}`)).body, token = async (id) => (await dm.get(`/api/scenes/${sc.id}`)).body.tokens.find((x) => x.id === id);
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(300)]), up = async (u) => (await u.req('POST', '/api/assets?kind=image&name=x', png)).body.id;
+  // Deducida: la de su clase, la de su icono o su propia imagen
+  for (const [className, want] of [['', 'generico'], ['Pícara 3 / Maga 1', 'picaro'], ['Clérigo', 'clerigo'], ['Exploradora', 'explorador'], ['Artífice / Druida', 'druida']]) { await ana.patch(`/api/characters/${pc.id}`, { sheet: { className } }); assert.equal((await sheet(pc.id)).detailId, `det:${want}`, className); }
+  const lobo = (await dm.post(`/api/campaigns/${c.id}/characters`, { name: 'Lobo', kind: 'enemy', portraitId: 'ico:lobo' })).body, l = await tk({ characterId: lobo.id }), p = await tk({ characterId: pc.id });
+  assert.equal(lobo.detailId, 'det:lobo'); assert.equal(l.detailId, 'det:lobo'); assert.equal(p.detailId, 'det:druida'); assert.equal(lobo.detailSet, false);
+  const mine = await up(ana); await ana.patch(`/api/characters/${pc.id}`, { portraitId: mine }); assert.equal((await sheet(pc.id)).detailId, mine); assert.equal((await token(p.id)).detailId, mine);
+  // Elegida: el jugador en la suya, el DM en cualquiera; las fichas siguen a su hoja
+  assert.equal((await ana.patch(`/api/characters/${pc.id}`, { detailId: 'det:mago' })).body.detailId, 'det:mago'); assert.equal((await token(p.id)).detailId, 'det:mago'); assert.equal((await ana.patch(`/api/characters/${pc.id}`, { sheet: { ac: 12 } })).body.detailId, 'det:mago');
+  const big = await up(dm); await dm.patch(`/api/characters/${lobo.id}`, { detailId: big }); assert.equal((await token(l.id)).detailId, big);
+  for (const bad of ['det:nada', 'det:../lobo', 'ico:lobo', mine]) assert.equal((await dm.patch(`/api/characters/${lobo.id}`, { detailId: bad })).status, 400, bad);
+  // Con otra imagen que su hoja (un disfraz) no enseña la de la hoja; y la puesta en la ficha manda
+  await dm.patch(`/api/tokens/${l.id}`, { name: 'Posadera', imageId: 'ico:guardia' }); assert.equal((await token(l.id)).detailId, 'det:guardia');
+  await dm.patch(`/api/tokens/${l.id}`, { detailId: 'det:sectario' }); assert.equal((await token(l.id)).detailId, 'det:sectario'); await dm.patch(`/api/tokens/${l.id}`, { detailId: null }); assert.equal((await token(l.id)).detailId, 'det:guardia');
+  // El jugador: nada de lo oculto, y sin saber si es deducida
+  await dm.patch(`/api/tokens/${l.id}`, { hidden: true, detailId: big }); const A = await s.socket(ana, c.id), st = await A.next('state'); assert.ok(!JSON.stringify(st).includes(big)); assert.deepEqual(st.scene.tokens.map((x) => [x.detailId, x.detailSet]), [['det:mago', undefined]]);
+  // Al duplicar el escenario se conserva; las láminas existen, pesan poco y no gastan cuota
+  const dup = (await dm.post(`/api/scenes/${sc.id}/duplicate`)).body; assert.deepEqual(dup.tokens.map((x) => x.detailId).sort(), [big, 'det:mago'].sort());
+  for (const i of ICONS) { const r = await ana.get(`/api/media/det:${i}`); assert.equal(r.status, 200, i); assert.match(r.headers.get('content-type'), /svg/); assert.ok(r.buf.length < 100 * 1024, i); }
+  assert.equal(ICONS.size, 33); assert.equal((await ana.get(`/api/media/${encodeURIComponent('det:../lobo')}`)).status, 404); assert.equal((await ana.get('/api/assets')).body.usedBytes, png.length);
 });
 
 test('al actualizar, las criaturas del bestiario que ya estaban reciben su icono', (t) => {

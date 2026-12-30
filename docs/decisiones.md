@@ -45,4 +45,5 @@ Dudas resueltas con la opción más lógica. Si alguna no te encaja, cámbiala a
 | CA del enemigo | El jugador ve si acierta, pero nunca el número. Sin objetivo se tira como antes | Como en una mesa real: se deduce jugando. No obliga a cambiar de costumbre |
 | Fondos | Patrones propios dibujados con el tercer color de fondo de cada paleta | Con ese color ya se exige contraste AA, así que las 143 combinaciones se leen sin revisarlas una a una. A cambio son discretos |
 | Dado de la entrada | Física propia de unas ochenta líneas, no una librería | Solo hay un dado, un suelo y cuatro paredes. Un motor completo pesaría más que toda la pantalla de entrada |
+| Láminas de detalle | Dibujos propios en SVG, generados por un script: el mismo estilo, dos mitades en espejo y diez fondos | Pesan menos de 25 KB, se pueden publicar y no piden atribución. Son más sencillas que una ilustración: quien quiera otra, la sube |
 | Nombre del repo | Se respeta `rol-campaing-maker` | Renombrarlo es decisión del propietario |
