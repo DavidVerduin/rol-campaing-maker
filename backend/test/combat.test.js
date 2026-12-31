@@ -50,3 +50,21 @@ test('combate fácil: la iniciativa de todos a la vez, sin delatar a los ocultos
   // Al quitar el ajuste, el siguiente combate es el de siempre
   assert.equal((await dm.patch(`/api/campaigns/${c.id}`, { easy: false })).body.easy, false); await dm.delete(C); await dm.post(C); assert.equal((await last()).combat.easy, undefined); assert.equal((await last()).combat.wait, undefined);
 });
+
+test('combate fácil: el objetivo a la vista de todos y el fin del turno de cada uno', async (t) => {
+  const s = await start(t), dm = await s.user('dmaster'), ana = await s.user('ana'), out = await s.user('fuera'), c = (await dm.post('/api/campaigns', { name: 'X' })).body; await ana.post(`/api/invites/${c.inviteCode}`);
+  const sc = (await dm.post(`/api/campaigns/${c.id}/scenes`, { name: 'Uno' })).body, C = `/api/scenes/${sc.id}/combat`, add = async (b) => (await dm.post(`/api/scenes/${sc.id}/tokens`, b)).body, pc = (await ana.post(`/api/campaigns/${c.id}/characters`, { name: 'Lía' })).body;
+  const lia = await add({ characterId: pc.id }), gob = await add({ kind: 'enemy', name: 'Goblin' }), esp = await add({ kind: 'enemy', name: 'ESPIA', hidden: true }); await dm.post(C); await dm.patch(C, { roll: true });
+  for (const [x, init] of [[lia, 30], [gob, 20], [esp, 10]]) await dm.patch(C, { set: { id: x.id, init } });
+  const A = await s.socket(ana, c.id), D = await s.socket(dm, c.id), wait = () => new Promise((r) => setTimeout(r, 60)), see = async (u) => { const x = await s.socket(u, c.id), st = (await x.next('state')).scene.combat; x.ws.close(); return st; }; await A.next('state'); await D.next('state');
+  // Turno de Ana: apunta y lo ven todos; a quien no ve no puede apuntar
+  A.send({ t: 'target', ids: [gob.id, esp.id, 'nada'] }); await wait(); assert.deepEqual((await see(dm)).aim, [gob.id]); assert.deepEqual((await see(ana)).aim, [gob.id]); A.send({ t: 'target', ids: 'mal' }); A.send({ t: 'target', ids: [] }); await wait(); assert.equal((await see(dm)).aim, undefined);
+  D.send({ t: 'target', ids: [esp.id, gob.id] }); await wait(); assert.deepEqual((await see(dm)).aim, [esp.id, gob.id]); assert.deepEqual((await see(ana)).aim, [gob.id], 'el oculto no se nombra');
+  // Termina su turno una sola vez, y el objetivo se olvida
+  const end = (u, x) => u.post(`${C}/end-turn`, { turn: x.id }); assert.equal((await end(out, lia)).status, 404); assert.equal((await end(ana, lia)).status, 200); assert.equal((await end(ana, lia)).status, 403); assert.equal((await end(dm, lia)).status, 409); assert.deepEqual([(await see(dm)).current, (await see(dm)).aim], [gob.id, undefined]);
+  A.send({ t: 'target', ids: [gob.id] }); await wait(); assert.equal((await see(dm)).aim, undefined, 'fuera de su turno no apunta'); assert.equal((await end(ana, gob)).status, 403); assert.equal((await end(dm, gob)).status, 200);
+  // Turno de un oculto: ni quién es, ni a quién apunta
+  D.send({ t: 'target', ids: [lia.id] }); await wait(); assert.deepEqual((await see(dm)).aim, [lia.id]); const a = await see(ana); assert.deepEqual([a.current, a.aim], [null, undefined]); assert.ok(!JSON.stringify(A.seen).includes(esp.id));
+  // En el modo de siempre, el turno lo pasa el DM
+  await dm.patch(`/api/campaigns/${c.id}`, { easy: false }); await dm.delete(C); await dm.post(C); await dm.patch(C, { set: { id: lia.id, init: 40 } }); assert.equal((await end(ana, lia)).status, 403);
+});

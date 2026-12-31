@@ -53,6 +53,9 @@
 - `initiativeFor` quita los dados de quienes el jugador no ve: contarlos delataría a los ocultos. El mensaje sale antes que el escenario ya ordenado, y el navegador guarda el orden anterior (`Mesa.hold`) hasta que paran los dados.
 - Los dados siguen sin física. En `sector.ts` cada uno recorre una línea recta que se dobla en las paredes de su sector y termina en el centro, así que no puede salirse.
 - En el móvil salen 12 dados y en PC, 20; el resto va directo a la barra.
+- `aim` guarda en el combate a quién apunta quien tiene el turno. Lo envía el navegador con el mensaje `target`; solo se acepta de quien tiene el turno o del DM, y a cada jugador le llegan únicamente los objetivos que ve. Se borra al pasar turno.
+- `POST /scenes/:id/combat/end-turn {turn}` pasa el turno. El DM puede siempre y un jugador solo en el suyo. `turn` es el turno que termina: si ya ha pasado, responde 409.
+- `turn-duel` enseña a los dos y no recoge toques. El panel del DM (`mesa-fighters`) usa la ficha seleccionada como hoja abierta; el del jugador es la misma `sheet-view` con `simple`.
 
 ## Diálogos
 - Un diálogo es un escenario con `kind = 'talk'`. Las fichas son los participantes, `map_id` es el fondo y `speaker`, la ficha que habla. Así comparte lista, orden, notas, música, duplicado y copia con los mapas.

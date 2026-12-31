@@ -20,9 +20,11 @@ export async function seedScene(page: Page, grid: object = {}, easy = false) {
   await add({ kind: 'npc', name: 'Sildar', x: 175, y: 385 });
   return { c, s, g1, goblin, add };
 }
-/** Centro en pantalla de una ficha. */
+/** Centro en pantalla de una ficha, ya quieta: al abrir la mesa, el mapa se pinta un instante antes de encajar. */
 export async function at(page: Page, name: string) {
-  const b = (await page.locator(`svg .tk[aria-label="${name}"] > circle`).first().boundingBox())!;
+  const c = page.locator(`svg .tk[aria-label="${name}"] > circle`).first();
+  await c.evaluate((e) => new Promise<void>((ok) => { let was = '', n = 0; const f = () => { const { x, y } = e.getBoundingClientRect(), k = `${x},${y}`; n = k === was ? n + 1 : 0; was = k; if (n > 3) ok(); else requestAnimationFrame(f); }; f(); }));
+  const b = (await c.boundingBox())!;
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 }
 export async function dragToken(page: Page, name: string, dx: number, dy: number) {

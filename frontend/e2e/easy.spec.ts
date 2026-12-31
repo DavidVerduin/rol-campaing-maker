@@ -9,9 +9,10 @@ test('los sectores: nadie se sale ni pisa al vecino, y todos caben legibles', ()
     for (const p of c) { expect(Math.abs(p.x) + w / g.cols / 2).toBeLessThanOrEqual(w / 2 + .01); expect(Math.abs(p.y - 33) + h / g.rows / 2).toBeLessThanOrEqual(h / 2 + .01); }
     for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) expect(Math.abs(c[i].x - c[j].x) > w / g.cols - .01 || Math.abs(c[i].y - c[j].y) > h / g.rows - .01).toBe(true);
   }
+  // El rebote solo se mira en sectores de más de .5: en uno minúsculo, el dado va y vuelve entre dos de las 101 muestras y no se nota.
   for (let k = 0; k < 200; k++) {
     const a = Math.random() * 4, b = Math.random() * 3, t = Math.random() * 7, d = Math.random() * 40, l = Array.from({ length: 101 }, (_, i) => bounce(i / 100, a, b, t, d)), step = l.slice(1).map((p, i) => Math.sign(p.x - l[i].x)).filter(Boolean);
-    expect(l.every((p) => Math.abs(p.x) <= a + 1e-9 && Math.abs(p.y) <= b + 1e-9)).toBe(true); expect(Math.hypot(l[100].x, l[100].y)).toBeLessThan(1e-9); if (d * Math.abs(Math.cos(t)) > a * 6) expect(step.some((x) => x !== step[0]), 'rebota').toBe(true);
+    expect(l.every((p) => Math.abs(p.x) <= a + 1e-9 && Math.abs(p.y) <= b + 1e-9)).toBe(true); expect(Math.hypot(l[100].x, l[100].y)).toBeLessThan(1e-9); if (a > .5 && d * Math.abs(Math.cos(t)) > a * 6) expect(step.some((x) => x !== step[0]), 'rebota').toBe(true);
   }
 });
 
@@ -37,6 +38,6 @@ test('combate fácil: el DM tira la iniciativa de todos y la mesa lo ve', async 
   for (const [p, r] of [[D, a], [P, b]] as const) { const l = (await p.locator('turn-bar li button').evaluateAll((x) => x.map((e) => /^(.*), iniciativa (-?\d+)$/.exec(e.getAttribute('aria-label')!)!.slice(1)))); expect(Object.fromEntries(l)).toEqual(r); const n = l.map((x) => +x[1]); expect(n).toEqual([...n].sort((x, y) => y - x)); }
   await expect(D.locator('turn-bar .cur')).toHaveCount(1); await D.waitForTimeout(700); await shot(D, info, '364-ordenada'); await shot(P, info, '365-ordenada-jugador');
   // Relanzar vuelve a tirar la de todos
-  await D.getByRole('button', { name: 'Relanzar: tirar la iniciativa' }).click(); await expect(ov(P)).toBeVisible(); await ov(P).click(); await expect(ov(P)).toHaveCount(0); await expect(D.getByRole('button', { name: 'Siguiente' })).toBeEnabled();
+  await D.getByRole('button', { name: 'Relanzar: tirar la iniciativa' }).click(); await expect(ov(P)).toBeVisible(); await ov(P).click(); await expect(ov(P)).toHaveCount(0); await expect(D.getByRole('button', { name: 'Fin del turno' })).toBeEnabled();
   expect(dm.errors).toEqual([]); expect(pl.errors).toEqual([]);
 });
