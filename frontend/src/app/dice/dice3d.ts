@@ -64,8 +64,8 @@ export class DiceScene {
     const sun = new DirectionalLight('#fff3da', 3); sun.position.set(-5, 8, 12); this.scene.add(new AmbientLight('#cfe0ff', 1.5), sun, this.stage);
     const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d')!, gr = g.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, '#000c'); gr.addColorStop(1, '#0000'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); this.blob = new CanvasTexture(cv);
   }
-  /** Lanza los dados. `hit` avisa de cada golpe contra la mesa (0 a 1). Devuelve cuánto dura, en ms. */
-  roll(dice: Die[], color: { hue: number; sat: number }, hit: (force: number) => void) {
+  /** Lanza los dados. `hit` avisa de cada golpe contra la mesa (0 a 1); `pace` menor que 1 los acelera. Devuelve cuánto dura, en ms. */
+  roll(dice: Die[], color: { hue: number; sat: number }, hit: (force: number) => void, pace = 1) {
     this.clear();
     const items = dice.flatMap((d): { kind: Kind; label: string; drop: boolean }[] => { const drop = !!d.drop; return d.d === 100 ? [{ kind: 'tens', label: `${Math.floor((d.v % 100) / 10)}0`, drop }, { kind: 'ones', label: `${d.v % 10}`, drop }] : [{ kind: `${d.d}` as Kind, label: `${d.v}`, drop }]; });
     const w = this.canvas.clientWidth || 1, h = this.canvas.clientHeight || 1; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
@@ -75,7 +75,7 @@ export class DiceScene {
     const rows = Math.ceil(items.length / cols), now = performance.now(), side = Math.random() < .5 ? -1 : 1; let max = 0;
     items.forEach((it, i) => {
       const row = Math.floor(i / cols), inRow = Math.min(cols, items.length - row * cols), to = new Vector3(((i % cols) - (inRow - 1) / 2) * gap, ((rows - 1) / 2 - row) * gap, 0), from = new Vector3((side * W * .65) / k, (-H * (.35 + Math.random() * .4)) / k, 0);
-      const dur = 1050 + Math.random() * 350 + Math.min(300, i * 25), axis = new Vector3(Math.random() - .5, side + (Math.random() - .5), Math.random() - .5).normalize(); max = Math.max(max, dur);
+      const dur = (1050 + Math.random() * 350 + Math.min(300, i * 25)) * pace, axis = new Vector3(Math.random() - .5, side + (Math.random() - .5), Math.random() - .5).normalize(); max = Math.max(max, dur);
       this.list.push({ ...this.die(it.kind, it.label, color), from, to, axis, turns: 9 + Math.random() * 7, t0: now, dur, drop: it.drop });
     });
     this.play(hit, [4.5, 2.4, .9, .25]); return max;

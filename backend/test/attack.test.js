@@ -100,3 +100,25 @@ test('la hoja guarda los ataques por acción y el bestiario ya creado los recibe
   db.exec(fs.readFileSync(new URL('../migrations/017_multiattack.sql', import.meta.url), 'utf8')); const g = (id) => JSON.parse(db.prepare('SELECT sheet FROM characters WHERE id=?').get(id).sheet);
   assert.equal(g(1).multi, 3); assert.deepEqual(g(1).attacks.map((x) => x.times), [1, 2]); assert.equal(g(2).multi, 2); assert.equal(g(3).multi, undefined); assert.equal(g(4).multi, undefined);
 });
+
+test('combate fácil: el daño se resta solo, la tirada sale antes que la vida y no delata a los ocultos', async (t) => {
+  const { s, dm, ana, luis, c, pc, ogre, sc, tk, D, A, L, hit, bars, sheet, pay } = await table(t), C = `/api/scenes/${sc.id}/combat`, state = async (u) => { const x = await s.socket(u, c.id), v = await x.next('state'); x.ws.close(); return v; };
+  const wire = []; for (const X of [A, L]) X.ws.on('message', (x) => { if (X === A || `${x}`.includes('VAMPIRO')) wire.push(`${x}`); });
+  await dm.patch(`/api/campaigns/${c.id}`, { easy: true }); await dm.post(C); await dm.patch(C, { roll: true }); const og = await dm.post(`/api/scenes/${sc.id}/tokens`, { characterId: ogre.id, name: 'Ogro 2', x: 105, y: 35 }).then((r) => r.body); await dm.patch(C, { add: og.id }); await dm.patch(C, { set: { id: og.id, init: 60 } });
+  // Varios golpes seguidos al mismo: cada uno resta lo suyo y nada queda por confirmar
+  const before = (await bars(tk.ogre.id))[0].value; let start = wire.length; const [d, a] = await hit(A, { as: pc.id, list: [{ i: 0, attack: 'Daga', target: tk.ogre.id }, { i: 1, attack: 'Piedra', target: tk.ogre.id }] }, (h) => h.hit !== null && !h.nat);
+  assert.equal(d.steps, true); assert.equal(d.from, tk.pc.id); assert.deepEqual(d.hits[0].took, { hp: d.hits[0].dmg.total }); assert.equal(d.hits[1].took, undefined); assert.ok((await bars(tk.ogre.id))[0].value <= before - d.total);
+  // Al jugador le llega qué ficha es, pero ni la CA ni lo restado; y la tirada va antes que la vida
+  assert.deepEqual(Object.keys(a.hits[0]).sort(), ['a', 'dice', 'dmg', 'hit', 'mod', 'tid', 'total', 'who']); assert.equal(a.from, tk.pc.id); assert.ok(!/"(ac|took|life|seen|fromSeen)":/.test(wire.slice(start).join()));
+  await new Promise((r) => setTimeout(r, 100)); start = wire.length; await hit(D, { as: ogre.id, list: [{ i: 0, attack: 'Garrote', target: tk.pc.id }] }); await A.next('characters'); await new Promise((r) => setTimeout(r, 100)); const l = wire.slice(start).map((m) => JSON.parse(m).t); assert.ok(l.indexOf('roll') >= 0 && l.indexOf('roll') < l.indexOf('scene') && l.indexOf('roll') < l.indexOf('characters')); assert.ok(!l.includes('notice'));
+  // Con dos iguales, ataca el que tiene el turno; deshacer devuelve la vida
+  const last = (await state(dm)).rolls[0]; assert.equal(last.name, 'Ogro 2'); assert.equal(last.from, og.id); const h1 = (await sheet()).hp; await new Promise((r) => setTimeout(r, 160)); D.send({ t: 'history', op: 'undo' }); await D.next('rolled'); const h2 = (await sheet()).hp; assert.equal(h2.value + h2.temp - h1.value - h1.temp, last.hits[0].took.hp + (last.hits[0].took.temp ?? 0));
+  // Sin CA conocida espera al DM, que con decir que acierta ya lo resta
+  let r; do { await dm.patch(`/api/tokens/${tk.loose.id}`, { bars: [bar(4)] }); [r] = await hit(A, { as: pc.id, list: [{ i: 0, attack: 'Daga', target: tk.loose.id }] }, () => true); } while (r.hits[0].nat); // un 20 natural acierta sin preguntar
+  assert.equal(r.hits[0].hit, null); assert.equal((await bars(tk.loose.id))[0].value, 4); const ok = await pay({ list: [{ roll: r.id, i: 0 }] }); assert.equal(ok.hits[0].hit, true); assert.ok((await bars(tk.loose.id))[0].value < 4);
+  // Un oculto ataca: se ve el golpe, pero no quién lo da ni su ficha
+  const spy = (await dm.post(`/api/campaigns/${c.id}/characters`, { kind: 'enemy', name: 'VAMPIRO', sheet: { attacks: [{ name: 'Garras', bonus: '+90', damage: '1d4', notes: '' }] } })).body, st = (await dm.post(`/api/scenes/${sc.id}/tokens`, { characterId: spy.id, name: 'VAMPIRO', hidden: true, x: 35, y: 105 })).body;
+  start = wire.length; const [v, w] = await hit(D, { as: spy.id, list: [{ i: 0, attack: 'Garras', target: tk.pc.id }] }); assert.equal(v.name, 'VAMPIRO'); assert.equal(v.from, st.id); assert.equal(w.name, 'Alguien que no ves'); assert.equal(w.from, undefined); assert.equal(w.hits[0].tid, tk.pc.id); const out = wire.slice(start).join() + JSON.stringify((await state(luis)).rolls); assert.ok(!out.includes('VAMPIRO') && !out.includes(st.id));
+  // En el modo de siempre, el daño espera al DM
+  await dm.delete(C); await dm.patch(`/api/campaigns/${c.id}`, { easy: false }); await dm.post(C); const n = (await hit(A, { as: pc.id, list: [{ i: 0, attack: 'Daga', target: tk.ogre.id }] }))[0]; assert.equal(n.steps, undefined); assert.equal(n.hits[0].took, undefined); void ana;
+});

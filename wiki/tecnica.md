@@ -56,6 +56,9 @@
 - `aim` guarda en el combate a quién apunta quien tiene el turno. Lo envía el navegador con el mensaje `target`; solo se acepta de quien tiene el turno o del DM, y a cada jugador le llegan únicamente los objetivos que ve. Se borra al pasar turno.
 - `POST /scenes/:id/combat/end-turn {turn}` pasa el turno. El DM puede siempre y un jugador solo en el suyo. `turn` es el turno que termina: si ya ha pasado, responde 409.
 - `turn-duel` enseña a los dos y no recoge toques. El panel del DM (`mesa-fighters`) usa la ficha seleccionada como hoja abierta; el del jugador es la misma `sheet-view` con `simple`.
+- Un ataque llega con `steps`: el servidor lo resuelve y resta el daño de una vez, y `strike-stage` lo cuenta por pasos. La tirada sale antes que la vida ya restada; `Mesa.veil` guarda lo que se estaba enseñando de cada objetivo y `Mesa.unveil` lo baja golpe a golpe. El registro espera a que termine.
+- Con `steps`, `rollFor` deja pasar la ficha del objetivo y la de quien ataca solo a quien las ve; si no ve al atacante, el nombre se cambia por «Alguien que no ves».
+- Sin CA conocida la secuencia se para hasta que el DM responde con el mensaje `damage` de siempre.
 
 ## Diálogos
 - Un diálogo es un escenario con `kind = 'talk'`. Las fichas son los participantes, `map_id` es el fondo y `speaker`, la ficha que habla. Así comparte lista, orden, notas, música, duplicado y copia con los mapas.

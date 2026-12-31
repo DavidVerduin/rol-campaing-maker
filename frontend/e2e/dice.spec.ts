@@ -9,7 +9,7 @@ test('dados: ficha, bandeja, secreto, silencio y registro', async ({ browser }, 
   // Desde la ficha, con ventaja
   await P.locator('aside nav').last().getByRole('tab', { name: 'Mi ficha' }).click(); await P.getByRole('button', { name: /Sigilo/ }).click(); await P.getByRole('button', { name: 'Ventaja', exact: true }).click();
   await P.waitForTimeout(500); await shot(P, info, '60-rodando');
-  await expect(res(P)).toContainText('Sigilo'); await expect(res(D)).toContainText('Lía'); await expect(res(P).locator('.drop')).toHaveCount(1);
+  await expect(res(P)).toContainText('Sigilo', { timeout: 15_000 }); await expect(res(D)).toContainText('Lía', { timeout: 15_000 }); await expect(res(P).locator('.drop')).toHaveCount(1);
   expect(await res(P).locator('.t').textContent()).toBe(await res(D).locator('.t').textContent());
   await P.waitForTimeout(350); await shot(P, info, '61-resultado');
   // Bandeja: todos los dados

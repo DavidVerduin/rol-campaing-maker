@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { Aim } from '../dice/aim';
 import { InitiativeStage } from '../dice/initiative';
 import { DiceStage } from '../dice/stage';
+import { StrikeStage } from '../dice/strike';
 import { Dice } from '../dice/store';
 import { DiceTray } from '../dice/tray';
 import { MusicControl } from '../music/control';
@@ -25,7 +26,7 @@ const KEY = 'mesa:ficha', read = () => { try { return localStorage.getItem(KEY) 
 
 /** Mesa del jugador: escenario, su ficha, sus dados y el manual. Nada más. */
 @Component({
-  selector: 'mesa-player', imports: [Board, AreaTools, SheetView, Icon, RouterLink, NewCharacter, DiceStage, InitiativeStage, DiceTray, Manual, MusicControl, TurnBar, Handout, Portrait, TalkStage], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'mesa-player', imports: [Board, AreaTools, SheetView, Icon, RouterLink, NewCharacter, DiceStage, InitiativeStage, StrikeStage, DiceTray, Manual, MusicControl, TurnBar, Handout, Portrait, TalkStage], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<header><a class="btn ghost icon" [routerLink]="['/campana', m.campaign().id]" aria-label="Salir de la mesa"><ui-icon name="back"/></a><b class="ell grow">{{ m.scene()?.name ?? m.campaign().name }}</b>@if (!m.connected()) { <span class="badge off" role="status">Reconectando…</span> }<music-control/></header>
     <div class="stage" [class.meas]="measuring()">@if (m.scene()?.kind === 'talk') { <talk-stage/> } @else { <mesa-board #board [scene]="m.scene()" [selected]="m.selectedId()" [aimed]="aim.shown()" [canMove]="canMove" [areas]="m.areas()" [pen]="areaUi()?.pen() ?? null" [measure]="areaUi()?.shape() === 'rule'" [who]="me()?.id ?? ''" [remote]="m.remote()" [points]="m.points()" (picked)="pick($event)" (moved)="m.move($event)" (dragging)="m.dragging($event)" (undrag)="m.undrag($event)" (pointed)="m.send({ t: 'point', x: $event.x, y: $event.y })"/>
       @if (!m.scene()) { <div class="wait"><h2>Esperando al Dungeon Master</h2><p class="muted">El escenario aparecerá aquí en cuanto lo ponga en la mesa.</p></div> }
@@ -34,7 +35,7 @@ const KEY = 'mesa:ficha', read = () => { try { return localStorage.getItem(KEY) 
       <turn-bar (picked)="pick($event)"/>
       @if (other(); as t) { <div class="oc" [class.low]="m.scene()?.combat" [class.easy]="m.scene()?.combat?.easy" role="dialog" [attr.aria-label]="t.name"><div class="row"><ui-portrait [style.border-color]="K[t.kind].color" [name]="t.name" [image]="t.imageId" [detail]="t.detailId"/><div class="grow"><h3 class="ell">{{ t.name }}</h3><span class="small muted">{{ K[t.kind].label }}</span></div><button class="btn ghost icon" (click)="board.focus(t)" aria-label="Centrar en el mapa" title="Centrar en el mapa"><ui-icon name="target"/></button><button class="btn ghost icon" (click)="m.selectedId.set(null)" aria-label="Cerrar"><ui-icon name="close"/></button></div>
         @for (b of t.bars; track $index) { <p class="row between"><span>{{ b.label }}</span><b class="num">{{ b.value }} / {{ b.max }}</b></p> } @for (c of t.conditions; track c) { <p><b>{{ c }}.</b> <span class="small">{{ define(c) }}</span></p> }</div> }
-      @if (measuring() && m.scene()) { <area-tools/> } }<dice-stage/><initiative-stage/><mesa-handout/></div>
+      @if (measuring() && m.scene()) { <area-tools/> } }<dice-stage/><initiative-stage/><strike-stage/><mesa-handout/></div>
     <aside [class.open]="tab()"><div class="pan">@switch (tab()) {
         @case ('ficha') { @if (me(); as c) { <div class="who"><ui-portrait [name]="c.name" [image]="c.portraitId" [detail]="c.detailId"/><div class="grow">@if (m.mine().length > 1) { <select aria-label="Personaje" (change)="meId.set($any($event.target).value)">@for (x of m.mine(); track x.id) { <option [value]="x.id" [selected]="x.id === c.id">{{ x.name }}</option> }</select> } @else { <h2 class="ell">{{ c.name }}</h2> }</div><a class="btn ghost icon" [routerLink]="['/personaje', c.id]" [queryParams]="{ editar: 1 }" aria-label="Editar ficha" title="Editar ficha"><ui-icon name="edit"/></a></div>
             @if (easy()) { <div class="ez"><div class="seg" role="radiogroup" aria-label="Qué ver de tu ficha"><button type="button" role="radio" [attr.aria-checked]="simple()" (click)="view(true)">Combate</button><button type="button" role="radio" [attr.aria-checked]="!simple()" (click)="view(false)">Completa</button></div><button class="btn" [class.primary]="turn()" [disabled]="!turn()" (click)="m.endTurn()">Fin del turno</button></div> }
