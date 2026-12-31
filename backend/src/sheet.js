@@ -21,6 +21,9 @@ const int = (v, n, min, max, def) => num(v, n, { min, max, def, integer: true })
 const short = (n, max = 80) => (v) => text(v, n, { max });
 const long = (n) => (v) => text(v, n, { max: 20000 });
 
+/** Lo que un ataque añade al acertar: un daño y un estado que pueden depender de una salvación. Si el ataque no tiene bono, de la salvación depende todo su daño. */
+const effect = (v) => { obj(v, 'Efecto'); return { save: oneOf(v.save, 'Salvación', ['', ...ABILITIES], ''), dc: int(v.dc, 'CD', 1, 40, 10), damage: text(v.damage, 'Daño añadido', { max: 60, def: '' }), half: Boolean(v.half), state: text(v.state, 'Estado', { max: 30, def: '' }) }; };
+
 const FIELDS = {
   className: short('Clase'), race: short('Raza'), background: short('Trasfondo'), alignment: short('Alineamiento'), speed: short('Velocidad', 60), darkvision: (v) => num(v, 'Visión en la oscuridad', { min: 0, max: 100 }), cr: short('Desafío', 10),
   level: (v) => int(v, 'Nivel', 0, 30), xp: (v) => int(v, 'Experiencia', 0, 9_999_999), ac: (v) => int(v, 'CA', 0, 60), initBonus: (v) => int(v, 'Iniciativa', -30, 30),
@@ -35,7 +38,7 @@ const FIELDS = {
   resources: (v) => list(v, 'Recursos', 4, (r) => { const max = int(r.max, 'Máximo', 0, 9999); return { label: text(r.label, 'Recurso', { min: 1, max: 20 }), max, value: Math.min(max, int(r.value, 'Valor', 0, 9999)), ...(r.rest === 'short' ? { rest: 'short' } : {}) }; }),
   multi: (v) => int(v, 'Ataques por acción', 1, 10),
   // `times`: cuántas veces entra en el ataque múltiple de una criatura («un mordisco y dos garras»).
-  attacks: (v) => list(v, 'Ataques', 30, (a) => { const times = int(a.times, 'Veces', 0, 10, 0); return { name: text(a.name, 'Ataque', { max: 60 }), bonus: text(a.bonus, 'Bono', { max: 12, def: '' }), damage: text(a.damage, 'Daño', { max: 60, def: '' }), notes: text(a.notes, 'Notas', { max: 600, def: '' }), ...(times ? { times } : {}) }; }),
+  attacks: (v) => list(v, 'Ataques', 30, (a) => { const times = int(a.times, 'Veces', 0, 10, 0); return { name: text(a.name, 'Ataque', { max: 60 }), bonus: text(a.bonus, 'Bono', { max: 12, def: '' }), damage: text(a.damage, 'Daño', { max: 60, def: '' }), notes: text(a.notes, 'Notas', { max: 600, def: '' }), ...(times ? { times } : {}), ...(a.fx ? { fx: effect(a.fx) } : {}) }; }),
   castAbility: (v) => oneOf(v, 'Aptitud mágica', ['', ...ABILITIES]),
   slots: (v) => { need(Array.isArray(v) && v.length === 9, 'Espacios de conjuro no válidos'); return v.map((s) => { const max = int(obj(s, 'Espacios').max, 'Espacios', 0, 20); return { max, used: Math.min(max, int(s.used, 'Espacios usados', 0, 20)) }; }); },
   spells: (v) => list(v, 'Conjuros', 200, (s) => ({ level: int(s.level, 'Nivel', 0, 9), name: text(s.name, 'Conjuro', { max: 80 }), notes: text(s.notes, 'Notas', { max: 2000, def: '' }), prepared: Boolean(s.prepared) })),
@@ -50,6 +53,9 @@ export function parseSheet(input, base = emptySheet()) {
   for (const [k, fn] of Object.entries(FIELDS)) if (input[k] !== undefined) out[k] = fn(input[k]);
   return out;
 }
+
+/** Lo que suma una hoja a la salvación de una característica. */
+export const saveBonus = (s, a) => Math.floor((s.abilities[a] - 10) / 2) + (s.saves.includes(a) ? s.profBonus ?? 2 + Math.floor((Math.max(1, s.level) - 1) / 4) : 0);
 
 /** Aguante incansable: al caer a 0 se queda con 1 de vida si le queda el uso, que vuelve con un descanso largo. */
 export function endure(before, after) {

@@ -1,4 +1,4 @@
-import { type Ability, abName, mod, type Resource, type Sheet, SKILLS } from '../sheet/model';
+import { ABILITIES, type Ability, abName, mod, type Resource, type Sheet, SKILLS } from '../sheet/model';
 import { type ClassInfo, CLASSES } from './classes';
 import { armorClass, ARMORS, FIST, weaponAttack, WEAPONS } from './gear';
 import { DRAGONS, type Race, RACES } from './races';
@@ -51,7 +51,7 @@ export function build(c: Choice): Partial<Sheet> {
   if (cls.uses) { const max = cls.uses.max === 'cha' ? Math.max(1, m('cha')) : cls.uses.max === 'lvl5' ? 5 : cls.uses.max; resources.push({ label: cls.uses.label, value: max, max, ...(cls.id === 'fighter' ? { rest: 'short' as const } : {}) }); }
   if (cls.id === 'rogue') attacks.push({ name: 'Ataque furtivo', bonus: '', damage: '1d6', notes: 'Una vez por turno, súmalo a tu daño si atacas con ventaja o hay un aliado junto al objetivo.' });
   if (cls.id === 'fighter') attacks.push({ name: 'Nuevas energías', bonus: '', damage: '1d10+1', notes: 'Acción adicional: recuperas esa vida. Gasta 1 de Nuevas energías' });
-  if (race.id === 'dragonborn') { const d = DRAGONS[c.dragon]; attacks.push({ name: `Aliento de ${d.type}`, bonus: '', damage: `2d6 ${d.type}`, notes: `Acción, ${d.shape}. Salvación de ${d.save} CD ${10 + m('con')}, mitad si la superan. Gasta 1 de Aliento` }); resources.push({ label: 'Aliento', value: 1, max: 1, rest: 'short' }); features.unshift(`Dragón ${d.name.toLowerCase()}. Resistencia al daño de ${d.type}.`); }
+  if (race.id === 'dragonborn') { const d = DRAGONS[c.dragon]; attacks.push({ name: `Aliento de ${d.type}`, bonus: '', damage: `2d6 ${d.type}`, notes: `Acción, ${d.shape}. Salvación de ${d.save} CD ${10 + m('con')}, mitad si la superan. Gasta 1 de Aliento`, fx: { save: ABILITIES.find((a) => a.name === d.save)!.id, dc: 10 + m('con'), damage: '', half: true, state: '' } }); resources.push({ label: 'Aliento', value: 1, max: 1, rest: 'short' }); features.unshift(`Dragón ${d.name.toLowerCase()}. Resistencia al daño de ${d.type}.`); }
   if (race.id === 'halforc') resources.push({ label: 'Aguante', value: 1, max: 1 });
   const spells = [...c.cantrips, ...c.spells, ...(cls.id === 'cleric' ? DOMAIN : [])].map(byName).map(toSheetSpell), ready = cls.id === 'wizard' ? Math.max(1, m('int') + 1) : 99;
   let n = 0; for (const x of spells) if (x.level) x.prepared = n++ < ready;

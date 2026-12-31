@@ -82,7 +82,7 @@ export function attachCombat({ db, events, history }) {
   });
   /** A quién apunta quien tiene el turno, para enseñarlo a toda la mesa. No es una acción: no va al historial. */
   const aimed = (hub) => (u, m) => {
-    const s = sceneRow(db, hub.viewing(u)), c = s?.combat && JSON.parse(s.combat); if (!c?.easy || c.wait || !Array.isArray(m.ids) || m.ids.length > 10) return;
+    const s = sceneRow(db, hub.viewing(u)), c = s?.combat && JSON.parse(s.combat); if (!c?.easy || c.wait || !Array.isArray(m.ids) || m.ids.length > 20) return;
     const v = sceneView(db, s), t = tokensOf(db, s.id).find((x) => x.id === c.current); if (!t || !(u.isDM || (t.c_kind === 'pc' && t.c_owner === u.user.id))) return;
     const sees = u.isDM ? () => true : sightFor(v, u.user.id), aim = [...new Set(m.ids)].filter((id) => v.tokens.some((x) => x.id === id && sees(x)));
     if (JSON.stringify(aim) !== JSON.stringify(c.aim ?? [])) save(s, { ...c, aim });

@@ -45,7 +45,7 @@ export class Mesa {
     point: (m) => { const p = { ...m, id: ++this.n }; this.points.update((l) => [...l.slice(-5), p]); setTimeout(() => this.points.update((l) => l.filter((x) => x !== p)), 2600); },
   };
   /** Ataque que se está contando: quién lo hace y contra quién. Mientras dura, la pareja de la barra de turnos los enseña a ellos. */
-  readonly act = signal<{ from: string | null; to: string | null; fx?: 'lost' | 'miss'; lost?: number } | null>(null);
+  readonly act = signal<{ from: string | null; to: string | null; fx?: 'lost' | 'miss'; lost?: number; state?: string } | null>(null);
   /** La vida y los estados de los objetivos, como estaban antes del ataque que se está contando. `n`: golpes que faltan por contar. `real`: lo último que ha dicho el servidor. */
   private readonly veils = new Map<string, { n: number; shown: Shown; real: Shown; cid?: string; body?: Body; realBody?: Body }>();
   veil(id: string) {
@@ -54,9 +54,11 @@ export class Mesa {
     this.veils.set(id, { n: 1, shown, real: shown, cid: c?.id, body, realBody: body });
   }
   /** Un golpe contado: baja lo que ha quitado y, si era el último, se enseña lo real. */
-  unveil(id: string, lost = 0) {
+  unveil(id: string, lost = 0, state = '') { const v = this.veils.get(id); if (v) { v.n--; this.wound(id, lost, state); } }
+  /** Baja en lo que se enseña una parte de un golpe que aún no se ha contado entero. */
+  wound(id: string, lost: number, state = '') {
     const v = this.veils.get(id); if (!v) return;
-    if (--v.n) { const life = lifeOf(v.shown.bars), hp = v.body?.hp, temp = Math.min(hp?.temp ?? 0, lost); v.shown = { ...v.shown, bars: v.shown.bars.map((b) => (b === life ? { ...b, value: Math.max(0, b.value - lost + temp) } : b)) }; if (hp) v.body = { ...v.body!, hp: { ...hp, temp: hp.temp - temp, value: Math.max(0, hp.value - lost + temp) } }; }
+    if (v.n) { if (state && !v.shown.conditions.includes(state)) v.shown = { ...v.shown, conditions: [...v.shown.conditions, state] }; const life = lifeOf(v.shown.bars), hp = v.body?.hp, temp = Math.min(hp?.temp ?? 0, lost); v.shown = { ...v.shown, bars: v.shown.bars.map((b) => (b === life ? { ...b, value: Math.max(0, b.value - lost + temp) } : b)) }; if (hp) v.body = { ...v.body!, hp: { ...hp, temp: hp.temp - temp, value: Math.max(0, hp.value - lost + temp) } }; }
     else { this.veils.delete(id); v.shown = v.real; v.body = v.realBody && { hp: v.realBody.hp, resources: v.realBody.resources }; }
     this.local(id, v.shown); if (v.cid) this.characters.update((l) => l.map((c) => (c.id === v.cid && c.sheet ? { ...c, sheet: { ...c.sheet, ...v.body } } : c)));
   }

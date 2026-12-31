@@ -1,6 +1,8 @@
 export type Ability = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
+/** Lo que un ataque añade al acertar: un daño y un estado que pueden depender de una salvación. Sin bono de ataque, de ella depende todo su daño y alcanza a varios. */
+export interface Effect { save: Ability | ''; dc: number; damage: string; half: boolean; state: string; }
 /** `times`: cuántas veces entra en el ataque múltiple de una criatura. */
-export interface Attack { name: string; bonus: string; damage: string; notes: string; times?: number; }
+export interface Attack { name: string; bonus: string; damage: string; notes: string; times?: number; fx?: Effect; }
 export interface Spell { level: number; name: string; notes: string; prepared: boolean; }
 export interface Resource { label: string; value: number; max: number; rest?: 'short'; }
 export interface Sheet {
@@ -50,10 +52,16 @@ export const diceIn = (t: string) => {
 export const bonusOf = (a: Attack) => { const b = parseInt(a.bonus.replace(/\s/g, '').replace('−', '-'), 10); return Number.isNaN(b) ? null : b; };
 /** Los ataques de una acción al usar el `i`: el ataque múltiple de la criatura («un mordisco y dos garras») o el mismo repetido. */
 export function actionOf(s: Sheet, i: number): number[] {
+  if (s.attacks[i] && bonusOf(s.attacks[i]) === null) return [i];
   const n = s.multi ?? 1, mix = s.attacks.flatMap((a, j) => (bonusOf(a) === null ? [] : Array<number>(a.times ?? 0).fill(j)));
   return n < 2 || (mix.length && !mix.includes(i)) ? [i] : mix.length ? mix.slice(0, 10) : Array<number>(n).fill(i);
 }
-export function attackRoll(a: Attack, i?: number): RollAsk { const b = bonusOf(a); return { label: a.name, d20: true, nth: b === null ? undefined : i, expr: b === null ? '' : `1d20${ex(b)}`, why: a.notes ? [a.notes] : [], damage: diceIn(a.damage) }; }
+/** «Salvación de Constitución CD 11: +2d8 veneno, mitad si se salva». */
+export function effectText({ fx }: Attack) {
+  if (!fx) return ''; const what = [fx.damage && `+${fx.damage}`, fx.state].filter(Boolean).join(' y ');
+  return [fx.save && `Salvación de ${abName(fx.save)} CD ${fx.dc}`, [what, fx.save && fx.half && 'mitad si se salva'].filter(Boolean).join(', ')].filter(Boolean).join(': ');
+}
+export function attackRoll(a: Attack, i?: number): RollAsk { const b = bonusOf(a); return { label: a.name, d20: true, nth: b === null && !a.fx?.save ? undefined : i, expr: b === null ? '' : `1d20${ex(b)}`, why: [effectText(a), a.notes].filter(Boolean), damage: diceIn(a.damage) }; }
 export const spellDC = (s: Sheet) => (s.castAbility ? 8 + prof(s) + mod(s.abilities[s.castAbility]) : null);
 export const spellAttack = (s: Sheet) => (s.castAbility ? prof(s) + mod(s.abilities[s.castAbility]) : null);
 export const subtitle = (c: Character) => { const s = c.summary; return c.kind === 'pc' ? [[s.className, s.level].filter(Boolean).join(' '), s.race].filter(Boolean).join(' · ') : [s.race || s.className, s.cr && `Desafío ${s.cr}`].filter(Boolean).join(' · '); };

@@ -51,4 +51,7 @@ Dudas resueltas con la opción más lógica. Si alguna no te encaja, cámbiala a
 | Combate fácil | Ajuste de la campaña que se fija al empezar cada combate | El modo normal sigue para quien quiera más control, y un combate a medias no cambia de reglas |
 | Fin del turno | Lo pasa el DM siempre y el jugador solo en el suyo; la petición dice qué turno termina | Sin esperar al DM se juega más rápido, y dos toques seguidos no se saltan a nadie |
 | Ataque por pasos | El servidor lo resuelve entero y el navegador lo cuenta, enseñando mientras tanto la vida de antes | Quien recarga o se salta la secuencia ve el resultado correcto, y nadie puede cortar un ataque a medias |
+| Efectos de un ataque | Un solo efecto por ataque, con campos propios: salvación, CD, daño añadido, mitad y estado. El texto de las hojas no se interpreta | Cubre los venenos, derribos y alientos del bestiario. Leer texto libre fallaría sin avisar, y varios efectos por ataque complicarían la hoja para casos raros |
+| Salvación del enemigo | El jugador ve el dado y si se salva; el total, solo si el objetivo es un personaje | El mismo criterio que con la CA: el bono no se dice. Entre jugadores no hay secreto |
+| Carga del minotauro | Un ataque aparte, «Cornada en carga» | Solo suma dados y derriba si ha cogido carrerilla, y eso lo sabe la mesa |
 | Nombre del repo | Se respeta `rol-campaing-maker` | Renombrarlo es decisión del propietario |

@@ -33,7 +33,7 @@ export class Dice {
     this.m.listen('roll', async ({ roll }) => { await (roll.steps ? this.tell(roll) : this.show(roll)); this.log.update((l) => (l.some((x) => x.id === roll.id) ? l : [this.latest(roll), ...l].sort((a, b) => b.id - a.id).slice(0, 30))); });
     // El DM ha decidido sobre un ataque ya tirado. Puede llegar mientras aquí los dados aún ruedan.
     this.m.listen('rolled', ({ roll }) => { this.newer.update((l) => ({ ...l, [roll.id]: roll })); const old = this.log().find((x) => x.id === roll.id); this.log.update((l) => l.map((x) => (x === old ? roll : x)));
-      if (old?.hits?.some((h, i) => h.hit === null && roll.hits[i].hit !== null)) this.again(roll); }); // no se sabía si acertaba y ya se sabe
+      if (old?.hits?.some((h, i) => (h.hit === null && roll.hits[i].hit !== null) || (h.save?.ok === null && roll.hits[i].save.ok !== null))) this.again(roll); }); // no se sabía si acertaba o si se salvaba y ya se sabe
     this.m.listen('notice', (n) => this.toast.show(n.text));
     this.m.listen('error', (e) => this.toast.show(e.error, true));
     addEventListener('pointerdown', unlock); inject(DestroyRef).onDestroy(() => removeEventListener('pointerdown', unlock));
@@ -42,8 +42,8 @@ export class Dice {
     unlock(); if (!this.m.send({ t: 'roll', label: r.label ?? '', expr: r.expr, mode: r.mode ?? '', crit: r.crit, attack: r.attack, as, secret: this.secret(), init: r.label === 'Iniciativa' })) this.toast.show('Sin conexión: no se ha tirado', true);
   }
   attack(as: string, list: { i: number; attack: string; target: string }[], mode: Mode) { unlock(); if (!this.m.send({ t: 'attack', as, list, mode, secret: this.secret() })) this.toast.show('Sin conexión: no se ha atacado', true); }
-  /** Solo el DM: resta el daño, lo descarta o lo deshace. */
-  damage(l: { roll: number; i: number }[], how: { skip?: true; undo?: true } | { skip: boolean }) { if (!this.m.send({ t: 'damage', list: l.map(({ roll, i }) => ({ roll, i })), ...how })) this.toast.show('Sin conexión: no se ha cambiado la vida', true); }
+  /** Solo el DM: aplica el ataque, lo descarta, lo deshace o dice si el objetivo se salva. */
+  damage(l: { roll: number; i: number }[], how: { skip?: boolean; undo?: true; save?: boolean }) { if (!this.m.send({ t: 'damage', list: l.map(({ roll, i }) => ({ roll, i })), ...how })) this.toast.show('Sin conexión: no se ha cambiado la vida', true); }
   clearCup() { this.pool.set({}); this.mod.set(0); this.mode.set(''); }
   /** Tras tirar se vacía: lo normal es que la siguiente tirada sea otra. */
   rollCup() { this.roll({ expr: this.expr(), mode: !this.any() || this.pool()[20] ? this.mode() : '' }, this.as()); this.clearCup(); }

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { Icon } from '../ui/icon';
 import type { DiceScene } from './dice3d';
-import { diceColor, Roll, verdict } from './model';
+import { diceColor, diceOf, Roll, verdict } from './model';
 import { RollLine } from './roll-line';
 import { knock } from './sound';
 import { Dice } from './store';
@@ -20,7 +20,7 @@ export class DiceStage {
   private scene?: DiceScene | null; private n = 0; private dead = false;
   constructor() { this.dice.show = (r) => this.show(r); this.dice.again = (r) => this.put(r); inject(DestroyRef).onDestroy(() => { this.dead = true; this.scene?.dispose(); }); }
   private async show(r: Roll) {
-    const me = ++this.n, dice = r.hits ? r.hits.flatMap((h) => [...h.dice, ...(h.dmg?.dice ?? [])]).slice(0, 40) : r.dice;
+    const me = ++this.n, dice = r.hits ? diceOf(r.hits).slice(0, 40) : r.dice;
     if (dice.length && !matchMedia('(prefers-reduced-motion:reduce)').matches && !document.hidden) {
       // Sin WebGL o sin poder cargar la animación, el resultado sale igual.
       if (this.scene === undefined) { try { const { DiceScene } = await import('./dice3d'); this.scene = this.dead ? null : new DiceScene(this.cv().nativeElement); } catch { this.scene = null; } }
